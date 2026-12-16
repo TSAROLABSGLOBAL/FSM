@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Technician — Accept task</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .phone{width:390px;height:780px;background:#fff;border-radius:36px;overflow:hidden;box-shadow:0 25px 80px rgba(0,0,0,.45);border:8px solid #111;position:relative}
+  .notch{height:28px;background:#111;display:flex;align-items:center;justify-content:center}
+  .notch span{width:90px;height:8px;background:#333;border-radius:8px}
+  .hdr{background:#F97316;padding:16px 18px;color:#fff}
+  .hdr .app{font-size:12px;opacity:.9}
+  .hdr h1{font-size:20px;margin-top:4px}
+  .hdr .meta{font-size:12px;opacity:.9;margin-top:6px}
+  .body{padding:16px;background:#F9FAFB;height:calc(100% - 120px);overflow:auto}
+  .card{background:#fff;border:1px solid #E5E7EB;border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:14px;color:#111;margin-bottom:8px}
+  .row{display:flex;justify-content:space-between;font-size:13px;color:#4B5563;padding:6px 0;border-bottom:1px solid #F3F4F6}
+  .row:last-child{border:0}
+  .pill{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px}
+  .actions{position:absolute;left:0;right:0;bottom:0;padding:14px;background:#fff;border-top:1px solid #E5E7EB;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{border:0;border-radius:12px;padding:14px;font-weight:700;font-size:15px}
+  .accept{background:#10B981;color:#fff;outline:4px solid #F59E0B;outline-offset:3px;box-shadow:0 0 0 8px rgba(245,158,11,.35)}
+  .reject{background:#FEE2E2;color:#991B1B}
+  .callout{position:absolute;left:50%;transform:translateX(-50%);bottom:88px;background:#F59E0B;color:#111;font:700 12px/1.3 system-ui;padding:8px 12px;border-radius:10px;white-space:nowrap;z-index:5}
+  .callout:after{content:"";position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);border:6px solid transparent;border-top-color:#F59E0B}
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"><span></span></div>
+    <div class="hdr">
+      <div class="app">WFM Mobile · Technician</div>
+      <h1 id="taskName">Accept task (technician)</h1>
+      <div class="meta" id="metaLine">Assigned to Jordan Hayes · High priority · Springfield</div>
+    </div>
+    <div class="body">
+      <div class="card">
+        <h2>Work order</h2>
+        <div class="row"><span>Order</span><strong id="orderId">fsm-console-caps</strong></div>
+        <div class="row"><span>Process</span><strong>fsm_e2e_full</strong></div>
+        <div class="row"><span>Status</span><span class="pill">ASSIGNED</span></div>
+        <div class="row"><span>Address</span><strong>42 Oak Lane</strong></div>
+      </div>
+      <div class="card">
+        <h2>What the technician does</h2>
+        <p style="font-size:13px;color:#4B5563;line-height:1.45">
+          Review the job details, then tap <strong>Accept</strong> to confirm the assignment.
+        </p>
+      </div>
+    </div>
+    <div class="callout">▲ Technician Accept</div>
+    <div class="actions">
+      <button class="btn reject">Reject</button>
+      <button class="btn accept">Accept</button>
+    </div>
+  </div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const tech = q.get("tech") || "Jordan Hayes";
+    document.getElementById("metaLine").textContent =
+      `Assigned to ${tech} · High priority · Springfield`;
+    if (q.get("task")) document.getElementById("taskName").textContent = q.get("task");
+  </script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Task Validation Rules — WFM-FIBR-2025-0008</title>
+  <style>
+    :root { --bg:#f6f8fa; --card:#fff; --border:#d0d7de; --text:#1f2328; --muted:#656d76; --accent:#0969da; --ai:#8250df; --noai:#1a7f37; }
+    body { font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.55; color: var(--text); background: var(--bg); margin: 0; padding: 2rem 1rem; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.4rem; } h2 { font-size: 1.05rem; margin-top: 2rem; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: .3rem; }
+    table { width:100%; border-collapse:collapse; font-size:.8rem; margin:1rem 0; background:var(--card); }
+    th,td { border:1px solid var(--border); padding:.45rem .6rem; text-align:left; vertical-align:top; }
+    th { background:#f6f8fa; color:var(--muted); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:1rem; margin:1rem 0; }
+    code { background:#f6f8fa; padding:.1em .35em; border-radius:3px; font-size:.85em; }
+    .tag-ai { color: var(--ai); font-weight:600; }
+    .tag-noai { color: var(--noai); font-weight:600; }
+    pre { background:#f6f8fa; border:1px solid var(--border); padding:.75rem; font-size:.75rem; overflow-x:auto; border-radius:6px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Task Validation Rules — Single Work Order</h1>
+<p style="color:var(--muted)">Category <strong>Fiber Installation</strong> · Work order <code>WFM-FIBR-2025-0008</code> · orderId <code>4cd3008cbdd8cce598194b19</code><br/>
+Guided capture <strong>deferred</strong> · Bulk upload <strong>disabled</strong> · Rules loaded per task instance only</p>
+
+<div class="card">
+  <strong>Config files (v3.0)</strong>
+  <ul>
+    <li><code>validation-rules.json</code> — evidence groups (<code>photos[]</code>) + rules per task type (<code>taskDefinitionId</code>)</li>
+    <li><code>mock-inventory.json</code> — UIM assignments only (WFMInventoryStub aligned)</li>
+    <li><code>demo-analysis-stubs.json</code> — temporary AI facts until real vision provider</li>
+  </ul>
+  <p style="margin:.75rem 0 0;font-size:.9rem;color:var(--muted)">
+    <strong>Work order context</strong> (GPS, schedule, order metadata) is built at runtime from
+    <strong>PostgreSQL</strong> via <code>WorkOrderContextService</code> — not from a separate JSON file.
+  </p>
+</div>
+
+<h2>Hierarchy</h2>
+<pre>Category: Fiber Installation
+└── Work Order: WFM-FIBR-2025-0008 (4cd3008cbdd8cce598194b19)
+    └── Process: Fiber Feasibility Check
+        ├── Task 1: Feasibility &amp; Site Survey (5dfff636…)
+        ├── Task 2: Drop Fiber &amp; Splice (21d8e924…)
+        └── Task 3: ONT Install &amp; Activation (7ff4f6e5…)</pre>
+
+<h2>Rule loading policy</h2>
+<pre>POST /validate?taskInstanceId=21d8e924…
+    → resolve taskDefinitionId = feasibility-step-2
+    → load ONLY tasks.feasibility-step-2.rules
+    → load globalRules where appliesToTasks includes feasibility-step-2
+    → NEVER load T3 power meter / ONT serial rules</pre>
+
+<h2>Validation engines — AI vs non-AI</h2>
+<table>
+  <thead><tr><th>Engine</th><th>requiresAi</th><th>Examples</th><th>When to run</th></tr></thead>
+  <tbody>
+    <tr><td><code>metadata</code></td><td class="tag-noai">No</td><td>GPS geofence, timestamp in job window</td><td>Every photo upload</td></tr>
+    <tr><td><code>opencv</code></td><td class="tag-noai">No</td><td>Blur, brightness, glare, screen readable</td><td>Before / without AI call</td></tr>
+    <tr><td><code>hash</code></td><td class="tag-noai">No</td><td>Duplicate image in job</td><td>On upload</td></tr>
+    <tr><td><code>inventory</code></td><td class="tag-noai">No</td><td>Serial match, cable type match, dBm range</td><td>After OCR evidence exists</td></tr>
+    <tr><td><code>cross_evidence</code></td><td class="tag-noai">No</td><td>Serial label == activation screen</td><td>Task evaluate (Task 3 only)</td></tr>
+    <tr><td><code>ocr</code></td><td class="tag-ai">Yes</td><td>Serial, cable type, dBm, activation text</td><td>Only if a rule with engine=ocr applies</td></tr>
+    <tr><td><code>vision</code></td><td class="tag-ai">Yes</td><td>Cabinet detected, routing quality, PON port</td><td>Only if a rule with engine=vision applies</td></tr>
+    <tr><td><code>fraud_ai</code></td><td class="tag-ai">Yes</td><td>Printed photo, tampering, replay</td><td>M1: mostly disabled (<code>enabledInM1: false</code>)</td></tr>
+  </tbody>
+</table>
+
+<h2>Backend evaluate flow (no guided capture)</h2>
+<pre>1. Load work order + task instance from PostgreSQL
+2. Load rules for taskDefinitionId only
+3. For each uploaded photo (photoSlot + photoType):
+   a. Run non-AI rules first (metadata, opencv, hash)
+   b. If any enabled rule requiresAi → call AI engine once per engine type
+   c. Store evidence by photoSlot
+4. Run inventory rules (UIM mock → later live API)
+5. Run cross_evidence rules at task level
+6. Return PASS / FAIL</pre>
+
+<h2>Task 1 — Feasibility &amp; Site Survey</h2>
+<table>
+  <thead><tr><th>Photo</th><th>Rule</th><th>Engine</th><th>AI?</th><th>M1</th></tr></thead>
+  <tbody>
+    <tr><td>All</td><td>Image quality</td><td>opencv</td><td class="tag-noai">No</td><td>✓</td></tr>
+    <tr><td>Fiber Cabinet</td><td>Cabinet detected</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Fiber Cabinet</td><td>Operator branding</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Premise</td><td>Enclosure detected</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Premise</td><td>Entry point visible</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Drop Fiber Route</td><td>Cable / support / route visible</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td colspan="5"><em>NOT run: power meter, ONT serial, activation, PON/LAN, inventory match</em></td></tr>
+  </tbody>
+</table>
+
+<h2>Task 2 — Drop Fiber &amp; Splice</h2>
+<p>Inventory: UIM <code>4-1650220</code> FBR-CABLE-100 · expected label ADSS / FINOLEX</p>
+<table>
+  <thead><tr><th>Photo</th><th>Rule</th><th>Engine</th><th>AI?</th><th>M1</th></tr></thead>
+  <tbody>
+    <tr><td>Cable Spec</td><td>OCR cable type, fiber count</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Cable Spec</td><td>Cable type vs inventory</td><td>inventory</td><td class="tag-noai">No</td><td>✓</td></tr>
+    <tr><td>Manufacturer</td><td>OCR manufacturer</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Manufacturer</td><td>Manufacturer vs inventory</td><td>inventory</td><td class="tag-noai">No</td><td>✓</td></tr>
+    <tr><td>Routing</td><td>Sharp bends, improper support</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td colspan="5"><em>NOT run: PON/LAN, power meter, activation, ONT serial</em></td></tr>
+  </tbody>
+</table>
+
+<h2>Task 3 — ONT Install &amp; Activation</h2>
+<p>Inventory: UIM <code>4-1650008</code> serial <code>41444</code> · reservation <code>WFM-default-WFM-FIBR-2025-0008-feasibility-step-3</code></p>
+<table>
+  <thead><tr><th>Photo</th><th>Rule</th><th>Engine</th><th>AI?</th><th>M1</th></tr></thead>
+  <tbody>
+    <tr><td>Serial label</td><td>OCR serial</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Serial label</td><td>Serial vs UIM</td><td>inventory</td><td class="tag-noai">No</td><td>✓</td></tr>
+    <tr><td>Mounted ONT</td><td>Device, cables, PON port</td><td>vision</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Power meter</td><td>OCR dBm</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Power meter</td><td>Range -27 to -8 dBm</td><td>inventory</td><td class="tag-noai">No</td><td>✓</td></tr>
+    <tr><td>Activation</td><td>Success status</td><td>ocr</td><td class="tag-ai">Yes</td><td>✓</td></tr>
+    <tr><td>Cross</td><td>Serial == activation screen</td><td>cross_evidence</td><td class="tag-noai">No</td><td>✓</td></tr>
+  </tbody>
+</table>
+
+<h2>UIM inventory mock (only mock data)</h2>
+<table>
+  <thead><tr><th>Task</th><th>UIM resource</th><th>Stub endpoint</th></tr></thead>
+  <tbody>
+    <tr><td>Task 2</td><td><code>4-1650220</code> FBR-CABLE-100</td><td><code>GET /equipment?partNumber=FBR-CABLE-100</code></td></tr>
+    <tr><td>Task 3</td><td><code>4-1650008</code> serial 41444</td><td><code>GET /physicalDevice/4-1650008</code></td></tr>
+  </tbody>
+</table>
+
+<p style="color:var(--muted);font-size:.85rem;margin-top:2rem">Next: implement <code>RuleLoaderService</code> + <code>ValidationOrchestrator</code> in WFMBackend — call AI only when <code>requiresAi: true</code> rules are enabled for the current task.</p>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WFM UX Deliverables — Index</title>
+  <link rel="stylesheet" href="_ux-shared.css" />
+  <script src="_ux-theme-picker.js"></script>
+  <script src="_ux-animations.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">wfmIntegrated · WFMApp + WFMMobile</p>
+    <h1>UX deliverables index</h1>
+    <p>Three design concepts for field service operations across plumbing, HVAC, electrical, roofing, veterinary, and auto collision repair.</p>
+    <nav class="concept-nav">
+      <a href="concept-01-command-center.html" class="active">01 Command Center</a>
+      <a href="concept-02-field-technician.html">02 Field Technician</a>
+      <a href="concept-03-customer-integrations.html">03 Customer & Integrations</a>
+    </nav>
+  </header>
+
+  <main class="doc wrap">
+    <section class="doc-section" id="overview">
+      <h2>1. Product overview</h2>
+      <h3>What the product does</h3>
+      <p>WFM is an integrated field service management platform: dispatchers plan and optimize work, technicians execute jobs on mobile, and customers self-serve appointments. A single Java backend powers admin (Next.js) and mobile (Expo) with multi-service order types.</p>
+      <h3>Target users</h3>
+      <ul>
+        <li><strong>Dispatchers / operations managers</strong> — scheduling, capacity, SLA risk</li>
+        <li><strong>Field technicians</strong> — job execution, routing, proof of work</li>
+        <li><strong>Executives / analysts</strong> — utilization, cost, CSAT trends</li>
+        <li><strong>Customers</strong> — book, reschedule, track visits</li>
+        <li><strong>Integration admins</strong> — ERP, HR, supply chain connectors</li>
+      </ul>
+      <h3>Main user goals</h3>
+      <ul>
+        <li>Assign the right technician to the right job on the first attempt</li>
+        <li>Predict staffing gaps before they become missed SLAs</li>
+        <li>Complete multi-step service workflows (roofing, plumbing, vet, collision, fiber)</li>
+        <li>Reduce drive time and idle time through intelligent routing</li>
+        <li>Surface analytics that drive cost and satisfaction decisions</li>
+      </ul>
+      <h3>Core UX problems solved</h3>
+      <ul>
+        <li>Fragmented tools for planning vs. execution vs. reporting</li>
+        <li>Opaque capacity — hard to see who is overloaded by skill and geography</li>
+        <li>Generic schedules that ignore service type, skills, and parts availability</li>
+        <li>Technicians lacking context before arrival (history, assets, safety)</li>
+        <li>Customers calling dispatch instead of self-serving simple changes</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="ia">
+      <h2>2. Information architecture</h2>
+      <h3>WFMApp (admin) — primary navigation</h3>
+      <pre class="ascii">Home
+├── Dashboard (KPIs, alerts, map)
+├── Operations
+│   ├── Orders (nested table, multi-service)
+│   ├── Dispatch map
+│   ├── Scheduling (calendar + board)
+│   └── Tasks
+├── Planning
+│   ├── Capacity & forecasting
+│   ├── Routes (auto-optimize)
+│   └── Skills matrix
+├── Analytics
+│   ├── Utilization
+│   ├── SLA & first-time fix
+│   └── Cost per job type
+├── Workforce
+│   ├── Technicians · Vendors · Leads
+├── Modelling (BPMN)
+├── Integrations
+├── Quality & Safety
+└── Settings</pre>
+      <h3>WFMMobile — primary navigation</h3>
+      <pre class="ascii">Today (default)
+├── Job queue (priority sorted)
+├── Active job (step workflow)
+├── Map / navigate
+├── Messages
+└── Profile · offline status
+
+Job detail tabs: Overview · Tasks · Parts · Photos · Customer</pre>
+      <h3>User flow hierarchy</h3>
+      <ol>
+        <li>Authenticate → role-based home (admin dashboard vs. tech “Today”)</li>
+        <li>Identify exception (SLA risk, unassigned job) → drill to order/task</li>
+        <li>Plan or execute → assign / complete / escalate</li>
+        <li>Close loop → analytics + customer notification</li>
+      </ol>
+    </section>
+
+    <section class="doc-section" id="flows">
+      <h2>3. User flows</h2>
+      <h3>Onboarding</h3>
+      <p><strong>Admin:</strong> SSO or email → pick tenant → guided tour (dispatch map, sample multi-service order) → connect integrations (optional skip).</p>
+      <p><strong>Technician:</strong> Invite link → device permissions (location, camera) → skill confirmation → download offline region → first job walkthrough.</p>
+      <h3>Primary action — assign & execute</h3>
+      <p>Dispatcher sees unassigned plumbing order on map → opens capacity panel → AI suggests 3 techs with ETA → one-click assign → tech receives push → mobile shows step list (diagnosis → approval → repair → pressure test).</p>
+      <h3>Returning user</h3>
+      <p>Command palette (⌘K) → jump to order WFM-PLMB-2025-0004 → review yesterday’s completions → adjust tomorrow’s routes.</p>
+      <h3>Error states</h3>
+      <ul>
+        <li>Backend down: banner + read-only cached orders</li>
+        <li>Assign conflict: inline “tech already booked” with alternatives</li>
+        <li>Offline mobile: queue completions, sync badge</li>
+      </ul>
+      <h3>Settings / account</h3>
+      <p>Profile, notification prefs, integration tokens, service territory, default map layer, accessibility (contrast, reduced motion).</p>
+    </section>
+
+    <section class="doc-section" id="wireframes">
+      <h2>4. Wireframe concepts</h2>
+      <p>See interactive mockups in each concept file. Shared layout:</p>
+      <ul>
+        <li><strong>Header:</strong> global search, command palette, alerts, user menu</li>
+        <li><strong>Sidebar:</strong> collapsible IA, service-type filters</li>
+        <li><strong>Content:</strong> 12-column grid, cards + data tables</li>
+        <li><strong>CTA:</strong> primary action top-right of context panel (Assign, Optimize routes)</li>
+        <li><strong>Mobile:</strong> bottom nav, sticky job CTA, thumb-zone actions</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="visual">
+      <h2>5. Visual design direction</h2>
+      <p><strong>Style:</strong> Enterprise-minimal with subtle depth — not glassmorphism; clarity over decoration (Linear + Stripe influence). Use the <strong>Color theme</strong> bar on any concept page to compare five palettes (Light, Ocean, Field, Slate, High contrast).</p>
+      <div class="palette palette-live" id="palette-live" aria-live="polite"></div>
+      <ul>
+        <li><strong>Type:</strong> SF Pro / system-ui; 15px body; 24–32px page titles; tabular nums for metrics</li>
+        <li><strong>Spacing:</strong> 4px base — 8, 12, 16, 24, 32, 48</li>
+        <li><strong>Icons:</strong> Lucide, 1.5px stroke, 20px inline / 24px nav</li>
+        <li><strong>Service chips:</strong> Plumbing teal · HVAC amber · Electrical violet · Roofing slate · Vet green · Auto orange · Fiber cyan</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="practices">
+      <h2>6. UX best practices</h2>
+      <ul>
+        <li>WCAG 2.2 AA contrast — try <strong>High contrast</strong> theme; focus rings on all interactives</li>
+        <li>Load motion matches WFMApp: staggered <code>fade-in</code> / <code>slide-in</code> on cards and panels; respects <code>prefers-reduced-motion</code></li>
+        <li>Responsive breakpoints: 390 mobile · 768 tablet · 1280 desktop</li>
+        <li>Skeleton loaders on tables; empty states with one clear CTA</li>
+        <li>Toasts for success; modal for destructive confirm</li>
+        <li>Microinteractions: 150ms ease on hover; map pin pulse on new assignment</li>
+        <li>Virtualized tables for 10k+ orders; map clustering for performance</li>
+      </ul>
+    </section>
+
+    <section class="doc-section" id="competitive">
+      <h2>7. Competitive inspiration</h2>
+      <table class="data-table">
+        <thead><tr><th>Product</th><th>Pattern</th><th>Why it works</th></tr></thead>
+        <tbody>
+          <tr><td>Linear</td><td>Command palette, keyboard-first</td><td>Power users assign/route without mouse travel</td></tr>
+          <tr><td>Notion</td><td>Nested databases, filters</td><td>Orders-as-rows with expandable process tasks</td></tr>
+          <tr><td>Stripe</td><td>Dense tables, clear hierarchy</td><td>Scan KPIs then drill to detail without clutter</td></tr>
+          <tr><td>Airbnb</td><td>Map + list split</td><td>Geographic dispatch is spatial first</td></tr>
+          <tr><td>Figma</td><td>Panel-based inspector</td><td>Context drawer for assign without leaving map</td></tr>
+          <tr><td>Slack</td><td>Persistent sidebar + badges</td><td>Exceptions visible while browsing other areas</td></tr>
+          <tr><td>Apple</td><td>Calm typography, generous touch targets</td><td>Technicians use mobile in bright/noisy environments</td></tr>
+          <tr><td>Duolingo</td><td>Step progress, streaks</td><td>Multi-step service jobs feel completable</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="doc-section" id="components">
+      <h2>8. Component suggestions (shadcn/ui)</h2>
+      <div class="component-grid">
+        <span>Button</span><span>Input</span><span>DataTable</span><span>Card</span>
+        <span>Dialog</span><span>DropdownMenu</span><span>Command</span><span>Sonner toast</span>
+        <span>Chart (recharts)</span><span>Sheet</span><span>Tabs</span><span>Badge</span>
+        <span>Calendar</span><span>Avatar</span><span>Tooltip</span><span>Skeleton</span>
+      </div>
+    </section>
+
+    <section class="doc-section" id="ai">
+      <h2>9. AI-friendly frontend guidance</h2>
+      <ul>
+        <li>Layout: <code>app/(ops)/layout.tsx</code> + sidebar config array</li>
+        <li>Pages as Server Components; interactive map/scheduling as client islands</li>
+        <li>Tailwind tokens in <code>globals.css</code> matching palette above</li>
+        <li>Reusable <code>&lt;ServiceChip type="plumbing" /&gt;</code>, <code>&lt;OrderRow /&gt;</code>, <code>&lt;CapacityBar /&gt;</code></li>
+        <li>Mobile: Expo Router tabs; shared types from OpenAPI</li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>

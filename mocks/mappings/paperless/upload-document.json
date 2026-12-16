@@ -1,0 +1,13 @@
+{
+  "id": "851af06d-4ef7-4256-ae91-a3f5ec77de25",
+  "name": "Paperless upload document — success",
+  "request": {
+    "method": "POST",
+    "urlPath": "/api/v1/documents/post_document/"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "body": "\"doc-mock-1\""
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "cli": {
+    "version": ">= 18.0.4",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": {
+        "image": "sdk-54"
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_WFM_BACKEND_URL": "https://outlast-cold-mouth.ngrok-free.dev",
+        "EXPO_PUBLIC_USE_MOCK": "false",
+        "EXPO_PUBLIC_DISABLE_PUSH": "false",
+        "EXPO_PUBLIC_ALLOW_AUTH_MOCK_FALLBACK": "false"
+      },
+      "android": {
+        "buildType": "apk",
+        "image": "sdk-54"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "image": "sdk-54"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

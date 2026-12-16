@@ -1,0 +1,520 @@
+[
+  {
+    "completed": "Review / Override assignment",
+    "task_id": "b213fffb754e50b9a69ec780",
+    "notes": "Stage2: Dispatcher confirmed assignment",
+    "open_after": [
+      {
+        "id": "85ca22236e0f587cbbaad9ca",
+        "name": "Accept task (technician)",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "assigned"
+      }
+    ]
+  },
+  {
+    "completed": "Accept task (technician)",
+    "task_id": "85ca22236e0f587cbbaad9ca",
+    "notes": "Stage2: Technician accepted task",
+    "open_after": [
+      {
+        "id": "8a2eb6de3f77cced2b53d03f",
+        "name": "Feasibility analysis",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "assigned"
+      }
+    ]
+  },
+  {
+    "completed": "Feasibility analysis",
+    "task_id": "8a2eb6de3f77cced2b53d03f",
+    "notes": "Stage3: Feasibility analysis complete",
+    "open_after": [
+      {
+        "id": "c4504ab78476ac722e0404e9",
+        "name": "Design and network plan",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "assigned"
+      }
+    ]
+  },
+  {
+    "completed": "Design and network plan",
+    "task_id": "c4504ab78476ac722e0404e9",
+    "notes": "Stage3: Design and network plan complete",
+    "open_after": [
+      {
+        "id": "0c724252c6732a889f03aacd",
+        "name": "Generate BOM",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "assigned"
+      }
+    ]
+  },
+  {
+    "completed": "Generate BOM",
+    "task_id": "0c724252c6732a889f03aacd",
+    "notes": "Stage3: BOM generated",
+    "open_after": [
+      {
+        "id": "4d320de00ebaf39ac4821d2c",
+        "name": "Fetch / review plan (mobile)",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "assigned"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Fetch / review plan (mobile)",
+    "task_id": "4d320de00ebaf39ac4821d2c",
+    "notes": "Stage3: Plan reviewed on mobile",
+    "open_after": [
+      {
+        "id": "2a6feef03b2bc4f06de253ba",
+        "name": "Reserve / block asset",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "assigned"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Reserve / block asset",
+    "task_id": "2a6feef03b2bc4f06de253ba",
+    "notes": "Stage4: Asset reserved",
+    "open_after": [
+      {
+        "id": "30646bdc95274c358cbadbdc",
+        "name": "Suggest alternate location / ETA",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "assigned"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Suggest alternate location / ETA",
+    "task_id": "30646bdc95274c358cbadbdc",
+    "notes": "Stage4: Asset collected",
+    "open_after": [
+      {
+        "id": "ac658a83a3c0cb226aba787a",
+        "name": "Collect asset (scan / confirm)",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Collect asset (scan / confirm)",
+        "status": "assigned"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Collect asset (scan / confirm)",
+    "task_id": "ac658a83a3c0cb226aba787a",
+    "notes": "Stage4: Installation executed",
+    "open_after": [
+      {
+        "id": "769645abbb889a99d1c6be3f",
+        "name": "Execute work / installation",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Collect asset (scan / confirm)",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      },
+      {
+        "name": "Execute work / installation",
+        "status": "assigned"
+      }
+    ]
+  },
+  {
+    "completed": "Execute work / installation",
+    "task_id": "769645abbb889a99d1c6be3f",
+    "notes": "Stage4: Photos and job details captured",
+    "open_after": [
+      {
+        "id": "0442c5ea9cef375212c6a309",
+        "name": "Capture photos and job details",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Collect asset (scan / confirm)",
+        "status": "completed"
+      },
+      {
+        "name": "Capture photos and job details",
+        "status": "assigned"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      },
+      {
+        "name": "Execute work / installation",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Capture photos and job details",
+    "task_id": "0442c5ea9cef375212c6a309",
+    "notes": "Stage5: Manual audit completed",
+    "open_after": [
+      {
+        "id": "cf9cfd69e7f8b255a4d05477",
+        "name": "Manual audit",
+        "status": "assigned"
+      }
+    ],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Manual audit",
+        "status": "assigned"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Collect asset (scan / confirm)",
+        "status": "completed"
+      },
+      {
+        "name": "Capture photos and job details",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      },
+      {
+        "name": "Execute work / installation",
+        "status": "completed"
+      }
+    ]
+  },
+  {
+    "completed": "Manual audit",
+    "task_id": "cf9cfd69e7f8b255a4d05477",
+    "notes": "Stage5: Manual audit PASS",
+    "open_after": [],
+    "all": [
+      {
+        "name": "Review / Override assignment",
+        "status": "completed"
+      },
+      {
+        "name": "Accept task (technician)",
+        "status": "completed"
+      },
+      {
+        "name": "Reserve / block asset",
+        "status": "completed"
+      },
+      {
+        "name": "Manual audit",
+        "status": "completed"
+      },
+      {
+        "name": "Feasibility analysis",
+        "status": "completed"
+      },
+      {
+        "name": "Suggest alternate location / ETA",
+        "status": "completed"
+      },
+      {
+        "name": "Design and network plan",
+        "status": "completed"
+      },
+      {
+        "name": "Fetch / review plan (mobile)",
+        "status": "completed"
+      },
+      {
+        "name": "Collect asset (scan / confirm)",
+        "status": "completed"
+      },
+      {
+        "name": "Capture photos and job details",
+        "status": "completed"
+      },
+      {
+        "name": "Generate BOM",
+        "status": "completed"
+      },
+      {
+        "name": "Execute work / installation",
+        "status": "completed"
+      }
+    ]
+  }
+]

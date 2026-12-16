@@ -1,0 +1,45 @@
+# Root-level EAS ignore for this monorepo. EAS may prepare the archive from
+# the repo root, so exclude non-mobile projects and generated mobile folders.
+/WFMApp/
+/WFMBackend/
+/docs/
+/scripts/
+/.cursor/
+/.dev-logs/
+
+/WFMMobile/android/
+/WFMMobile/ios/
+/WFMMobile/node_modules/
+/WFMMobile/.expo/
+/WFMMobile/builds/
+/WFMMobile/dist/
+/WFMMobile/web-build/
+/WFMMobile/expo-env.d.ts
+/WFMMobile/*.tsbuildinfo
+
+/WFMMobile/.env*.local
+/WFMMobile/.env.local
+
+# Same patterns when EAS applies this file relative to WFMMobile.
+/android/
+/ios/
+/node_modules/
+/.expo/
+/builds/
+/dist/
+/web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.env*.local
+.env.local
+
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store

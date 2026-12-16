@@ -1,0 +1,6 @@
+# Local development: verbose service/repository logging.
+logging:
+  level:
+    root: INFO
+    com.wfm.integrated: DEBUG
+    org.hibernate.SQL: DEBUG

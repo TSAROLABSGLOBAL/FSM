@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WFM Mock Gateway — Testing Guide</title>
+  <style>
+    :root {
+      --bg:        #0f1419;
+      --surface:   #1a2332;
+      --surface2:  #243044;
+      --surface3:  #1e2d42;
+      --text:      #e7ecf3;
+      --muted:     #94a3b8;
+      --border:    #334155;
+      --accent:    #38bdf8;
+      --accent2:   #818cf8;
+      --ok:        #4ade80;
+      --warn:      #fbbf24;
+      --err:       #f87171;
+      --code-bg:   #0c1220;
+      --tag-blue:  #1e3a5f;
+      --tag-green: #14432a;
+      --tag-purple:#2e1a4a;
+      --tag-amber: #3d2a00;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--bg);
+    }
+
+    /* ── Hero ── */
+    .hero {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 50%, #1a1a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2.5rem 1.5rem 3rem;
+    }
+    .hero-inner { max-width: 54rem; margin: 0 auto; }
+    .hero-badge {
+      display: inline-block;
+      background: rgba(56,189,248,.15);
+      border: 1px solid rgba(56,189,248,.3);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: .07em;
+      text-transform: uppercase;
+      padding: .2em .7em;
+      border-radius: 99px;
+      margin-bottom: .9rem;
+    }
+    .hero h1 {
+      margin: 0 0 .6rem;
+      font-size: 2rem;
+      font-weight: 750;
+      letter-spacing: -.04em;
+      line-height: 1.15;
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p { margin: 0; color: var(--muted); max-width: 40rem; font-size: 1rem; }
+
+    /* ── Layout ── */
+    .wrap { max-width: 54rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+
+    /* ── Section headings ── */
+    .section { margin: 2.8rem 0 0; }
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: .6rem;
+      margin-bottom: 1rem;
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #0f1419;
+      font-size: .8rem;
+      font-weight: 750;
+      flex-shrink: 0;
+    }
+    .section-label h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 680;
+      letter-spacing: -.02em;
+    }
+    p { margin: .5rem 0 1rem; color: var(--muted); }
+    strong { color: var(--text); }
+
+    /* ── Diagram ── */
+    .diagram {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.3rem 1.5rem;
+      font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+      font-size: .82rem;
+      line-height: 1.75;
+      overflow-x: auto;
+    }
+    .d-label { color: var(--muted); }
+    .d-box   { color: var(--accent); }
+    .d-arrow { color: #475569; }
+    .d-note  { color: var(--warn); }
+
+    /* ── Code blocks ── */
+    .code-block {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin: .8rem 0 1.2rem;
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: .5rem 1rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .code-lang {
+      font-size: .72rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .code-file {
+      font-size: .72rem;
+      color: var(--accent);
+      font-family: "SF Mono", Menlo, monospace;
+    }
+    pre {
+      margin: 0;
+      padding: 1.1rem 1.2rem;
+      font-family: "SF Mono", "Fira Code", Menlo, Consolas, monospace;
+      font-size: .83rem;
+      line-height: 1.7;
+      overflow-x: auto;
+      color: #cbd5e1;
+    }
+    /* Syntax colours */
+    .kw  { color: #c084fc; }   /* keyword / punctuation */
+    .str { color: #86efac; }   /* string */
+    .num { color: #fb923c; }   /* number */
+    .key { color: var(--accent); } /* JSON key */
+    .cmt { color: #475569; font-style: italic; }
+    .ann { color: #fbbf24; }   /* annotation */
+    .cls { color: #67e8f9; }   /* class name */
+    .met { color: #a5f3fc; }   /* method name */
+
+    /* ── Cards ── */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: .9rem;
+      margin: 1rem 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+    }
+    .card-icon { font-size: 1.3rem; margin-bottom: .4rem; }
+    .card h3 { margin: 0 0 .3rem; font-size: .92rem; font-weight: 650; color: var(--text); }
+    .card p  { margin: 0; font-size: .83rem; color: var(--muted); }
+
+    /* ── Callout ── */
+    .callout {
+      display: flex;
+      gap: .75rem;
+      padding: .9rem 1.1rem;
+      border-radius: 8px;
+      margin: 1rem 0;
+      font-size: .88rem;
+    }
+    .callout-tip  { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.25); }
+    .callout-warn { background: rgba(251,191,36,.07); border: 1px solid rgba(251,191,36,.25); }
+    .callout-ok   { background: rgba(74,222,128,.07); border: 1px solid rgba(74,222,128,.25); }
+    .callout-icon { font-size: 1rem; flex-shrink: 0; margin-top: .05rem; }
+    .callout p { margin: 0; color: var(--text); }
+    .callout strong { color: inherit; }
+
+    /* ── File tree ── */
+    .tree {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.1rem 1.3rem;
+      font-family: "SF Mono", Menlo, monospace;
+      font-size: .83rem;
+      line-height: 1.85;
+    }
+    .tree-dir  { color: var(--accent); font-weight: 600; }
+    .tree-file { color: #94a3b8; }
+    .tree-new  { color: var(--ok); font-weight: 600; }
+    .tree-note { color: #475569; }
+
+    /* ── Badge ── */
+    .badge {
+      display: inline-block;
+      font-size: .68rem;
+      font-weight: 600;
+      padding: .15em .55em;
+      border-radius: 4px;
+      vertical-align: middle;
+      margin-left: .3em;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .badge-blue   { background: var(--tag-blue);   color: var(--accent);  border: 1px solid rgba(56,189,248,.25); }
+    .badge-green  { background: var(--tag-green);  color: var(--ok);      border: 1px solid rgba(74,222,128,.25); }
+    .badge-purple { background: var(--tag-purple); color: var(--accent2); border: 1px solid rgba(129,140,248,.25); }
+    .badge-amber  { background: var(--tag-amber);  color: var(--warn);    border: 1px solid rgba(251,191,36,.25); }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; font-size: .85rem; margin: 1rem 0; }
+    th, td { text-align: left; padding: .6rem .85rem; border-bottom: 1px solid var(--border); }
+    th { background: var(--surface2); color: var(--text); font-weight: 650; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+    td { color: var(--muted); }
+    td:first-child { color: var(--text); font-family: "SF Mono", Menlo, monospace; font-size: .8rem; }
+    tr:last-child td { border-bottom: none; }
+
+    /* ── Divider ── */
+    .divider { border: none; border-top: 1px solid var(--border); margin: 2.5rem 0; }
+
+    /* ── TOC ── */
+    .toc {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin: 1.5rem 0 2rem;
+    }
+    .toc h3 { margin: 0 0 .6rem; font-size: .85rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .toc ol  { margin: 0; padding-left: 1.3rem; }
+    .toc li  { margin: .25rem 0; }
+    .toc a   { color: var(--accent); text-decoration: none; font-size: .88rem; }
+    .toc a:hover { text-decoration: underline; }
+
+    /* ── Footer ── */
+    .footer {
+      border-top: 1px solid var(--border);
+      padding: 1.5rem;
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">WFM Backend · Testing Guide</div>
+    <h1>Mock Gateway &amp; <span>Stub Testing</span></h1>
+    <p>How to write tests for external API integrations (BPMN, Paperless, Expo, OSM, UIM)
+       without calling real services — and how to add a new integration from scratch.</p>
+  </div>
+</div>
+
+<!-- ═══════════════ BODY ═══════════════ -->
+<div class="wrap">
+
+  <!-- TOC -->
+  <div class="toc">
+    <h3>Contents</h3>
+    <ol>
+      <li><a href="#why">Why this pattern?</a></li>
+      <li><a href="#how-it-works">How the mock gateway works</a></li>
+      <li><a href="#directory">Directory structure</a></li>
+      <li><a href="#stub-anatomy">Anatomy of a stub file</a></li>
+      <li><a href="#write-a-test">Writing a gateway test</a></li>
+      <li><a href="#new-integration">Adding a new external system</a></li>
+      <li><a href="#local-dev">Running the gateway locally</a></li>
+      <li><a href="#recording">Recording from a real system</a></li>
+      <li><a href="#faq">FAQ &amp; common mistakes</a></li>
+    </ol>
+  </div>
+
+  <!-- ══ SECTION 1 ══ -->
+  <div class="section" id="why">
+    <div class="section-label">
+      <div class="step-num">1</div>
+      <h2>Why this pattern?</h2>
+    </div>
+    <p>WFMBackend talks to several external services at runtime. When writing tests we need
+       those services to respond predictably — without spinning up the real BPMN engine,
+       Paperless server, or Expo API.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>Fast &amp; offline</h3>
+        <p>Tests run in milliseconds. No network required, no external service account needed.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <h3>Deterministic</h3>
+        <p>The stub always returns the same response. No flakiness from network timeouts or API rate limits.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">📄</div>
+        <h3>No Java for new stubs</h3>
+        <p>Drop a JSON file in <code>mocks/mappings/{system}/</code>. That's it. No code changes.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h3>Same stubs in dev</h3>
+        <p>Run WireMock as a Docker container and point the backend at it. Same JSON files, no duplication.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 2 ══ -->
+  <div class="section" id="how-it-works">
+    <div class="section-label">
+      <div class="step-num">2</div>
+      <h2>How the mock gateway works</h2>
+    </div>
+    <p>One <strong>WireMock</strong> server acts as a stand-in for every external system.
+       WFMBackend reads all external URLs from environment variables, so in tests you simply
+       point those variables at WireMock's dynamic port.</p>
+
+    <div class="diagram">
+<span class="d-label">  Tests / local dev</span>
+
+<span class="d-label">  WFMBackend</span>                   <span class="d-box">┌────────────────────────────────┐</span>
+<span class="d-label">  (env-based URLs)</span>  <span class="d-arrow">──────────▶</span> <span class="d-box">│  Mock Gateway (one service)    │</span> <span class="d-arrow">◀──</span> <span class="d-note">optional: record from real UIM/OSM</span>
+<span class="d-label">                                </span> <span class="d-box">│  WireMock  ·  port = dynamic   │</span>
+<span class="d-label">                                </span> <span class="d-box">└────────────────────────────────┘</span>
+<span class="d-label">                                              ▲</span>
+<span class="d-label">                                              │  mappings = JSON files (no Java)</span>
+<span class="d-label">                              mocks/</span>
+<span class="d-label">                                uim/</span>
+<span class="d-label">                                osm/</span>
+<span class="d-label">                                bpmn/</span>
+<span class="d-label">                                paperless/</span>
+<span class="d-label">                                expo/</span>
+    </div>
+
+    <div class="callout callout-tip">
+      <div class="callout-icon">💡</div>
+      <p><strong>Key idea:</strong> WireMock reads the <code>mocks/</code> directory at startup and serves
+      every JSON file as a preconfigured HTTP response. When the backend makes an HTTP call,
+      WireMock matches the request against the stubs and returns the matching response.
+      If no stub matches, it returns 404 — which makes missing stubs loud and obvious.</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 3 ══ -->
+  <div class="section" id="directory">
+    <div class="section-label">
+      <div class="step-num">3</div>
+      <h2>Directory structure</h2>
+    </div>
+    <p>Everything lives in <code>mocks/</code> at the repo root.</p>
+
+    <div class="tree">
+<span class="tree-dir">mocks/</span>  <span class="tree-note">← repo root, mounted into WireMock Docker container</span>
+├── <span class="tree-dir">mappings/</span>  <span class="tree-note">← WireMock loads all *.json here recursively</span>
+│   ├── <span class="tree-dir">bpmn/</span>
+│   │   ├── <span class="tree-file">start-process.json</span>       <span class="tree-note">← POST /processes/{id}/start</span>
+│   │   ├── <span class="tree-file">complete-task.json</span>        <span class="tree-note">← POST /tasks/{id}/complete</span>
+│   │   └── <span class="tree-file">cancel-execution.json</span>     <span class="tree-note">← POST /executions/{id}/cancel</span>
+│   ├── <span class="tree-dir">paperless/</span>
+│   │   ├── <span class="tree-file">list-documents.json</span>
+│   │   └── <span class="tree-file">upload-document.json</span>
+│   ├── <span class="tree-dir">expo/</span>
+│   │   └── <span class="tree-file">push-send.json</span>
+│   ├── <span class="tree-dir">osm/</span>                          <span class="tree-note">← placeholder (OSM outbound calls)</span>
+│   └── <span class="tree-dir">uim/</span>                          <span class="tree-note">← placeholder (UIM outbound calls)</span>
+└── <span class="tree-dir">__files/</span>  <span class="tree-note">← optional: large response bodies as separate files</span>
+    </div>
+
+    <div class="callout callout-tip">
+      <div class="callout-icon">📁</div>
+      <p><strong>WireMock rule:</strong> it always looks for stub files under a <code>mappings/</code>
+      sub-directory and recurses into sub-folders. Do <em>not</em> put stub files directly in
+      <code>mocks/</code> — put them in <code>mocks/mappings/{system}/</code>.</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 4 ══ -->
+  <div class="section" id="stub-anatomy">
+    <div class="section-label">
+      <div class="step-num">4</div>
+      <h2>Anatomy of a stub file</h2>
+    </div>
+    <p>Each JSON file defines one HTTP exchange: the <strong>request</strong> to match and the
+       <strong>response</strong> to return. Here is the full annotated example for the BPMN
+       start-process stub:</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">JSON</span>
+        <span class="code-file">mocks/mappings/bpmn/start-process.json</span>
+      </div>
+      <pre>{
+  <span class="key">"id"</span>: <span class="str">"a4628b7e-12b1-4ea8-8c9a-d8c98cc234fe"</span>,  <span class="cmt">// must be a valid UUID (generate with uuidgen)</span>
+  <span class="key">"name"</span>: <span class="str">"BPMN start process — success"</span>,          <span class="cmt">// human-readable label (shown in WireMock UI)</span>
+
+  <span class="key">"request"</span>: {
+    <span class="key">"method"</span>: <span class="str">"POST"</span>,
+    <span class="key">"urlPathPattern"</span>: <span class="str">"/processes/[^/]+/start"</span>  <span class="cmt">// regex: matches any process ID</span>
+  },
+
+  <span class="key">"response"</span>: {
+    <span class="key">"status"</span>: <span class="num">200</span>,
+    <span class="key">"headers"</span>: { <span class="key">"Content-Type"</span>: <span class="str">"application/json"</span> },
+    <span class="key">"jsonBody"</span>: {                              <span class="cmt">// inline JSON response body</span>
+      <span class="key">"execution_id"</span>: <span class="str">"exec-mock-1"</span>,
+      <span class="key">"tasks"</span>: [
+        { <span class="key">"id"</span>: <span class="str">"task-mock-1"</span>, <span class="key">"name"</span>: <span class="str">"Install Task"</span>, <span class="key">"status"</span>: <span class="str">"ready"</span> }
+      ]
+    }
+  }
+}</pre>
+    </div>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.5rem 0 .4rem; color:var(--text)">Request matching options</h3>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>When to use</th><th>Example</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>urlPath</td>
+          <td>Exact path, ignore query string</td>
+          <td><code>"/api/v1/documents/post_document/"</code></td>
+        </tr>
+        <tr>
+          <td>urlPathPattern</td>
+          <td>Regex on the path</td>
+          <td><code>"/processes/[^/]+/start"</code></td>
+        </tr>
+        <tr>
+          <td>url</td>
+          <td>Exact path + query string</td>
+          <td><code>"/tasks?status=pending"</code></td>
+        </tr>
+        <tr>
+          <td>bodyPatterns</td>
+          <td>Match on request body content</td>
+          <td><code>[{"matchesJsonPath": "$.orderId"}]</code></td>
+        </tr>
+        <tr>
+          <td>headers</td>
+          <td>Match on a request header</td>
+          <td><code>{"Authorization": {"contains": "Bearer"}}</code></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.5rem 0 .4rem; color:var(--text)">Response body options</h3>
+    <table>
+      <thead>
+        <tr><th>Field</th><th>When to use</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>jsonBody</td>
+          <td>Inline JSON object — easiest for most stubs</td>
+        </tr>
+        <tr>
+          <td>body</td>
+          <td>Raw string (use for plain text or quoted JSON primitives)</td>
+        </tr>
+        <tr>
+          <td>bodyFileName</td>
+          <td>Path to a file under <code>mocks/__files/</code> — good for large payloads</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout callout-warn">
+      <div class="callout-icon">⚠️</div>
+      <p><strong>UUID required:</strong> The <code>"id"</code> field must be a valid UUID or WireMock will
+      refuse to load the file with a <em>MappingFileException</em>. Generate one with
+      <code>uuidgen</code> (Mac/Linux) or <code>python3 -c "import uuid; print(uuid.uuid4())"</code>.</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 5 ══ -->
+  <div class="section" id="write-a-test">
+    <div class="section-label">
+      <div class="step-num">5</div>
+      <h2>Writing a gateway test</h2>
+    </div>
+    <p>Use the shared <code>MockGateway</code> helper class. It starts a WireMock server pointing
+       at <code>mocks/</code> and gives you a base URL to inject into the system under test.</p>
+
+    <p>There are two common patterns depending on what you're testing:</p>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.2rem 0 .4rem; color:var(--text)">
+      Pattern A — No Spring context (fastest) <span class="badge badge-green">Preferred</span>
+    </h3>
+    <p>Use this when you can instantiate the client class directly (most HTTP client classes in this codebase).</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">Java</span>
+        <span class="code-file">src/test/java/…/bpmn/SpiffBpmnEngineClientGatewayTest.java</span>
+      </div>
+      <pre><span class="kw">import</span> com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+<span class="kw">import</span> com.wfm.integrated.testsupport.MockGateway;
+<span class="kw">import static</span> com.github.tomakehurst.wiremock.client.WireMock.*;
+
+<span class="ann">@ExtendWith</span>(MockitoExtension.<span class="kw">class</span>)
+<span class="kw">class</span> <span class="cls">SpiffBpmnEngineClientGatewayTest</span> {
+
+    <span class="cmt">// 1. Register the WireMock extension — loads all stubs from mocks/</span>
+    <span class="ann">@RegisterExtension</span>
+    <span class="kw">static final</span> <span class="cls">WireMockExtension</span> WM = <span class="cls">MockGateway</span>.<span class="met">extension</span>();
+
+    <span class="kw">private</span> <span class="cls">SpiffBpmnEngineClient</span> client;
+
+    <span class="ann">@BeforeEach</span>
+    <span class="kw">void</span> <span class="met">setUp</span>() {
+        <span class="cmt">// 2. Point the client at WireMock's dynamic port</span>
+        <span class="cls">IntegrationProperties</span> props = <span class="kw">new</span> <span class="cls">IntegrationProperties</span>(
+            <span class="kw">new</span> <span class="cls">IntegrationProperties</span>.Bpmn(<span class="str">"spiff"</span>, WM.<span class="met">baseUrl</span>()),  <span class="cmt">// ← the key line</span>
+            <span class="kw">new</span> <span class="cls">IntegrationProperties</span>.Vendor(<span class="str">""</span>),
+            <span class="kw">new</span> <span class="cls">IntegrationProperties</span>.Order(<span class="str">""</span>),
+            <span class="kw">new</span> <span class="cls">IntegrationProperties</span>.AutoAssign(<span class="num">12.0</span>),
+            <span class="kw">new</span> <span class="cls">IntegrationProperties</span>.Ingest(<span class="str">""</span>, <span class="str">"X-API-Key"</span>));
+        client = <span class="kw">new</span> <span class="cls">SpiffBpmnEngineClient</span>(props, RestClient.<span class="met">builder</span>());
+    }
+
+    <span class="ann">@Test</span>
+    <span class="kw">void</span> <span class="met">startProcess_returnsExecutionId_fromGatewayStub</span>() {
+        <span class="cmt">// 3. Call the real client — it hits WireMock, not the real BPMN engine</span>
+        <span class="cls">BpmnStartResponse</span> response = client.<span class="met">startProcess</span>(
+            <span class="str">"FiberFeasibility"</span>,
+            <span class="kw">new</span> <span class="cls">BpmnStartRequest</span>(<span class="str">"proc-1"</span>, Map.<span class="met">of</span>(), <span class="str">"default"</span>));
+
+        <span class="cmt">// 4. Assert on response parsed from stub JSON</span>
+        assertThat(response.<span class="met">executionId</span>()).<span class="met">isEqualTo</span>(<span class="str">"exec-mock-1"</span>);
+        assertThat(response.<span class="met">tasks</span>()).<span class="met">hasSize</span>(<span class="num">1</span>);
+    }
+
+    <span class="ann">@Test</span>
+    <span class="kw">void</span> <span class="met">startProcess_postsToCorrectPath</span>() {
+        client.<span class="met">startProcess</span>(<span class="str">"WirelessProvisioning"</span>, <span class="kw">new</span> <span class="cls">BpmnStartRequest</span>(...));
+
+        <span class="cmt">// 5. Verify the client sent the request to the right URL</span>
+        WM.<span class="met">verify</span>(<span class="met">postRequestedFor</span>(<span class="met">urlPathMatching</span>(<span class="str">"/processes/WirelessProvisioning/start"</span>)));
+    }
+}</pre>
+    </div>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.5rem 0 .4rem; color:var(--text)">
+      Pattern B — Full Spring context <span class="badge badge-purple">When needed</span>
+    </h3>
+    <p>Use this when the class under test is a Spring-managed bean that's hard to instantiate manually.</p>
+
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">Java</span>
+        <span class="code-file">src/test/java/…/paperless/PaperlessProxyGatewayTest.java</span>
+      </div>
+      <pre><span class="ann">@SpringBootTest</span>(webEnvironment = <span class="cls">SpringBootTest</span>.WebEnvironment.RANDOM_PORT)
+<span class="ann">@Testcontainers</span>  <span class="cmt">// if DB is needed</span>
+<span class="kw">class</span> <span class="cls">PaperlessProxyGatewayTest</span> <span class="kw">extends</span> <span class="cls">PostgresIntegrationTest</span> {
+
+    <span class="ann">@RegisterExtension</span>
+    <span class="kw">static final</span> <span class="cls">WireMockExtension</span> WM = <span class="cls">MockGateway</span>.<span class="met">extension</span>();
+
+    <span class="cmt">// Tell Spring to use WireMock's URL instead of the real Paperless</span>
+    <span class="ann">@DynamicPropertySource</span>
+    <span class="kw">static void</span> <span class="met">props</span>(<span class="cls">DynamicPropertyRegistry</span> r) {
+        r.<span class="met">add</span>(<span class="str">"wfm.paperless.base-url"</span>, WM::<span class="met">baseUrl</span>);
+    }
+
+    <span class="ann">@Autowired</span> <span class="cls">MockMvc</span> mockMvc;
+
+    <span class="ann">@Test</span>
+    <span class="kw">void</span> <span class="met">proxyGetDocuments_returnsStubList</span>() <span class="kw">throws</span> Exception {
+        mockMvc.<span class="met">perform</span>(<span class="met">get</span>(<span class="str">"/api/paperless/rest/api/v1/documents/"</span>)
+                .<span class="met">header</span>(<span class="str">"Authorization"</span>, <span class="str">"Token test-token"</span>))
+               .<span class="met">andExpect</span>(<span class="met">status</span>().<span class="met">isOk</span>())
+               .<span class="met">andExpect</span>(<span class="met">jsonPath</span>(<span class="str">"$.count"</span>).<span class="met">value</span>(<span class="num">1</span>));
+    }
+}</pre>
+    </div>
+
+    <div class="callout callout-tip">
+      <div class="callout-icon">💡</div>
+      <p><strong>Which pattern should I choose?</strong> Default to Pattern A — no Spring context,
+      no Testcontainers, runs in under 1 second. Only use Pattern B if the class requires the
+      full Spring wiring (e.g. it's an MVC controller with interceptors).</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 6 ══ -->
+  <div class="section" id="new-integration">
+    <div class="section-label">
+      <div class="step-num">6</div>
+      <h2>Adding a new external system (step by step)</h2>
+    </div>
+    <p>Example: the backend will now call a new <strong>GIS service</strong> to resolve address coordinates.</p>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.2rem 0 .4rem; color:var(--text)">Step 1 — Create the stub directory</h3>
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span></div>
+      <pre>mkdir mocks/mappings/gis</pre>
+    </div>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.2rem 0 .4rem; color:var(--text)">Step 2 — Write a stub file</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">JSON</span>
+        <span class="code-file">mocks/mappings/gis/geocode.json</span>
+      </div>
+      <pre>{
+  <span class="key">"id"</span>: <span class="str">"&lt;paste a UUID from uuidgen&gt;"</span>,
+  <span class="key">"name"</span>: <span class="str">"GIS geocode address — success"</span>,
+  <span class="key">"request"</span>: {
+    <span class="key">"method"</span>: <span class="str">"GET"</span>,
+    <span class="key">"urlPathPattern"</span>: <span class="str">"/geocode/[^/]+"</span>
+  },
+  <span class="key">"response"</span>: {
+    <span class="key">"status"</span>: <span class="num">200</span>,
+    <span class="key">"headers"</span>: { <span class="key">"Content-Type"</span>: <span class="str">"application/json"</span> },
+    <span class="key">"jsonBody"</span>: {
+      <span class="key">"lat"</span>: <span class="num">41.8781</span>,
+      <span class="key">"lon"</span>: <span class="num">-87.6298</span>,
+      <span class="key">"address"</span>: <span class="str">"123 Mock St, Chicago IL"</span>
+    }
+  }
+}</pre>
+    </div>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.2rem 0 .4rem; color:var(--text)">Step 3 — Write the test</h3>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">Java</span>
+        <span class="code-file">src/test/java/…/gis/GisClientGatewayTest.java</span>
+      </div>
+      <pre><span class="kw">class</span> <span class="cls">GisClientGatewayTest</span> {
+
+    <span class="ann">@RegisterExtension</span>
+    <span class="kw">static final</span> <span class="cls">WireMockExtension</span> WM = <span class="cls">MockGateway</span>.<span class="met">extension</span>();
+
+    <span class="ann">@Test</span>
+    <span class="kw">void</span> <span class="met">geocode_returnsCoordinatesFromStub</span>() {
+        <span class="cls">GisClient</span> client = <span class="kw">new</span> <span class="cls">GisClient</span>(WM.<span class="met">baseUrl</span>());
+
+        <span class="cls">GeoPoint</span> point = client.<span class="met">geocode</span>(<span class="str">"123 Mock St"</span>);
+
+        assertThat(point.<span class="met">lat</span>()).<span class="met">isEqualTo</span>(<span class="num">41.8781</span>);
+        assertThat(point.<span class="met">lon</span>()).<span class="met">isEqualTo</span>(<span class="num">-87.6298</span>);
+    }
+}</pre>
+    </div>
+
+    <div class="callout callout-ok">
+      <div class="callout-icon">✅</div>
+      <p>That's all. <strong>No changes to MockGateway.java</strong>, no registration step, no build config.
+      WireMock picks up the new JSON file automatically on its next start.</p>
+    </div>
+
+    <h3 style="font-size:.95rem; font-weight:650; margin:1.5rem 0 .4rem; color:var(--text)">What if I need to test an error response?</h3>
+    <p>Add a second stub file with a more specific matcher (a stricter URL or a request body pattern).
+       WireMock picks the most specific match.</p>
+    <div class="code-block">
+      <div class="code-header">
+        <span class="code-lang">JSON</span>
+        <span class="code-file">mocks/mappings/gis/geocode-not-found.json</span>
+      </div>
+      <pre>{
+  <span class="key">"id"</span>: <span class="str">"&lt;new UUID&gt;"</span>,
+  <span class="key">"name"</span>: <span class="str">"GIS geocode — address not found"</span>,
+  <span class="key">"request"</span>: {
+    <span class="key">"method"</span>: <span class="str">"GET"</span>,
+    <span class="key">"urlPath"</span>: <span class="str">"/geocode/UNKNOWN_ADDRESS"</span>  <span class="cmt">// exact match wins over pattern</span>
+  },
+  <span class="key">"response"</span>: {
+    <span class="key">"status"</span>: <span class="num">404</span>,
+    <span class="key">"jsonBody"</span>: { <span class="key">"error"</span>: <span class="str">"address not found"</span> }
+  }
+}</pre>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 7 ══ -->
+  <div class="section" id="local-dev">
+    <div class="section-label">
+      <div class="step-num">7</div>
+      <h2>Running the gateway locally</h2>
+    </div>
+    <p>You can run WireMock as a Docker container during local development so the backend
+       hits stubs instead of real services — no VPN or external accounts required.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span></div>
+      <pre><span class="cmt"># Start the mock gateway (Docker Compose profile: mocks)</span>
+docker compose --profile mocks up mock-gateway -d
+
+<span class="cmt"># Start the backend pointing at the gateway instead of real services</span>
+BPMN_ENGINE_URL=http://localhost:9090 \
+PAPERLESS_SERVICE_URL=http://localhost:9090 \
+EXPO_PUSH_URL=http://localhost:9090/--/api/v2/push/send \
+./scripts/dev-run-backend.sh</pre>
+    </div>
+
+    <p>WireMock also has a browser UI at <code>http://localhost:9090/__admin/mappings</code> where
+       you can see all loaded stubs and inspect requests it has received.</p>
+
+    <div class="callout callout-tip">
+      <div class="callout-icon">🔍</div>
+      <p><strong>Debugging stubs:</strong> If a request hits WireMock but doesn't match any stub,
+      check <code>http://localhost:9090/__admin/requests</code> to see the exact URL and body
+      that arrived — then compare it to your stub's <code>request</code> matcher.</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 8 ══ -->
+  <div class="section" id="recording">
+    <div class="section-label">
+      <div class="step-num">8</div>
+      <h2>Recording from a real system</h2>
+    </div>
+    <p>If you have access to a real OSM or UIM test environment, WireMock can record the
+       actual HTTP traffic and save it as stub files automatically.</p>
+
+    <div class="code-block">
+      <div class="code-header"><span class="code-lang">bash</span></div>
+      <pre><span class="cmt"># Start WireMock in record mode, proxying to the real OSM test environment</span>
+docker run --rm -p 9090:8080 \
+  -v $(pwd)/mocks:/home/wiremock \
+  wiremock/wiremock:3.6.0 \
+  --proxy-all http://osm-test.yourcompany.com/tmf-api \
+  --record-mappings \
+  --verbose
+
+<span class="cmt"># Now send real requests through the gateway (WireMock → real OSM)</span>
+<span class="cmt"># Each request is saved to mocks/mappings/ as a JSON stub</span>
+
+<span class="cmt"># Stop and review the generated stubs, clean them up, commit to git</span></pre>
+    </div>
+
+    <div class="callout callout-warn">
+      <div class="callout-icon">⚠️</div>
+      <p><strong>Before committing recorded stubs:</strong> review them for sensitive data
+      (auth tokens, real customer IDs, PII). Scrub or replace any sensitive values with
+      placeholder strings like <code>"customer-id-mock-1"</code>.</p>
+    </div>
+  </div>
+
+  <!-- ══ SECTION 9 ══ -->
+  <div class="section" id="faq">
+    <div class="section-label">
+      <div class="step-num">9</div>
+      <h2>FAQ &amp; common mistakes</h2>
+    </div>
+
+    <div class="card-grid" style="grid-template-columns: 1fr;">
+
+      <div class="card">
+        <h3>❌ &nbsp;<code>MappingFileException: UUID has to be represented by standard 36-char representation</code></h3>
+        <p>The <code>"id"</code> field in your JSON is not a valid UUID. Run
+        <code>python3 -c "import uuid; print(uuid.uuid4())"</code> and paste the result.</p>
+      </div>
+
+      <div class="card">
+        <h3>❌ &nbsp;My stub isn't being matched — WireMock returns 404</h3>
+        <p>Check <code>http://localhost:9090/__admin/requests</code> to see the exact request URL.
+        Your <code>urlPath</code> or <code>urlPathPattern</code> likely doesn't match. Remember:
+        <code>urlPath</code> is an exact match; <code>urlPathPattern</code> is a regex.</p>
+      </div>
+
+      <div class="card">
+        <h3>❌ &nbsp;Tests pass alone but fail when run together</h3>
+        <p>Each test class that uses <code>@RegisterExtension</code> gets its own WireMock instance
+        on a different dynamic port — they do not conflict. If you see failures, check for
+        Testcontainers resource contention (unrelated to WireMock).</p>
+      </div>
+
+      <div class="card">
+        <h3>❌ &nbsp;<code>usingFilesUnderDirectory</code> can't find the <code>mocks/</code> folder</h3>
+        <p>The <code>mocks.dir</code> system property is injected by Gradle. If you're running
+        tests from your IDE directly (not via Gradle), the fallback path
+        <code>../mocks</code> relative to the working directory is used. Make sure your IDE
+        run configuration sets the working directory to <code>WFMBackend/</code>.</p>
+      </div>
+
+      <div class="card">
+        <h3>❌ &nbsp;I added a stub file but WireMock doesn't load it in tests</h3>
+        <p>WireMock loads stubs at startup. Re-run the test — it will pick up the new file.
+        In the standalone Docker container, hit
+        <code>POST http://localhost:9090/__admin/mappings/reset</code> to hot-reload without restart.</p>
+      </div>
+
+      <div class="card">
+        <h3>✅ &nbsp;Can I assert that the backend sent the right request body?</h3>
+        <p>Yes — use <code>WM.verify(postRequestedFor(urlPathMatching("...")).withRequestBody(...))</code>.
+        See the WireMock docs for <code>equalToJson</code>, <code>matchingJsonPath</code>, and
+        <code>containing</code> matchers.</p>
+      </div>
+
+      <div class="card">
+        <h3>✅ &nbsp;Can one stub return different responses on successive calls?</h3>
+        <p>Yes — use <code>"scenarios"</code> in the stub or the <code>--stateful</code> flag.
+        For most tests a single fixed response is enough; only reach for scenarios when
+        testing retry or polling logic.</p>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider" />
+
+  <!-- Quick reference -->
+  <div style="background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1.2rem 1.4rem;">
+    <h3 style="margin:0 0 .8rem; font-size:.9rem; font-weight:650; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)">Quick Reference</h3>
+    <table style="margin:0">
+      <thead><tr><th>Task</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Add a new stub</td>
+          <td>Create <code>mocks/mappings/{system}/{name}.json</code> with a UUID id</td>
+        </tr>
+        <tr>
+          <td>Use the gateway in a test</td>
+          <td><code>@RegisterExtension static final WireMockExtension WM = MockGateway.extension();</code></td>
+        </tr>
+        <tr>
+          <td>Override a Spring URL</td>
+          <td><code>@DynamicPropertySource static void props(DynamicPropertyRegistry r) { r.add("wfm.integration.bpmn.base-url", WM::baseUrl); }</code></td>
+        </tr>
+        <tr>
+          <td>Verify a request was sent</td>
+          <td><code>WM.verify(postRequestedFor(urlPathMatching("/processes/.*/start")));</code></td>
+        </tr>
+        <tr>
+          <td>Start gateway for local dev</td>
+          <td><code>docker compose --profile mocks up mock-gateway -d</code></td>
+        </tr>
+        <tr>
+          <td>View loaded stubs</td>
+          <td><code>http://localhost:9090/__admin/mappings</code></td>
+        </tr>
+        <tr>
+          <td>Generate a UUID</td>
+          <td><code>python3 -c "import uuid; print(uuid.uuid4())"</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div><!-- /wrap -->
+
+<div class="footer">
+  wfmIntegrated · Mock Gateway Testing Guide · Generated for the engineering team
+</div>
+
+</body>
+</html>

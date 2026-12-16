@@ -1,0 +1,11 @@
+{
+  "name": "bpmn-autodiscovery-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.51.1"
+  }
+}

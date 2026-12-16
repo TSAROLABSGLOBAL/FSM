@@ -1,0 +1,31 @@
+AI Use Cases
+
+Brief Descriptions of AI Use Cases
+
+Predictive Maintenance: AI analyzes IoT/sensor data from network assets (towers, fiber, CPE) to forecast failures before they occur, shifting from reactive to proactive field interventions.
+
+Computer Vision for Infrastructure Inspections: AI-powered image analysis (via drones or technician photos) detects damage, misalignment, or defects in telecom infrastructure like antennas and cables.
+
+Intelligent Scheduling and Route Optimization: Machine learning optimizes technician dispatch, schedules, and routes based on skills, location, traffic, weather, and parts availability.
+
+Predictive Demand Forecasting and Capacity Planning: AI predicts service request volumes using historical data, network performance, and external factors to optimize staffing and inventory.
+
+Generative AI for Automated Documentation and Work Summaries: GenAI creates case summaries, work orders, debriefs, and recommendations from technician inputs or customer data.
+
+Real-Time Remote Assist and Anomaly Detection: AI provides instant diagnostics from uploaded images/videos and flags network anomalies that trigger field service.
+
+  
+
+Agentic AI Use Cases
+
+Brief Descriptions of Agentic AI Use Cases
+
+Autonomous Incident Ticket Processing and Dispatching: Agentic systems autonomously classify, route, prioritize, and assign tickets while considering real-time variables and escalating only when needed.
+
+Conversational On-Site Technician Assistant Agent: A mobile, voice-enabled agent that reasons through troubleshooting steps, pulls system data, and guides technicians conversationally in the field.
+
+Multi-Agent Workflow Orchestration for Field Operations: Collaborative agents handle end-to-end processes like scheduling, inventory checks, customer notifications, and closure across systems.
+
+Dynamic Capacity Planning and Re-Optimization Agent: An agent continuously monitors conditions and proactively re-plans schedules, resources, and routes in response to disruptions.
+
+Proactive Issue Detection and Autonomous Field Response Agent: Agents detect network anomalies, initiate diagnostics, generate field tickets, and coordinate resolution autonomously where human intervention is required.

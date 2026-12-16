@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_fiber_equipment_replacement"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <bpmn:process id="fiber_equipment_replacement" name="Fiber equipment replacement" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="true"/>
+        <camunda:property name="wfm.evidenceAudit" value="true"/>
+        <camunda:property name="wfm.inventorySync" value="true"/>
+        <camunda:property name="wfm.closure" value="true"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="CRM work order"/>
+    <bpmn:serviceTask id="auto_assign" name="Auto Assign" camunda:topic="wfm.autoAssign"/>
+    <bpmn:userTask id="verify_equipment" name="Verify equipment"/>
+    <bpmn:userTask id="fault_diagnosis" name="Fault diagnosis"/>
+    <bpmn:exclusiveGateway id="gw_repair_possible" name="Repair / Replace / Escalate?" default="flow_replacement"/>
+    <bpmn:userTask id="repair_equipment" name="Repair equipment"/>
+    <bpmn:userTask id="test_after_repair" name="Test after repair"/>
+    <bpmn:exclusiveGateway id="gw_service_restored" name="Service restored?" default="flow_repair_to_replace"/>
+    <bpmn:userTask id="escalate_to_l2" name="Escalate to L2"/>
+    <bpmn:userTask id="reserve_replacement" name="Reserve replacement asset"/>
+    <bpmn:userTask id="replace_equipment" name="Replace equipment"/>
+    <bpmn:userTask id="test_service" name="Test service"/>
+    <bpmn:userTask id="capture_evidence" name="Capture after evidence"/>
+    <bpmn:exclusiveGateway id="gw_audit_required" name="Audit required?" default="flow_skip_audit"/>
+    <bpmn:serviceTask id="vision_gate" name="Vision Gate" camunda:topic="wfm.vision"/>
+    <bpmn:serviceTask id="evidence_audit" name="AI Evidence Audit" camunda:topic="wfm.evidenceAudit"/>
+    <bpmn:exclusiveGateway id="gw_audit_decision" name="Audit decision" default="flow_manual_audit"/>
+    <bpmn:userTask id="manual_audit" name="Manual audit"/>
+    <bpmn:serviceTask id="inventory_sync" name="Inventory Sync" camunda:topic="wfm.inventory"/>
+    <bpmn:serviceTask id="closure_check" name="Closure Check" camunda:topic="wfm.closure"/>
+    <bpmn:serviceTask id="crm_callback" name="CRM Callback" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end" name="Order closed"/>
+    <bpmn:sequenceFlow id="f_start" sourceRef="start" targetRef="auto_assign"/>
+    <bpmn:sequenceFlow id="f_assign" sourceRef="auto_assign" targetRef="verify_equipment"/>
+    <bpmn:sequenceFlow id="f_verify" sourceRef="verify_equipment" targetRef="fault_diagnosis"/>
+    <bpmn:sequenceFlow id="f_diagnose" sourceRef="fault_diagnosis" targetRef="gw_repair_possible"/>
+    <bpmn:sequenceFlow id="flow_repair" sourceRef="gw_repair_possible" targetRef="repair_equipment">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${repairPossible == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_escalate" sourceRef="gw_repair_possible" targetRef="escalate_to_l2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${escalateToL2 == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_replacement" sourceRef="gw_repair_possible" targetRef="reserve_replacement"/>
+    <bpmn:sequenceFlow id="f_repair" sourceRef="repair_equipment" targetRef="test_after_repair"/>
+    <bpmn:sequenceFlow id="f_test_repair" sourceRef="test_after_repair" targetRef="gw_service_restored"/>
+    <bpmn:sequenceFlow id="flow_repair_ok" sourceRef="gw_service_restored" targetRef="capture_evidence">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${serviceRestored == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_repair_to_replace" sourceRef="gw_service_restored" targetRef="reserve_replacement"/>
+    <bpmn:sequenceFlow id="f_escalate" sourceRef="escalate_to_l2" targetRef="capture_evidence"/>
+    <bpmn:sequenceFlow id="f_reserve" sourceRef="reserve_replacement" targetRef="replace_equipment"/>
+    <bpmn:sequenceFlow id="f_replace" sourceRef="replace_equipment" targetRef="test_service"/>
+    <bpmn:sequenceFlow id="f_test" sourceRef="test_service" targetRef="capture_evidence"/>
+    <bpmn:sequenceFlow id="f_evidence" sourceRef="capture_evidence" targetRef="gw_audit_required"/>
+    <bpmn:sequenceFlow id="flow_do_audit" sourceRef="gw_audit_required" targetRef="vision_gate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${auditRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_skip_audit" sourceRef="gw_audit_required" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_vision" sourceRef="vision_gate" targetRef="evidence_audit"/>
+    <bpmn:sequenceFlow id="f_audit" sourceRef="evidence_audit" targetRef="gw_audit_decision"/>
+    <bpmn:sequenceFlow id="flow_pass" sourceRef="gw_audit_decision" targetRef="inventory_sync">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${evidenceAuditDecision == 'PASS'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_manual_audit" sourceRef="gw_audit_decision" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_manual" sourceRef="manual_audit" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_inventory" sourceRef="inventory_sync" targetRef="closure_check"/>
+    <bpmn:sequenceFlow id="f_closure" sourceRef="closure_check" targetRef="crm_callback"/>
+    <bpmn:sequenceFlow id="f_crm" sourceRef="crm_callback" targetRef="end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_equip_replace">
+    <bpmndi:BPMNPlane id="BPMNPlane_equip_replace" bpmnElement="fiber_equipment_replacement">
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="40" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_auto" bpmnElement="auto_assign"><dc:Bounds x="110" y="100" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_verify" bpmnElement="verify_equipment"><dc:Bounds x="250" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_diag" bpmnElement="fault_diagnosis"><dc:Bounds x="400" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_repair" bpmnElement="gw_repair_possible" isMarkerVisible="true"><dc:Bounds x="555" y="115" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_repair" bpmnElement="repair_equipment"><dc:Bounds x="650" y="40" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_test_r" bpmnElement="test_after_repair"><dc:Bounds x="810" y="40" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_svc" bpmnElement="gw_service_restored" isMarkerVisible="true"><dc:Bounds x="975" y="50" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalate" bpmnElement="escalate_to_l2"><dc:Bounds x="650" y="280" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_reserve" bpmnElement="reserve_replacement"><dc:Bounds x="650" y="160" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_replace" bpmnElement="replace_equipment"><dc:Bounds x="820" y="160" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_test" bpmnElement="test_service"><dc:Bounds x="980" y="160" width="110" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_evidence" bpmnElement="capture_evidence"><dc:Bounds x="1130" y="100" width="130" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_audit" bpmnElement="gw_audit_required" isMarkerVisible="true"><dc:Bounds x="1170" y="380" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_vision" bpmnElement="vision_gate"><dc:Bounds x="1000" y="365" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_eaudit" bpmnElement="evidence_audit"><dc:Bounds x="850" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_dec" bpmnElement="gw_audit_decision" isMarkerVisible="true"><dc:Bounds x="750" y="380" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_manual" bpmnElement="manual_audit"><dc:Bounds x="715" y="480" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_inv" bpmnElement="inventory_sync"><dc:Bounds x="560" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_close" bpmnElement="closure_check"><dc:Bounds x="400" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_crm" bpmnElement="crm_callback"><dc:Bounds x="250" y="365" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_end" bpmnElement="end"><dc:Bounds x="160" y="387" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E1" bpmnElement="f_start"><di:waypoint x="76" y="140"/><di:waypoint x="110" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E2" bpmnElement="f_assign"><di:waypoint x="210" y="140"/><di:waypoint x="250" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E3" bpmnElement="f_verify"><di:waypoint x="360" y="140"/><di:waypoint x="400" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E4" bpmnElement="f_diagnose"><di:waypoint x="510" y="140"/><di:waypoint x="555" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E5" bpmnElement="flow_repair"><di:waypoint x="580" y="115"/><di:waypoint x="580" y="75"/><di:waypoint x="650" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E6" bpmnElement="flow_escalate"><di:waypoint x="580" y="165"/><di:waypoint x="580" y="315"/><di:waypoint x="650" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E7" bpmnElement="flow_replacement"><di:waypoint x="605" y="140"/><di:waypoint x="650" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E8" bpmnElement="f_repair"><di:waypoint x="770" y="75"/><di:waypoint x="810" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E9" bpmnElement="f_test_repair"><di:waypoint x="930" y="75"/><di:waypoint x="975" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E10" bpmnElement="flow_repair_ok"><di:waypoint x="1025" y="75"/><di:waypoint x="1195" y="75"/><di:waypoint x="1195" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E11" bpmnElement="flow_repair_to_replace"><di:waypoint x="1000" y="100"/><di:waypoint x="1000" y="130"/><di:waypoint x="715" y="130"/><di:waypoint x="715" y="160"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E12" bpmnElement="f_escalate"><di:waypoint x="780" y="315"/><di:waypoint x="1195" y="315"/><di:waypoint x="1195" y="180"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E13" bpmnElement="f_reserve"><di:waypoint x="780" y="195"/><di:waypoint x="820" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E14" bpmnElement="f_replace"><di:waypoint x="940" y="195"/><di:waypoint x="980" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E15" bpmnElement="f_test"><di:waypoint x="1090" y="195"/><di:waypoint x="1195" y="195"/><di:waypoint x="1195" y="180"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E16" bpmnElement="f_evidence"><di:waypoint x="1195" y="180"/><di:waypoint x="1195" y="380"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E17" bpmnElement="flow_do_audit"><di:waypoint x="1170" y="405"/><di:waypoint x="1110" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E18" bpmnElement="flow_skip_audit"><di:waypoint x="1195" y="430"/><di:waypoint x="1195" y="560"/><di:waypoint x="620" y="560"/><di:waypoint x="620" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E19" bpmnElement="f_vision"><di:waypoint x="1000" y="405"/><di:waypoint x="970" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E20" bpmnElement="f_audit"><di:waypoint x="850" y="405"/><di:waypoint x="800" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E21" bpmnElement="flow_pass"><di:waypoint x="750" y="405"/><di:waypoint x="680" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E22" bpmnElement="flow_manual_audit"><di:waypoint x="775" y="430"/><di:waypoint x="775" y="480"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E23" bpmnElement="f_manual"><di:waypoint x="715" y="515"/><di:waypoint x="620" y="515"/><di:waypoint x="620" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E24" bpmnElement="f_inventory"><di:waypoint x="560" y="405"/><di:waypoint x="520" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E25" bpmnElement="f_closure"><di:waypoint x="400" y="405"/><di:waypoint x="360" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E26" bpmnElement="f_crm"><di:waypoint x="250" y="405"/><di:waypoint x="196" y="405"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

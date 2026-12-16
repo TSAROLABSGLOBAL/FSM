@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_wfm_orchestration"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <bpmn:process id="fiber_install_lite" name="Fiber install (lite)" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="false"/>
+        <camunda:property name="wfm.evidenceAudit" value="false"/>
+        <camunda:property name="wfm.inventorySync" value="false"/>
+        <camunda:property name="wfm.closure" value="false"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="Start"/>
+    <bpmn:userTask id="install_ont" name="Install ONT"/>
+    <bpmn:userTask id="customer_signoff" name="Customer sign-off"/>
+    <bpmn:endEvent id="end" name="End"/>
+    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="install_ont"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="install_ont" targetRef="customer_signoff"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="customer_signoff" targetRef="end"/>
+  </bpmn:process>
+</bpmn:definitions>

@@ -1,0 +1,14 @@
+{
+  "id": "roofing",
+  "name": "Roofing",
+  "description": "Starter pack for estimate, install, and warranty callback. Coming soon — clone Telco pack pattern meanwhile.",
+  "industry": "roofing",
+  "version": "0.1",
+  "available": false,
+  "roles": [
+    { "id": "estimator", "label": "Estimator" },
+    { "id": "crew_lead", "label": "Crew lead" },
+    { "id": "qa_inspector", "label": "QA inspector" }
+  ],
+  "processes": []
+}

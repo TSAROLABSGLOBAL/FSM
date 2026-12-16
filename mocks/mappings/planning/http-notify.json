@@ -1,0 +1,19 @@
+{
+  "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "name": "Generic HTTP planning notify",
+  "request": {
+    "method": "POST",
+    "urlPath": "/planner/notify",
+    "bodyPatterns": [
+      {
+        "matchesJsonPath": "$.eventType",
+        "equalTo": "planningRequired"
+      }
+    ]
+  },
+  "response": {
+    "status": 202,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "accepted": true, "provider": "http" }
+  }
+}

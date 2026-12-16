@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Track B Demo — Curls</title>
+  <style>
+    :root {
+      --ink: #1a2332;
+      --muted: #5a6a7a;
+      --line: #d8e0e8;
+      --bg: #f4f6f8;
+      --card: #fff;
+      --green: #0b6e4f;
+      --green-soft: #e8f5f0;
+      --code: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.4;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.4rem;
+      color: var(--green);
+    }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 0.95rem; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+    }
+    .num {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      width: 1.5rem;
+      height: 1.5rem;
+      line-height: 1.5rem;
+      text-align: center;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+    }
+    p { margin: 6px 0; font-size: 0.92rem; }
+    .expect {
+      background: var(--green-soft);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      margin-top: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      margin: 6px 0;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th { background: #f0f4f8; }
+    pre {
+      background: var(--code);
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      line-height: 1.35;
+      margin: 8px 0 0;
+    }
+    code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.85em; }
+    label { display: block; margin: 4px 0; font-size: 0.9rem; }
+    .note {
+      background: #fff8e6;
+      border-left: 3px solid #b8860b;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      margin: 8px 0;
+    }
+    @media print {
+      body { background: #fff; }
+      section { break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Track B demo — full FSM + curls</h1>
+    <p class="sub">
+      CRM → WO → assign → assets → custody → evidence → audit → complete → CRM sync.
+      Admin: <code>admin</code> / <code>Admin@2026!</code> · Backend <code>:8080</code> · CRM mock <code>:9090</code> · UI <code>:3000</code>
+    </p>
+
+    <!-- 0 PREP -->
+    <section>
+      <h2><span class="num">0</span> Prep (once)</h2>
+      <pre>./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+docker compose --profile mocks up -d mock-gateway
+
+# Track B flags — export before starting backend
+export WFM_INVENTORY_PROVIDER=stub
+export WFM_EVIDENCE_VALIDATION_ENABLED=true
+export WFM_EVIDENCE_AUDIT_ENABLED=true
+export WFM_EVIDENCE_AUDIT_PROVIDER=local
+export WFM_CLOSURE_ENABLED=true
+export WFM_CLOSURE_REQUIRE_ASSETS=true
+export CRM_CALLBACK_ENRICHMENT_ENABLED=true
+export CRM_CALLBACK_ENABLED=true
+export CRM_CALLBACK_URL=http://localhost:9090/crm/api/v1/workOrderStatusCallback
+export WFM_PLANNING_PROVIDER=http
+export WFM_PLANNING_NOTIFY_URL=http://localhost:9090/planner/notify
+export WFM_PLANNING_NOTIFY_EMAIL=planner@wfm.local
+
+./scripts/dev-run-backend.sh
+# optional UI: cd WFMApp && npm run dev</pre>
+      <div class="note">Restart the backend after changing flags. Inventory must be <code>stub</code> (not <code>noop</code>) or reserve returns 409.</div>
+    </section>
+
+    <!-- 1 VARS -->
+    <section>
+      <h2><span class="num">1</span> Shell vars + login</h2>
+      <pre>export WFM_URL=http://localhost:8080
+export CRM_URL=http://localhost:9090
+export CRM_ORDER_ID="CRM-TB-$(date +%s)"
+export CORRELATION_ID="corr-${CRM_ORDER_ID}"
+
+export TOKEN=$(curl -s -X POST "$WFM_URL/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"Admin@2026!"}' \
+  | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('access_token') or d.get('token') or '')")
+
+echo "ORDER=$CRM_ORDER_ID  TOKEN_LEN=${#TOKEN}"</pre>
+    </section>
+
+    <!-- 2 CREATE -->
+    <section>
+      <h2><span class="num">2</span> Create CRM order</h2>
+      <pre>curl -s -X POST "$CRM_URL/crm/api/v1/customerOrders" \
+  -H 'Content-Type: application/json' \
+  -d "{
+    \"crmOrderId\": \"$CRM_ORDER_ID\",
+    \"product\": \"BroadbandInstallation\",
+    \"customerName\": \"Jane Doe\",
+    \"customerId\": \"CUST-E2E-001\",
+    \"address\": \"233 S Wacker Dr, Chicago\",
+    \"latitude\": 41.878876,
+    \"longitude\": -87.635915,
+    \"priority\": \"2\",
+    \"correlationId\": \"$CORRELATION_ID\"
+  }" | python3 -m json.tool
+sleep 3</pre>
+      <p><strong>Fallback</strong> if no WO appears:</p>
+      <pre>curl -s -X POST "$WFM_URL/integration/crm/orders" \
+  -H 'Content-Type: application/json' \
+  -H "X-Correlation-Id: $CORRELATION_ID" \
+  -d "{
+    \"eventType\": \"orderCreated\",
+    \"crmOrderId\": \"$CRM_ORDER_ID\",
+    \"product\": \"BroadbandInstallation\",
+    \"customerName\": \"Jane Doe\",
+    \"customerId\": \"CUST-E2E-001\",
+    \"address\": \"233 S Wacker Dr, Chicago\",
+    \"latitude\": 41.878876,
+    \"longitude\": -87.635915,
+    \"priority\": \"2\",
+    \"correlationId\": \"$CORRELATION_ID\"
+  }" | python3 -m json.tool</pre>
+    </section>
+
+    <!-- 3 CAPTURE IDS -->
+    <section>
+      <h2><span class="num">3</span> Capture WO + task IDs</h2>
+      <pre>export WORK_ORDER_ID=$(curl -s "$WFM_URL/orders/$CRM_ORDER_ID" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))")
+
+export TASK_ID=$(curl -s "$WFM_URL/orders/$WORK_ORDER_ID/details" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+for pi in d.get('process_instances',[]):
+  for t in pi.get('tasks',[]):
+    if t.get('status') not in ('completed','cancelled'):
+      print(t.get('id')); raise SystemExit
+")
+
+echo "WORK_ORDER_ID=$WORK_ORDER_ID"
+echo "TASK_ID=$TASK_ID"
+
+# show tasks + assignees
+curl -s "$WFM_URL/orders/$WORK_ORDER_ID/details" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+for pi in d.get('process_instances',[]):
+  for t in pi.get('tasks',[]):
+    print(t.get('id'), t.get('name'), t.get('status'),
+          t.get('assigned_technician_name') or t.get('technician_name') or t.get('assigned_technician_id'))
+"</pre>
+      <div class="expect">Expect: WO linked to CRM id; Install/Activate tasks; auto-assigned tech.</div>
+      <p>UI: <code>http://localhost:3000/orders/$WORK_ORDER_ID</code></p>
+    </section>
+
+    <!-- 3b TERRITORY -->
+    <section>
+      <h2><span class="num">3b</span> Territory resolution (WFM → CRM)</h2>
+      <p>CRM sends lat/lng only — WFM resolves internal territory and stores it on the work order. Same object appears in CRM callback <code>extensions.territory</code>.</p>
+      <pre>curl -s "$WFM_URL/orders/$WORK_ORDER_ID" | python3 -c "
+import sys,json
+d=json.load(sys.stdin)
+t=(d.get('payload') or {}).get('territory') or {}
+print('territory', t)
+print('regionCode', t.get('regionCode'))
+"
+
+curl -s "$WFM_URL/orders/$WORK_ORDER_ID" | python3 -m json.tool | grep -A8 '\"territory\"'</pre>
+      <div class="expect">
+        Expect for Chicago coords (41.878876, -87.635915):
+        <code>stateCode=IL</code>, <code>regionCode=US-IL</code>, <code>cityName=Chicago</code>.
+        Planning notify (when <code>NETWORK_PLAN</code> task runs) includes the same <code>territory</code> + <code>regionCode</code>.
+      </div>
+    </section>
+
+    <!-- 4 ASSETS -->
+    <section>
+      <h2><span class="num">4</span> Reserve asset</h2>
+      <pre>curl -s "$WFM_URL/api/v1/inventory/devices/search?partNumber=ONT-3200" \
+  -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
+
+curl -s -X POST "$WFM_URL/task-instances/$TASK_ID/assets/reserve" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "external_resource_id": "stub-ont-001",
+    "resource_type": "PhysicalDevice",
+    "part_number": "ONT-3200",
+    "serial_number": "SN-STUB-001",
+    "collection_location": "WAREHOUSE-CENTRAL",
+    "quantity": 1
+  }' | python3 -m json.tool
+
+export RESERVATION_ID=$(curl -s "$WFM_URL/task-instances/$TASK_ID/assets" \
+  -H "Authorization: Bearer $TOKEN" \
+  | python3 -c "import sys,json; a=json.load(sys.stdin).get('assets') or []; print(a[0]['id'] if a else '')")
+echo "RESERVATION_ID=$RESERVATION_ID"</pre>
+      <div class="expect">Expect: <code>operational_phase=assets_reserved</code> · CRM milestone with that phase in extensions.</div>
+    </section>
+
+    <!-- 5 CUSTODY -->
+    <section>
+      <h2><span class="num">5</span> Custody (collect → install)</h2>
+      <pre>curl -s -X POST "$WFM_URL/task-instances/$TASK_ID/assets/$RESERVATION_ID/custody" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "event_type": "collected",
+    "serial_number": "SN-STUB-001",
+    "location": "WAREHOUSE-CENTRAL",
+    "actor": "tech-e2e"
+  }' | python3 -m json.tool
+
+curl -s -X POST "$WFM_URL/task-instances/$TASK_ID/assets/$RESERVATION_ID/custody" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"event_type":"installed","serial_number":"SN-STUB-001","actor":"tech-e2e"}' \
+  | python3 -m json.tool</pre>
+    </section>
+
+    <!-- 6 FIELD STATUS -->
+    <section>
+      <h2><span class="num">6</span> Field status chain</h2>
+      <pre>for STATUS in traveling arrived in_progress; do
+  echo "→ $STATUS"
+  curl -s -X PUT "$WFM_URL/task-instances/$TASK_ID" \
+    -H "Authorization: Bearer $TOKEN" \
+    -H 'Content-Type: application/json' \
+    -d "{\"status\":\"$STATUS\"}" | python3 -c "
+import sys,json
+t=json.load(sys.stdin)
+print(t.get('status'), t.get('operational_phase'))
+"
+done</pre>
+    </section>
+
+    <!-- 7 COMPLETE -->
+    <section>
+      <h2><span class="num">7</span> Complete with evidence</h2>
+      <pre>curl -s -X POST "$WFM_URL/task-instances/$TASK_ID/complete" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "notes": "E2E Track B install",
+    "output_data": {
+      "result": "installed",
+      "evidence": {
+        "photos": ["doc-photo-1"],
+        "installed_serials": ["SN-STUB-001"],
+        "materials_used": [{"part_number":"ONT-3200","quantity":1,"unit":"ea"}],
+        "test_results": [{"name":"optical_power","value":"-18.2","passed":true}],
+        "customer_acknowledgement": {"name":"Jane Doe","signed_at":"2026-08-05T15:00:00Z"}
+      }
+    }
+  }' | python3 -m json.tool</pre>
+      <div class="expect">
+        <strong>PASS:</strong> task completes; inventory sync <code>synced</code>.<br />
+        <strong>AI FAIL / LOW_CONFIDENCE:</strong> HTTP 409 · <code>manual_audit_pending</code> → do step 8, then re-run this complete curl.
+      </div>
+    </section>
+
+    <!-- 8 AUDIT -->
+    <section>
+      <h2><span class="num">8</span> Manual audit (if 409)</h2>
+      <p>UI: <code>http://localhost:3000/manual-audit</code></p>
+      <pre>curl -s "$WFM_URL/audit/manual-queue?tenant_id=default" \
+  -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
+
+curl -s -X POST "$WFM_URL/audit/manual-queue/$TASK_ID/decide" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"decision":"approved","reason":"E2E photos acceptable","actor":"auditor@wfm.com"}' \
+  | python3 -m json.tool
+
+# then re-run the Step 7 complete curl</pre>
+    </section>
+
+    <!-- 9 RETRY / CLOSURE -->
+    <section>
+      <h2><span class="num">9</span> Inventory retry + closure check (if blocked)</h2>
+      <pre>curl -s -X POST "$WFM_URL/task-instances/$TASK_ID/inventory-sync/retry?tenant_id=default" \
+  -H "Authorization: Bearer $TOKEN" | python3 -m json.tool
+
+curl -s "$WFM_URL/task-instances/$TASK_ID" -H "Authorization: Bearer $TOKEN" \
+  | python3 -c "
+import sys,json
+t=json.load(sys.stdin)
+print(t.get('status'), t.get('operational_phase'), t.get('error_message'))
+print((t.get('output_data') or {}).get('closure_hold'))
+"</pre>
+    </section>
+
+    <!-- 10 CRM -->
+    <section>
+      <h2><span class="num">10</span> CRM sync + enriched callbacks</h2>
+      <pre>curl -s "$CRM_URL/crm/api/v1/customerOrders/$CRM_ORDER_ID" | python3 -m json.tool
+curl -s "$WFM_URL/integration/crm/orders/$CRM_ORDER_ID" | python3 -m json.tool
+
+curl -s "$CRM_URL/__admin/requests" | python3 -c "
+import sys,json
+reqs=json.load(sys.stdin).get('requests',[])
+cbs=[r for r in reqs if 'workOrderStatusCallback' in (r.get('request') or {}).get('url','')]
+print('callbacks', len(cbs))
+body=(cbs[-1].get('request') or {}).get('body','') if cbs else ''
+print(body[:1200])
+"</pre>
+      <div class="expect">
+        Expect: TMF <code>state=completed</code>. Extensions may include
+        <code>territory</code> (country/state/branch/area + <code>regionCode</code>),
+        <code>operationalPhase</code>, <code>completionSummary</code>, <code>evidenceAudit</code>,
+        <code>manualAudit</code>, <code>inventorySync</code>, <code>reservationIds</code>.
+      </div>
+    </section>
+
+    <!-- CHECKLIST -->
+    <section>
+      <h2>Checklist</h2>
+      <label><input type="checkbox" /> Flags on + backend up</label>
+      <label><input type="checkbox" /> CRM order → FSM WO + tasks assigned</label>
+      <label><input type="checkbox" /> Territory resolved on WO (<code>US-IL</code> for Chicago)</label>
+      <label><input type="checkbox" /> Asset reserved → <code>assets_reserved</code></label>
+      <label><input type="checkbox" /> Custody collected + installed</label>
+      <label><input type="checkbox" /> traveling → arrived → in_progress</label>
+      <label><input type="checkbox" /> Evidence complete (or audit approve + re-complete)</label>
+      <label><input type="checkbox" /> Inventory synced / consumed</label>
+      <label><input type="checkbox" /> CRM callback enriched + <code>state=completed</code></label>
+    </section>
+
+    <!-- TROUBLE -->
+    <section>
+      <h2>If stuck</h2>
+      <table>
+        <tr><th>Symptom</th><th>Fix</th></tr>
+        <tr><td>No WO after CRM create</td><td>Fallback Step 2 webhook curl</td></tr>
+        <tr><td>Reserve 409</td><td><code>WFM_INVENTORY_PROVIDER=stub</code> + restart</td></tr>
+        <tr><td>Complete 409 evidence</td><td>Use full evidence payload (Step 7)</td></tr>
+        <tr><td>Complete 409 audit</td><td>Step 8 approve, then complete again</td></tr>
+        <tr><td>Complete 409 inventory</td><td>Step 9 retry</td></tr>
+        <tr><td>No CRM callbacks</td><td><code>CRM_CALLBACK_ENABLED=true</code> + URL → :9090</td></tr>
+      </table>
+    </section>
+  </div>
+</body>
+</html>

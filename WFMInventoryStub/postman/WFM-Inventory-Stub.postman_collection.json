@@ -1,0 +1,754 @@
+{
+  "info": {
+    "name": "WFM Inventory Stub (UIM v4)",
+    "description": "Requests for the WFMInventoryStub — the subset of Oracle UIM 8.0 Resource Inventory Management REST API (v4) consumed by WFM Backend for FSM/WFM device integration. Folders follow the operations in docs/design/UIM-Device-Search-Assign-API.md: Search, Assign/Reserve, Confirm/Consume, Asset Tracking, and Release, plus the faulty-device replacement workflow (search installed → report fault → replace → lifecycle → disposition). Run top-to-bottom against the seeded in-memory data.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "uimBase", "value": "{{baseUrl}}/Inventory/RSOpenAPI/resourceInventoryManagement/v4" },
+    { "key": "resourceId", "value": "4-1650004" },
+    { "key": "equipmentId", "value": "4-1650220" },
+    { "key": "connectorId", "value": "4-1650333" },
+    { "key": "reservationNumber", "value": "WFM-default-ORD-001-TASK-42" },
+    { "key": "faultyDeviceId", "value": "4-1650911" },
+    { "key": "spareDeviceId", "value": "4-1650920" },
+    { "key": "rmaNumber", "value": "RMA-2026-0777" }
+  ],
+  "item": [
+    {
+      "name": "1. Search (Operation 1)",
+      "item": [
+        {
+          "name": "S1 — Physical devices by part number",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/physicalDevice?partNumber=ONT-3200&resourceStatus=Available&lifecycleSubState=UNASSIGNED&limit=20",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "physicalDevice" ],
+              "query": [
+                { "key": "partNumber", "value": "ONT-3200" },
+                { "key": "resourceStatus", "value": "Available" },
+                { "key": "lifecycleSubState", "value": "UNASSIGNED" },
+                { "key": "limit", "value": "20" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('returns devices', () => pm.expect(pm.response.json().length).to.be.above(0));",
+                  "pm.test('has X-TOTAL-COUNT header', () => pm.expect(pm.response.headers.has('X-TOTAL-COUNT')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S2 — Equipment by part number",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/equipment?partNumber=FBR-CABLE-100&resourceStatus=Available",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "equipment" ],
+              "query": [
+                { "key": "partNumber", "value": "FBR-CABLE-100" },
+                { "key": "resourceStatus", "value": "Available" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "S3 — Logical devices by part number",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/logicalDevice?partNumber=LD-VLAN-200&resourceStatus=Available",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "logicalDevice" ],
+              "query": [
+                { "key": "partNumber", "value": "LD-VLAN-200" },
+                { "key": "resourceStatus", "value": "Available" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "S4 — Generic search by @type + characteristic",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource?@type=PhysicalDevice&resourceCharacteristic.partNumber=ONT-3200&resourceStatus=Available",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource" ],
+              "query": [
+                { "key": "@type", "value": "PhysicalDevice" },
+                { "key": "resourceCharacteristic.partNumber", "value": "ONT-3200" },
+                { "key": "resourceStatus", "value": "Available" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "S5 — Lookup by resource id",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource/{{resourceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{resourceId}}" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('id matches', () => pm.expect(pm.response.json().id).to.eql(pm.variables.get('resourceId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "S6 — Location-scoped (van stock)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/equipment?resourceCharacteristic.stockLocation=VAN-123&resourceStatus=Available",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "equipment" ],
+              "query": [
+                { "key": "resourceCharacteristic.stockLocation", "value": "VAN-123" },
+                { "key": "resourceStatus", "value": "Available" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Assign / Reserve (Operation 2)",
+      "item": [
+        {
+          "name": "A1 — Availability pre-check",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource/{{resourceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{resourceId}}" ]
+            }
+          }
+        },
+        {
+          "name": "A2-alt — BULK reserve (multi-device)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationNumber\": \"{{reservationNumber}}\",\n  \"reservationType\": \"Shortterm\",\n  \"startDate\": \"2026-06-11\",\n  \"expiryDate\": \"2026-06-18\",\n  \"reservedForType\": \"Order\",\n  \"reservedFor\": \"ORD-001\",\n  \"reason\": \"WFM field assignment (van stock VAN-123) by tech@example.com\",\n  \"resources\": [\n    { \"resourceId\": \"4-1650004\", \"@type\": \"PhysicalDevice\" },\n    { \"resourceId\": \"4-1650220\", \"@type\": \"Equipment\" },\n    { \"resourceId\": \"4-1650333\", \"@type\": \"PhysicalConnector\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('reservation has 3 resources', () => pm.expect(pm.response.json().resources.length).to.eql(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2 — Reserve single resource",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"4-1650005\",\n  \"@type\": \"PhysicalDevice\",\n  \"reservationType\": \"Shortterm\",\n  \"startDate\": \"2026-06-11\",\n  \"expiryDate\": \"2026-06-18\",\n  \"reservedForType\": \"Order\",\n  \"reservedFor\": \"ORD-002\",\n  \"reason\": \"Single reserve from van stock\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/WFM-default-ORD-002-TASK-7/reserveResource",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "WFM-default-ORD-002-TASK-7", "reserveResource" ]
+            }
+          }
+        },
+        {
+          "name": "A3 — Confirm reservation (read-back)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/{{reservationNumber}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "{{reservationNumber}}" ]
+            }
+          }
+        },
+        {
+          "name": "Install — Reserved → Installed",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"4-1650004\",\n  \"@type\": \"PhysicalDevice\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/{{reservationNumber}}/installResource",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "{{reservationNumber}}", "installResource" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('resourceStatus Installed', () => pm.expect(pm.response.json().resourceStatus).to.eql('Installed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Uninstall — Installed → Reserved",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"4-1650004\",\n  \"@type\": \"PhysicalDevice\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/{{reservationNumber}}/uninstallResource",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "{{reservationNumber}}", "uninstallResource" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('resourceStatus Reserved', () => pm.expect(pm.response.json().resourceStatus).to.eql('Reserved'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Conflict — reserve a Reserved device (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceId\": \"4-1650500\",\n  \"@type\": \"PhysicalDevice\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/WFM-conflict-test/reserveResource",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "WFM-conflict-test", "reserveResource" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Confirm / Consume (Operation 3)",
+      "item": [
+        {
+          "name": "C1 — Mark device installed/assigned",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/merge-patch+json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lifecycleState\": \"INSTALLED\",\n  \"lifecycleSubState\": \"ASSIGNED\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/physicalDevice/{{resourceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "physicalDevice", "{{resourceId}}" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('lifecycleState INSTALLED', () => pm.expect(pm.response.json().lifecycleState).to.eql('INSTALLED'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "C2 — Unreserve (clear reservation)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "[ { \"id\": \"4-1650004\" } ]"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/unreserveResources",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "unreserveResources" ]
+            }
+          }
+        },
+        {
+          "name": "C3 — Reduce consumable stock quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/merge-patch+json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resourceCharacteristic\": [\n    { \"name\": \"availableQuantity\", \"value\": \"900\" }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{equipmentId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{equipmentId}}" ]
+            }
+          }
+        },
+        {
+          "name": "C4 — Record customer/service/place ownership",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/merge-patch+json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"CUST-1001\",\n  \"serviceId\": \"SVC-FTTH-55\",\n  \"place\": \"CUST-SITE-9921\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{resourceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{resourceId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Asset Tracking (Operation 4)",
+      "item": [
+        {
+          "name": "T1 — Read asset state + relationships",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource/{{resourceId}}?expand=resourceRelationship.PARENT,resourceRelationship.ASSOCIATES&depth=1",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{resourceId}}" ],
+              "query": [
+                { "key": "expand", "value": "resourceRelationship.PARENT,resourceRelationship.ASSOCIATES" },
+                { "key": "depth", "value": "1" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "T2/T3 — Set ownership / move to Active",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/merge-patch+json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lifecycleState\": \"INSTALLED\",\n  \"customerId\": \"CUST-1001\",\n  \"serviceId\": \"SVC-FTTH-55\",\n  \"place\": \"CUST-SITE-9921\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{resourceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{resourceId}}" ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Release / Supporting (§8)",
+      "item": [
+        {
+          "name": "§8.1 — Reservation holding a resource",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/resource/id/4-1650333",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "resource", "id", "4-1650333" ]
+            }
+          }
+        },
+        {
+          "name": "§8.2 — Unreserve resource list (release)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "[ { \"id\": \"4-1650333\" } ]"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/unreserveResources",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "unreserveResources" ]
+            }
+          }
+        },
+        {
+          "name": "§8.2 — Delete whole reservation",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{uimBase}}/resourceReservation/{{reservationNumber}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resourceReservation", "{{reservationNumber}}" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Faulty Device Replacement",
+      "description": "Search device → Report fault → Find replacement → Replace → Update lifecycle → Record disposition. Run top-to-bottom against the seeded demo inventory: {{faultyDeviceId}} is an ONT in service at a customer premise, {{spareDeviceId}} is a matching spare on the technician van.",
+      "item": [
+        {
+          "name": "R1 — Search installed devices (serial / MAC / asset tag)",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource/installed?serialNumber=SN910002",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "installed" ],
+              "query": [
+                { "key": "serialNumber", "value": "SN910002" },
+                { "key": "macId", "value": "00:11:22:33:49:11", "disabled": true },
+                { "key": "assetTag", "value": "AST-41650911", "disabled": true },
+                { "key": "manufacturer", "value": "Nokia", "disabled": true },
+                { "key": "modelNumber", "value": "DJE-2425G", "disabled": true },
+                { "key": "city", "value": "Chicago", "disabled": true },
+                { "key": "customerId", "value": "CUST-1002", "disabled": true },
+                { "key": "faultStatus", "value": "FAULTY", "disabled": true }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('finds the in-service device', () => pm.expect(pm.response.json()[0].id).to.eql(pm.collectionVariables.get('faultyDeviceId')));",
+                  "pm.test('has X-TOTAL-COUNT header', () => pm.expect(pm.response.headers.has('X-TOTAL-COUNT')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R2 — Report fault",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"faultCode\": \"ONT-LOS\",\n  \"severity\": \"CRITICAL\",\n  \"description\": \"No downstream light on the PON port\",\n  \"reportedBy\": \"tech-001\",\n  \"ticketId\": \"TT-9001\",\n  \"workOrderId\": \"WFM-FIBR-2026-0099\",\n  \"taskId\": \"equipment-replacement-step-1\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{faultyDeviceId}}/reportFault",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{faultyDeviceId}}", "reportFault" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 when the seeded device already carries an open fault — that is fine for a rerun.",
+                  "pm.test('200 OK or 409 already faulty', () => pm.expect([200, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('marked faulty', () => pm.expect(pm.response.json().fault.status).to.eql('FAULTY'));",
+                  "  pm.test('lifecycle is FAULTY', () => pm.expect(pm.response.json().lifecycleState).to.eql('FAULTY'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R3 — Find a matching replacement in stock",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource?@type=PhysicalDevice&partNumber=ONT-3200&resourceStatus=Available&faultStatus=NONE&resourceCharacteristic.stockLocation=VAN-123",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource" ],
+              "query": [
+                { "key": "@type", "value": "PhysicalDevice" },
+                { "key": "partNumber", "value": "ONT-3200" },
+                { "key": "resourceStatus", "value": "Available" },
+                { "key": "faultStatus", "value": "NONE" },
+                { "key": "resourceCharacteristic.stockLocation", "value": "VAN-123" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('a spare is available', () => pm.expect(pm.response.json().length).to.be.above(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R4 — Replace the faulty device",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"replacementResourceId\": \"{{spareDeviceId}}\",\n  \"reason\": \"ONT loss of signal, hardware fault\",\n  \"performedBy\": \"tech-001\",\n  \"workOrderId\": \"WFM-FIBR-2026-0099\",\n  \"taskId\": \"equipment-replacement-step-2\",\n  \"recoveredToLocation\": \"VAN-123\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{faultyDeviceId}}/replace",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{faultyDeviceId}}", "replace" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('faulty device withdrawn', () => pm.expect(body.replacedResource.lifecycleState).to.eql('PENDING_RETURN'));",
+                  "pm.test('replacement is in service', () => pm.expect(body.replacementResource.lifecycleState).to.eql('INSTALLED'));",
+                  "pm.test('ownership transferred', () => pm.expect(body.replacementResource.replacement.replacesResourceId).to.eql(pm.collectionVariables.get('faultyDeviceId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R5 — Update lifecycle of the recovered device",
+          "request": {
+            "method": "PATCH",
+            "header": [ { "key": "Content-Type", "value": "application/merge-patch+json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lifecycleState\": \"IN_REPAIR\",\n  \"actor\": \"warehouse-ops\",\n  \"resourceCharacteristic\": { \"stockLocation\": \"WAREHOUSE-CENTRAL\" }\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{faultyDeviceId}}",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{faultyDeviceId}}" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('lifecycle updated', () => pm.expect(pm.response.json().lifecycleState).to.eql('IN_REPAIR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R6 — Record RMA disposition",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"RMA\",\n  \"rmaNumber\": \"{{rmaNumber}}\",\n  \"vendor\": \"Nokia\",\n  \"carrier\": \"UPS\",\n  \"trackingNumber\": \"1Z999AA10123456785\",\n  \"location\": \"WAREHOUSE-CENTRAL\",\n  \"notes\": \"Returned under warranty\",\n  \"performedBy\": \"warehouse-ops\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/{{faultyDeviceId}}/disposition",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{faultyDeviceId}}", "disposition" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('lifecycle is RETURNED', () => pm.expect(body.lifecycleState).to.eql('RETURNED'));",
+                  "pm.test('RMA recorded', () => pm.expect(body.disposition.rmaNumber).to.eql(pm.collectionVariables.get('rmaNumber')));",
+                  "pm.test('shipment in transit', () => pm.expect(body.disposition.status).to.eql('IN_TRANSIT'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R7 — Read the fault / replacement / disposition history",
+          "request": {
+            "method": "GET",
+            "header": [ { "key": "Accept", "value": "application/json" } ],
+            "url": {
+              "raw": "{{uimBase}}/resource/{{faultyDeviceId}}/faultHistory",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "{{faultyDeviceId}}", "faultHistory" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('timeline recorded', () => pm.expect(body.eventCount).to.be.above(2));",
+                  "pm.test('replacement linked', () => pm.expect(body.replacement.replacedByResourceId).to.eql(pm.collectionVariables.get('spareDeviceId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R8 — Clear a fault fixed in place (no swap)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clearedBy\": \"tech-004\",\n  \"resolutionNotes\": \"Replaced the power adapter, device back online\",\n  \"ticketId\": \"TT-5002\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/4-1650912/clearFault",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "4-1650912", "clearFault" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 409 on a rerun, once the seeded router's fault has already been cleared.",
+                  "pm.test('200 OK or 409 no open fault', () => pm.expect([200, 409]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test('fault cleared', () => pm.expect(pm.response.json().fault.status).to.eql('NONE'));",
+                  "  pm.test('back in service', () => pm.expect(pm.response.json().lifecycleState).to.eql('INSTALLED'));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "R9 — Disposition on an in-service device (expect 409)",
+          "request": {
+            "method": "POST",
+            "header": [ { "key": "Content-Type", "value": "application/json" } ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"SCRAP\"\n}"
+            },
+            "url": {
+              "raw": "{{uimBase}}/resource/4-1650910/disposition",
+              "host": [ "{{uimBase}}" ],
+              "path": [ "resource", "4-1650910", "disposition" ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('explains why', () => pm.expect(pm.response.json().message).to.include('still in service'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

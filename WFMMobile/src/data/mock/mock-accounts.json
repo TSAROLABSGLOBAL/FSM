@@ -1,0 +1,175 @@
+{
+  "users": [
+    {
+      "id": "usr_admin_001",
+      "name": "System Admin",
+      "email": "admin@wfm.com",
+      "role": "admin",
+      "status": "active",
+      "phone": "+1-555-0100",
+      "address": "100 Admin Blvd, San Francisco, CA",
+      "createdAt": "2024-01-01T00:00:00Z",
+      "updatedAt": "2024-06-01T00:00:00Z"
+    },
+    {
+      "id": "usr_mgr_001",
+      "name": "Sarah Johnson",
+      "email": "manager@wfm.com",
+      "role": "manager",
+      "vendorId": "vendor_001",
+      "vendorName": "Pacific Fiber Co.",
+      "status": "active",
+      "phone": "+1-555-0200",
+      "address": "200 Manager Ave, San Francisco, CA",
+      "skills": ["Team Lead", "Scheduling", "Quality Review"],
+      "createdAt": "2024-02-15T00:00:00Z",
+      "updatedAt": "2024-06-10T00:00:00Z"
+    },
+    {
+      "id": "69eb7408c04f25bc9a64d550",
+      "name": "Marcus Webb",
+      "email": "marcus.webb.0@vendor.seed",
+      "role": "technician",
+      "vendorId": "69eb7408c04f25bc9a64d54f",
+      "vendorName": "Vendor 1 Solutions",
+      "status": "active",
+      "phone": "+1-312-555-0000",
+      "address": "Manhattan, New York, NY",
+      "skills": ["Fiber"],
+      "location": {
+        "latitude": 40.7128,
+        "longitude": -74.006,
+        "address": "Manhattan, New York, NY"
+      },
+      "maxConcurrentTasks": 5,
+      "experienceYears": 2,
+      "currentTaskCount": 0,
+      "schedule": [
+        { "dayOfWeek": 1, "startTime": "08:00", "endTime": "17:00" },
+        { "dayOfWeek": 2, "startTime": "08:00", "endTime": "17:00" },
+        { "dayOfWeek": 3, "startTime": "08:00", "endTime": "17:00" },
+        { "dayOfWeek": 4, "startTime": "08:00", "endTime": "17:00" },
+        { "dayOfWeek": 5, "startTime": "08:00", "endTime": "17:00" }
+      ],
+      "createdAt": "2024-03-01T00:00:00Z",
+      "updatedAt": "2024-07-01T00:00:00Z"
+    },
+    {
+      "id": "usr_tech_002",
+      "name": "Lisa Chen",
+      "email": "lisa.chen@wfm.com",
+      "role": "technician",
+      "vendorId": "vendor_001",
+      "vendorName": "Pacific Fiber Co.",
+      "status": "active",
+      "phone": "+1-555-0301",
+      "address": "145 Oak St, San Francisco, CA",
+      "skills": ["Fiber", "Splicing", "Survey"],
+      "location": { "latitude": 37.7751, "longitude": -122.418 },
+      "maxConcurrentTasks": 4,
+      "experienceYears": 5,
+      "currentTaskCount": 2,
+      "schedule": [
+        { "dayOfWeek": 1, "startTime": "07:00", "endTime": "16:00" },
+        { "dayOfWeek": 2, "startTime": "07:00", "endTime": "16:00" },
+        { "dayOfWeek": 3, "startTime": "07:00", "endTime": "16:00" },
+        { "dayOfWeek": 4, "startTime": "07:00", "endTime": "16:00" },
+        { "dayOfWeek": 5, "startTime": "07:00", "endTime": "16:00" }
+      ],
+      "createdAt": "2024-03-15T00:00:00Z",
+      "updatedAt": "2024-07-05T00:00:00Z"
+    },
+    {
+      "id": "usr_tech_003",
+      "name": "James Rodriguez",
+      "email": "james.r@wfm.com",
+      "role": "technician",
+      "vendorId": "vendor_001",
+      "vendorName": "Pacific Fiber Co.",
+      "status": "active",
+      "phone": "+1-555-0302",
+      "address": "789 Mission Blvd, San Francisco, CA",
+      "skills": ["Coax", "Installation", "Emergency"],
+      "location": { "latitude": 37.776, "longitude": -122.417 },
+      "maxConcurrentTasks": 6,
+      "experienceYears": 12,
+      "currentTaskCount": 4,
+      "schedule": [
+        { "dayOfWeek": 1, "startTime": "06:00", "endTime": "15:00" },
+        { "dayOfWeek": 2, "startTime": "06:00", "endTime": "15:00" },
+        { "dayOfWeek": 3, "startTime": "06:00", "endTime": "15:00" },
+        { "dayOfWeek": 4, "startTime": "06:00", "endTime": "15:00" },
+        { "dayOfWeek": 5, "startTime": "06:00", "endTime": "15:00" },
+        { "dayOfWeek": 6, "startTime": "08:00", "endTime": "12:00" }
+      ],
+      "createdAt": "2024-01-20T00:00:00Z",
+      "updatedAt": "2024-06-20T00:00:00Z"
+    },
+    {
+      "id": "usr_tech_004",
+      "name": "Emily Walsh",
+      "email": "emily.w@wfm.com",
+      "role": "technician",
+      "vendorId": "vendor_001",
+      "vendorName": "Pacific Fiber Co.",
+      "status": "inactive",
+      "phone": "+1-555-0303",
+      "address": "456 Howard St, San Francisco, CA",
+      "skills": ["Fiber", "Repair"],
+      "maxConcurrentTasks": 3,
+      "experienceYears": 2,
+      "currentTaskCount": 0,
+      "createdAt": "2024-05-01T00:00:00Z",
+      "updatedAt": "2024-08-01T00:00:00Z"
+    },
+    {
+      "id": "usr_mgr_002",
+      "name": "David Park",
+      "email": "david.park@wfm.com",
+      "role": "manager",
+      "vendorId": "vendor_002",
+      "vendorName": "Summit Networks",
+      "status": "active",
+      "phone": "+1-555-0400",
+      "address": "500 Summit Rd, Oakland, CA",
+      "skills": ["Operations", "Logistics"],
+      "createdAt": "2024-04-01T00:00:00Z",
+      "updatedAt": "2024-07-15T00:00:00Z"
+    },
+    {
+      "id": "usr_tech_005",
+      "name": "Carlos Mendez",
+      "email": "carlos.m@wfm.com",
+      "role": "technician",
+      "vendorId": "vendor_002",
+      "vendorName": "Summit Networks",
+      "status": "active",
+      "phone": "+1-555-0401",
+      "address": "123 Broadway, Oakland, CA",
+      "skills": ["Fiber", "Installation", "Splicing"],
+      "location": { "latitude": 37.8044, "longitude": -122.2712 },
+      "maxConcurrentTasks": 5,
+      "experienceYears": 7,
+      "currentTaskCount": 1,
+      "createdAt": "2024-04-15T00:00:00Z",
+      "updatedAt": "2024-07-20T00:00:00Z"
+    }
+  ],
+  "authLogins": [
+    {
+      "email": "admin@wfm.com",
+      "password": "admin123",
+      "userId": "usr_admin_001"
+    },
+    {
+      "email": "manager@wfm.com",
+      "password": "manager123",
+      "userId": "usr_mgr_001"
+    },
+    {
+      "email": "lisa.chen@wfm.com",
+      "password": "tech123",
+      "userId": "usr_tech_002"
+    }
+  ]
+}

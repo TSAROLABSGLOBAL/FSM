@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "WFM TMF621 Trouble Ticket POC",
+    "description": "CRM → TMF621 → TMF697 → FSM trouble-ticket POC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "wfmUrl", "value": "http://localhost:8080" },
+    { "key": "crmUrl", "value": "http://localhost:9090" },
+    { "key": "crmTicketId", "value": "CRM-TT-POSTMAN-001" },
+    { "key": "correlationId", "value": "corr-tt-postman-001" },
+    { "key": "troubleTicketId", "value": "" },
+    { "key": "workOrderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Mock CRM - Create Trouble Ticket",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"crmTicketId\": \"{{crmTicketId}}\",\n  \"ticketType\": \"BroadbandOutage\",\n  \"name\": \"Broadband outage\",\n  \"description\": \"Customer cannot connect\",\n  \"severity\": \"Major\",\n  \"priority\": \"High\",\n  \"customerName\": \"Jane Doe\",\n  \"customerId\": \"CUST-TT-001\",\n  \"address\": \"233 S Wacker Dr, Chicago\",\n  \"latitude\": 41.878876,\n  \"longitude\": -87.635915,\n  \"correlationId\": \"{{correlationId}}\"\n}"
+        },
+        "url": "{{crmUrl}}/crm/api/v1/troubleTickets"
+      }
+    },
+    {
+      "name": "FSM - CRM Trouble Ticket Webhook",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Correlation-Id", "value": "{{correlationId}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventType\": \"troubleTicketCreated\",\n  \"crmTicketId\": \"{{crmTicketId}}\",\n  \"ticketType\": \"BroadbandOutage\",\n  \"name\": \"Broadband outage\",\n  \"description\": \"Customer cannot connect\",\n  \"severity\": \"Major\",\n  \"priority\": \"High\",\n  \"customerName\": \"Jane Doe\",\n  \"customerId\": \"CUST-TT-001\",\n  \"address\": \"233 S Wacker Dr, Chicago\",\n  \"latitude\": 41.878876,\n  \"longitude\": -87.635915,\n  \"correlationId\": \"{{correlationId}}\"\n}"
+        },
+        "url": "{{wfmUrl}}/integration/crm/troubleTickets"
+      }
+    },
+    {
+      "name": "TMF621 - Create Trouble Ticket",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "X-Correlation-Id", "value": "{{correlationId}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"externalId\": \"{{crmTicketId}}\",\n  \"name\": \"Broadband outage\",\n  \"description\": \"Customer cannot connect\",\n  \"ticketType\": \"BroadbandOutage\",\n  \"severity\": \"Major\",\n  \"priority\": \"High\",\n  \"relatedParty\": [{ \"id\": \"CUST-TT-001\", \"name\": \"Jane Doe\", \"role\": \"Customer\" }],\n  \"relatedPlace\": [{\n    \"role\": \"AffectedSite\",\n    \"name\": \"233 S Wacker Dr, Chicago\",\n    \"geographicLocation\": { \"latitude\": 41.878876, \"longitude\": -87.635915 }\n  }]\n}"
+        },
+        "url": "{{wfmUrl}}/tmf-api/troubleTicket/v4/troubleTicket?auto_assign=true"
+      }
+    },
+    {
+      "name": "TMF621 - Get Trouble Ticket",
+      "request": {
+        "method": "GET",
+        "url": "{{wfmUrl}}/tmf-api/troubleTicket/v4/troubleTicket/{{troubleTicketId}}"
+      }
+    },
+    {
+      "name": "TMF697 - Get Work Order",
+      "request": {
+        "method": "GET",
+        "url": "{{wfmUrl}}/tmf-api/workOrderManagement/v4/workOrder/{{workOrderId}}"
+      }
+    },
+    {
+      "name": "FSM - Sync Read Model",
+      "request": {
+        "method": "GET",
+        "url": "{{wfmUrl}}/integration/crm/troubleTickets/{{crmTicketId}}"
+      }
+    },
+    {
+      "name": "Mock CRM - Get Trouble Ticket Sync",
+      "request": {
+        "method": "GET",
+        "url": "{{crmUrl}}/crm/api/v1/troubleTickets/{{crmTicketId}}"
+      }
+    }
+  ]
+}

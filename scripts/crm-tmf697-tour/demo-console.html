@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CRM → TMF697 → FSM Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #4ade80;
+      --caption-bg: rgba(0, 0, 0, 0.82);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(160deg, #0f172a 0%, #1e3a5f 100%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 48px 56px 120px;
+    }
+    h1 { font-size: 2.4rem; margin: 0 0 12px; font-weight: 700; }
+    h2 { font-size: 1.35rem; margin: 0 0 20px; color: var(--accent); font-weight: 600; }
+    .subtitle { color: var(--muted); font-size: 1.15rem; margin-bottom: 32px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 24px 28px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.25);
+    }
+    .flow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 1.05rem;
+      margin: 24px 0;
+    }
+    .flow span {
+      background: #334155;
+      padding: 10px 16px;
+      border-radius: 8px;
+    }
+    .flow .arrow { background: transparent; color: var(--accent); font-size: 1.4rem; padding: 0; }
+    pre {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.92rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #14532d;
+      color: var(--ok);
+      margin-left: 8px;
+    }
+    .checklist { list-style: none; padding: 0; margin: 0; }
+    .checklist li {
+      padding: 12px 0;
+      border-bottom: 1px solid #334155;
+      font-size: 1.1rem;
+    }
+    .checklist li::before { content: "✓ "; color: var(--ok); font-weight: bold; }
+    #caption-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--caption-bg);
+      color: #fff;
+      text-align: center;
+      padding: 22px 48px;
+      font-size: 1.45rem;
+      line-height: 1.45;
+      font-weight: 500;
+      letter-spacing: 0.01em;
+      border-top: 3px solid var(--accent);
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div id="main"></div>
+  <div id="caption-bar">Loading…</div>
+  <script>
+    function render() {
+      const demo = window.__DEMO__ || {};
+      const caption = document.getElementById("caption-bar");
+      const main = document.getElementById("main");
+      caption.textContent = demo.caption || "";
+
+      const d = demo.data || {};
+      let html = "";
+
+      switch (demo.view) {
+        case "title":
+          html = `
+            <h1>CRM → TMF697 → FSM</h1>
+            <p class="subtitle">Broadband installation — automated work order creation &amp; status sync</p>
+            <div class="flow">
+              <span>Mock CRM</span><span class="arrow">→</span>
+              <span>TMF697 API</span><span class="arrow">→</span>
+              <span>FSM (WFM)</span><span class="arrow">→</span>
+              <span>CRM callbacks</span>
+            </div>`;
+          break;
+        case "crm-order":
+          html = `
+            <h2>Mock CRM — Create customer order</h2>
+            <p class="subtitle">POST /crm/api/v1/customerOrders</p>
+            <div class="panel"><pre>${esc(JSON.stringify(d.crmRequest, null, 2))}</pre></div>
+            <div class="panel"><pre>${esc(JSON.stringify(d.crmResponse, null, 2))}</pre></div>`;
+          break;
+        case "fsm-order":
+          html = `
+            <h2>TMF697 → FSM work order</h2>
+            <p class="subtitle">Webhook → /integration/crm/orders → tasks created</p>
+            <div class="panel"><pre>${esc(JSON.stringify(d.workOrder, null, 2))}</pre></div>
+            <div class="panel"><pre>${esc(JSON.stringify(d.createEvent, null, 2))}</pre></div>`;
+          break;
+        case "task-complete":
+          html = `
+            <h2>Field task completed</h2>
+            <p class="subtitle">POST /task-instances/{id}/complete</p>
+            <div class="panel"><pre>${esc(JSON.stringify(d.taskComplete, null, 2))}</pre></div>`;
+          break;
+        case "crm-sync":
+          html = `
+            <h2>Mock CRM — Status sync <span class="badge">${esc(d.syncStatus || "synced")}</span></h2>
+            <p class="subtitle">GET /crm/api/v1/customerOrders/{id} · Callbacks: ${d.callbackCount ?? 0}</p>
+            <div class="panel"><pre>${esc(JSON.stringify(d.crmSync, null, 2))}</pre></div>
+            <div class="panel"><pre>${esc(JSON.stringify(d.latestCallback, null, 2))}</pre></div>`;
+          break;
+        case "summary":
+          html = `
+            <h1>POC complete</h1>
+            <ul class="checklist">
+              <li>CRM order created</li>
+              <li>TMF697 / integration webhook triggered</li>
+              <li>FSM work order + tasks created</li>
+              <li>Tasks auto-assigned to technician</li>
+              <li>Status synced back to mock CRM</li>
+            </ul>`;
+          break;
+        default:
+          html = `<h2>${esc(demo.view || "Demo")}</h2>`;
+      }
+      main.innerHTML = html;
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    window.renderDemo = render;
+    render();
+  </script>
+</body>
+</html>

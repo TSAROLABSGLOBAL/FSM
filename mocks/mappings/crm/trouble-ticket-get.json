@@ -1,0 +1,15 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/crm/api/v1/troubleTickets/.*"
+      },
+      "response": {
+        "proxyBaseUrl": "http://host.docker.internal:8080/integration/crm/troubleTickets",
+        "proxyUrlPrefixToRemove": "/crm/api/v1/troubleTickets"
+      }
+    }
+  ]
+}

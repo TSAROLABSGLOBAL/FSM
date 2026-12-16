@@ -1,0 +1,37 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/customerOrders"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "crmOrderId": "{{jsonPath request.body '$.crmOrderId'}}",
+          "status": "created",
+          "product": "{{jsonPath request.body '$.product'}}",
+          "customerName": "{{jsonPath request.body '$.customerName'}}"
+        },
+        "transformers": ["response-template"]
+      },
+      "postServeActions": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8080/integration/crm/orders",
+            "headers": {
+              "Content-Type": "application/json",
+              "X-Correlation-Id": "{{jsonPath originalRequest.body '$.correlationId'}}"
+            },
+            "body": "{ \"eventType\": \"orderCreated\", \"crmOrderId\": \"{{jsonPath originalRequest.body '$.crmOrderId'}}\", \"product\": \"{{jsonPath originalRequest.body '$.product'}}\", \"customerName\": \"{{jsonPath originalRequest.body '$.customerName'}}\", \"customerId\": \"{{jsonPath originalRequest.body '$.customerId'}}\", \"address\": \"{{jsonPath originalRequest.body '$.address'}}\", \"latitude\": {{jsonPath originalRequest.body '$.latitude'}}, \"longitude\": {{jsonPath originalRequest.body '$.longitude'}}, \"priority\": \"{{jsonPath originalRequest.body '$.priority'}}\", \"correlationId\": \"{{jsonPath originalRequest.body '$.correlationId'}}\" }"
+          }
+        }
+      ]
+    }
+  ]
+}

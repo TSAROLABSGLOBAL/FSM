@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concept 03 — Customer & Integrations</title>
+  <link rel="stylesheet" href="_ux-shared.css" />
+  <script src="_ux-theme-picker.js"></script>
+  <script src="_ux-animations.js" defer></script>
+  <style>
+    .triple { display: grid; grid-template-columns: 340px 1fr; gap: 1.5rem; }
+    @media (max-width: 1000px) { .triple { grid-template-columns: 1fr; } }
+    .integration-card {
+      display: flex; align-items: center; gap: 1rem; padding: 0.85rem;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 0.5rem;
+    }
+    .integration-card .status { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .customer-hero {
+      text-align: center; padding: 2rem 1rem; background: linear-gradient(180deg, var(--surface2) 0%, var(--bg) 100%);
+      border-radius: 12px; margin-bottom: 1rem;
+    }
+    .slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 1rem; }
+    .slot { padding: 0.65rem; background: var(--surface3); border-radius: 8px; text-align: center; font-size: 0.8rem; cursor: pointer; border: 1px solid transparent; }
+    .slot:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">UX Concept 03 · WFMApp + Customer portal</p>
+    <h1>Customer experience & integrations</h1>
+    <p>Self-service scheduling, appointment management, and ERP/HR/supply-chain connectors.</p>
+    <nav class="concept-nav">
+      <a href="ux-deliverables-index.html">Full spec</a>
+      <a href="concept-01-command-center.html">01 Command Center</a>
+      <a href="concept-02-field-technician.html">02 Field Technician</a>
+      <a href="concept-03-customer-integrations.html" class="active">03 Customer & Integrations</a>
+    </nav>
+  </header>
+
+  <div class="wrap triple">
+    <aside class="doc-panel">
+      <h2>Focus</h2>
+      <p>Self-service & customer experience · Integrations and accelerators (ERP, supply chain, HR, open API).</p>
+      <h2>Customer goals</h2>
+      <ul>
+        <li>Book or reschedule without calling dispatch</li>
+        <li>See technician ETA and service type</li>
+        <li>FAQ for common issues (HVAC filter, roofing leak)</li>
+      </ul>
+      <h2>Integration admin goals</h2>
+      <ul>
+        <li>Connect SAP / Workday / inventory in &lt; 5 min guided flow</li>
+        <li>Monitor sync health and replay failed webhooks</li>
+        <li>Map order types to external SKUs</li>
+      </ul>
+      <h2>Settings screen</h2>
+      <p>Tabs: Profile · Notifications · Integrations · API keys · Territories · Accessibility.</p>
+      <h2>Why Stripe + Notion patterns</h2>
+      <p>Stripe: trustworthy integration cards with status dots. Notion: database-style mapping tables for order_type → ERP line item.</p>
+    </aside>
+
+    <div>
+      <div class="grid-2" style="margin-bottom:1.5rem">
+        <div class="mock-frame">
+          <div class="mock-chrome">
+            <span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span>
+            <span class="mock-url">localhost:3000/integrations</span>
+          </div>
+          <div class="app-layout" style="min-height:420px">
+            <aside class="sidebar" style="width:180px">
+              <div class="logo">⚡ WFM</div>
+              <nav>
+                <a href="#">Dashboard</a>
+                <a href="#" class="active">Integrations</a>
+                <a href="#">Settings</a>
+              </nav>
+            </aside>
+            <div class="main">
+              <header class="topbar">
+                <h2 style="font-size:1rem;flex:1">Integrations</h2>
+                <button class="btn btn-primary">Add connector</button>
+              </header>
+              <div class="content">
+                <div class="integration-card">
+                  <span class="status"></span>
+                  <div style="flex:1">
+                    <strong>SAP S/4HANA</strong>
+                    <p style="font-size:0.75rem;color:var(--muted)">Orders · Inventory · Last sync 2m ago</p>
+                  </div>
+                  <button class="btn btn-ghost">Configure</button>
+                </div>
+                <div class="integration-card">
+                  <span class="status" style="background:var(--warn)"></span>
+                  <div style="flex:1">
+                    <strong>Workday HCM</strong>
+                    <p style="font-size:0.75rem;color:var(--warn)">Technician roster · 1 failed event</p>
+                  </div>
+                  <button class="btn btn-ghost">Retry</button>
+                </div>
+                <div class="integration-card">
+                  <span class="status"></span>
+                  <div style="flex:1">
+                    <strong>Parts warehouse API</strong>
+                    <p style="font-size:0.75rem;color:var(--muted)">Plumbing · HVAC parts availability</p>
+                  </div>
+                  <span style="font-size:0.75rem;color:var(--ok)">Connected</span>
+                </div>
+                <div class="panel" style="margin-top:1rem">
+                  <h3>Open API</h3>
+                  <p style="font-size:0.8rem;color:var(--muted);margin:0.5rem 0">POST /orders · GET /technicians · Webhooks</p>
+                  <code style="display:block;font-size:0.72rem;background:var(--bg);padding:0.5rem;border-radius:6px">sk_live_wfm_••••••••4f2a</code>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mock-frame">
+          <div class="mock-chrome">
+            <span class="mock-url">customer.wfm.com/schedule</span>
+          </div>
+          <div class="content" style="padding:1.25rem;background:var(--surface)">
+            <div class="customer-hero">
+              <h2 style="font-size:1.25rem">Schedule your service</h2>
+              <p style="color:var(--muted);font-size:0.85rem;margin-top:0.35rem">Plumbing · HVAC · Electrical · Roofing · More</p>
+            </div>
+            <p style="font-size:0.85rem;margin-bottom:0.5rem"><strong>Service type</strong></p>
+            <div style="display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:1rem">
+              <span class="chip chip-plumbing">Plumbing</span>
+              <span class="chip chip-hvac">HVAC</span>
+              <span class="chip chip-roof">Roofing</span>
+            </div>
+            <p style="font-size:0.85rem;margin-bottom:0.5rem"><strong>Pick a time</strong> — Wed Mar 18</p>
+            <div class="slot-grid">
+              <div class="slot">9:00</div>
+              <div class="slot selected">11:30</div>
+              <div class="slot">2:00</div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;margin-top:1.25rem">Confirm appointment</button>
+            <p style="text-align:center;font-size:0.75rem;color:var(--muted);margin-top:0.75rem">Need help? Browse FAQ · Track existing visit</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

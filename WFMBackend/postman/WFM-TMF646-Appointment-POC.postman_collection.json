@@ -1,0 +1,70 @@
+{
+  "info": {
+    "name": "WFM TMF646 Appointment POC",
+    "description": "TMF646 Appointment Management provider POC — search slots, book, auto-assign, work order link",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "crmUrl", "value": "http://localhost:9090" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "externalId", "value": "CRM-APPT-POSTMAN-001" }
+  ],
+  "item": [
+    {
+      "name": "Search time slots",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"relatedPlace\": {\n    \"name\": \"233 S Wacker Dr, Chicago\",\n    \"role\": \"AppointmentPlace\",\n    \"geographicLocation\": { \"latitude\": 41.878876, \"longitude\": -87.635915 }\n  },\n  \"requestedTimeSlot\": [{\n    \"validFor\": {\n      \"startDateTime\": \"2030-07-15T08:00:00Z\",\n      \"endDateTime\": \"2030-07-18T18:00:00Z\"\n    }\n  }]\n}"
+        },
+        "url": "{{baseUrl}}/tmf-api/appointment/v4/searchTimeSlot"
+      }
+    },
+    {
+      "name": "Create appointment (auto-assign)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"category\": \"orderDeliveryIntervention\",\n  \"description\": \"FTTH installation appointment\",\n  \"externalId\": \"{{externalId}}\",\n  \"validFor\": {\n    \"startDateTime\": \"2030-07-15T14:00:00Z\",\n    \"endDateTime\": \"2030-07-15T15:00:00Z\"\n  },\n  \"relatedPlace\": {\n    \"name\": \"233 S Wacker Dr, Chicago\",\n    \"geographicLocation\": { \"latitude\": 41.878876, \"longitude\": -87.635915 }\n  },\n  \"relatedParty\": [{\n    \"id\": \"CUST-APPT-001\",\n    \"name\": \"Jane Doe\",\n    \"role\": \"Customer\",\n    \"@referredType\": \"Individual\"\n  }]\n}"
+        },
+        "url": "{{baseUrl}}/tmf-api/appointment/v4/appointment?auto_assign=true"
+      }
+    },
+    {
+      "name": "Get appointment",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tmf-api/appointment/v4/appointment/{{appointmentId}}"
+      }
+    },
+    {
+      "name": "CRM book appointment",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"crmOrderId\": \"{{externalId}}\",\n  \"product\": \"BroadbandInstallation\",\n  \"customerName\": \"Jane Doe\",\n  \"customerId\": \"CUST-APPT-001\",\n  \"address\": \"233 S Wacker Dr, Chicago\",\n  \"latitude\": 41.878876,\n  \"longitude\": -87.635915,\n  \"startDateTime\": \"2030-07-15T14:00:00Z\",\n  \"endDateTime\": \"2030-07-15T15:00:00Z\",\n  \"correlationId\": \"corr-{{externalId}}\"\n}"
+        },
+        "url": "{{crmUrl}}/crm/api/v1/appointments"
+      }
+    },
+    {
+      "name": "Register hub",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"callback\": \"http://localhost:9090/crm/api/v1/appointmentStatusCallback\",\n  \"query\": \"appointmentCreateEvent\"\n}"
+        },
+        "url": "{{baseUrl}}/tmf-api/appointment/v4/hub"
+      }
+    }
+  ]
+}

@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_fsm_e2e_full"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <bpmn:process id="fsm_e2e_full" name="FSM End-to-End (CRM → Field → CRM)" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="true"/>
+        <camunda:property name="wfm.evidenceAudit" value="true"/>
+        <camunda:property name="wfm.inventorySync" value="true"/>
+        <camunda:property name="wfm.closure" value="true"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+
+    <!-- 1. Request & Work Order Creation (WO already created; process starts here) -->
+    <bpmn:startEvent id="start" name="CRM customer request">
+      <bpmn:outgoing>f_start</bpmn:outgoing>
+    </bpmn:startEvent>
+
+    <!-- 2. Task Creation & Assignment -->
+    <bpmn:serviceTask id="auto_assign" name="Auto Assign best-fit tech" camunda:topic="wfm.autoAssign">
+      <bpmn:incoming>f_start</bpmn:incoming>
+      <bpmn:incoming>f_reassign</bpmn:incoming>
+      <bpmn:outgoing>f_after_assign</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gw_dispatcher_review" name="Dispatcher review?" default="f_skip_review">
+      <bpmn:incoming>f_after_assign</bpmn:incoming>
+      <bpmn:outgoing>f_do_review</bpmn:outgoing>
+      <bpmn:outgoing>f_skip_review</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="dispatcher_review" name="Review / Override assignment">
+      <bpmn:incoming>f_do_review</bpmn:incoming>
+      <bpmn:outgoing>f_after_review</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="accept_task" name="Accept task (technician)">
+      <bpmn:incoming>f_skip_review</bpmn:incoming>
+      <bpmn:incoming>f_after_review</bpmn:incoming>
+      <bpmn:outgoing>f_after_accept_task</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gw_accepted" name="Accepted?" default="f_accepted">
+      <bpmn:incoming>f_after_accept_task</bpmn:incoming>
+      <bpmn:outgoing>f_accepted</bpmn:outgoing>
+      <bpmn:outgoing>f_reassign</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+
+    <!-- 3. Planning (Sunvizion Planner + SharePoint) -->
+    <bpmn:userTask id="feasibility" name="Feasibility analysis">
+      <bpmn:incoming>f_accepted</bpmn:incoming>
+      <bpmn:outgoing>f_after_feasibility</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="design_plan" name="Design and network plan">
+      <bpmn:incoming>f_after_feasibility</bpmn:incoming>
+      <bpmn:outgoing>f_after_design</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="generate_bom" name="Generate BOM">
+      <bpmn:incoming>f_after_design</bpmn:incoming>
+      <bpmn:outgoing>f_after_bom</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="upload_sharepoint" name="Upload plan to SharePoint" camunda:topic="wfm.planningDocs">
+      <bpmn:incoming>f_after_bom</bpmn:incoming>
+      <bpmn:outgoing>f_after_upload</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:userTask id="review_plan" name="Fetch / review plan (mobile)">
+      <bpmn:incoming>f_after_upload</bpmn:incoming>
+      <bpmn:outgoing>f_after_plan</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 4. Execution & Asset Management -->
+    <bpmn:userTask id="reserve_asset" name="Reserve / block asset">
+      <bpmn:incoming>f_after_plan</bpmn:incoming>
+      <bpmn:outgoing>f_after_reserve</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gw_asset" name="Asset available?" default="f_asset_ok">
+      <bpmn:incoming>f_after_reserve</bpmn:incoming>
+      <bpmn:outgoing>f_asset_ok</bpmn:outgoing>
+      <bpmn:outgoing>f_asset_alt</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="suggest_alternate" name="Suggest alternate location / ETA">
+      <bpmn:incoming>f_asset_alt</bpmn:incoming>
+      <bpmn:outgoing>f_after_alt</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="collect_asset" name="Collect asset (scan / confirm)">
+      <bpmn:incoming>f_asset_ok</bpmn:incoming>
+      <bpmn:incoming>f_after_alt</bpmn:incoming>
+      <bpmn:outgoing>f_after_collect</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="execute_work" name="Execute work / installation">
+      <bpmn:incoming>f_after_collect</bpmn:incoming>
+      <bpmn:outgoing>f_after_execute</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="capture_photos" name="Capture photos and job details">
+      <bpmn:incoming>f_after_execute</bpmn:incoming>
+      <bpmn:outgoing>f_after_photos</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 5. Audit & Closure gates -->
+    <bpmn:exclusiveGateway id="gw_audit_required" name="Audit required?" default="f_skip_audit">
+      <bpmn:incoming>f_after_photos</bpmn:incoming>
+      <bpmn:outgoing>f_do_audit</bpmn:outgoing>
+      <bpmn:outgoing>f_skip_audit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="vision_gate" name="Vision gate" camunda:topic="wfm.vision">
+      <bpmn:incoming>f_do_audit</bpmn:incoming>
+      <bpmn:outgoing>f_after_vision</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="evidence_audit" name="AI evidence audit" camunda:topic="wfm.evidenceAudit">
+      <bpmn:incoming>f_after_vision</bpmn:incoming>
+      <bpmn:outgoing>f_after_ai_audit</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gw_audit_decision" name="AI audit result" default="f_manual_audit">
+      <bpmn:incoming>f_after_ai_audit</bpmn:incoming>
+      <bpmn:outgoing>f_audit_pass</bpmn:outgoing>
+      <bpmn:outgoing>f_manual_audit</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="manual_audit" name="Manual audit">
+      <bpmn:incoming>f_manual_audit</bpmn:incoming>
+      <bpmn:outgoing>f_after_manual</bpmn:outgoing>
+    </bpmn:userTask>
+
+    <!-- 6. Inventory & CRM Updates -->
+    <bpmn:serviceTask id="inventory_sync" name="Update inventory" camunda:topic="wfm.inventory">
+      <bpmn:incoming>f_skip_audit</bpmn:incoming>
+      <bpmn:incoming>f_audit_pass</bpmn:incoming>
+      <bpmn:incoming>f_after_manual</bpmn:incoming>
+      <bpmn:outgoing>f_after_inventory</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="closure_check" name="Close work order" camunda:topic="wfm.closure">
+      <bpmn:incoming>f_after_inventory</bpmn:incoming>
+      <bpmn:outgoing>f_after_closure</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="crm_callback" name="CRM update / notify customer" camunda:topic="wfm.crm">
+      <bpmn:incoming>f_after_closure</bpmn:incoming>
+      <bpmn:outgoing>f_end</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="end" name="Customer notified / order closed">
+      <bpmn:incoming>f_end</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <!-- Flows: Stage 1–2 -->
+    <bpmn:sequenceFlow id="f_start" sourceRef="start" targetRef="auto_assign"/>
+    <bpmn:sequenceFlow id="f_after_assign" sourceRef="auto_assign" targetRef="gw_dispatcher_review"/>
+    <bpmn:sequenceFlow id="f_do_review" sourceRef="gw_dispatcher_review" targetRef="dispatcher_review">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${dispatcherReviewRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_skip_review" sourceRef="gw_dispatcher_review" targetRef="accept_task"/>
+    <bpmn:sequenceFlow id="f_after_review" sourceRef="dispatcher_review" targetRef="accept_task"/>
+    <bpmn:sequenceFlow id="f_after_accept_task" sourceRef="accept_task" targetRef="gw_accepted"/>
+    <bpmn:sequenceFlow id="f_accepted" sourceRef="gw_accepted" targetRef="feasibility"/>
+    <bpmn:sequenceFlow id="f_reassign" name="Reject / reassign" sourceRef="gw_accepted" targetRef="auto_assign">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${taskAccepted == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+
+    <!-- Flows: Stage 3 -->
+    <bpmn:sequenceFlow id="f_after_feasibility" sourceRef="feasibility" targetRef="design_plan"/>
+    <bpmn:sequenceFlow id="f_after_design" sourceRef="design_plan" targetRef="generate_bom"/>
+    <bpmn:sequenceFlow id="f_after_bom" sourceRef="generate_bom" targetRef="upload_sharepoint"/>
+    <bpmn:sequenceFlow id="f_after_upload" sourceRef="upload_sharepoint" targetRef="review_plan"/>
+    <bpmn:sequenceFlow id="f_after_plan" sourceRef="review_plan" targetRef="reserve_asset"/>
+
+    <!-- Flows: Stage 4 -->
+    <bpmn:sequenceFlow id="f_after_reserve" sourceRef="reserve_asset" targetRef="gw_asset"/>
+    <bpmn:sequenceFlow id="f_asset_ok" sourceRef="gw_asset" targetRef="collect_asset"/>
+    <bpmn:sequenceFlow id="f_asset_alt" name="Not available" sourceRef="gw_asset" targetRef="suggest_alternate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${assetAvailable == false}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_after_alt" sourceRef="suggest_alternate" targetRef="collect_asset"/>
+    <bpmn:sequenceFlow id="f_after_collect" sourceRef="collect_asset" targetRef="execute_work"/>
+    <bpmn:sequenceFlow id="f_after_execute" sourceRef="execute_work" targetRef="capture_photos"/>
+    <bpmn:sequenceFlow id="f_after_photos" sourceRef="capture_photos" targetRef="gw_audit_required"/>
+
+    <!-- Flows: Stage 5–6 -->
+    <bpmn:sequenceFlow id="f_do_audit" sourceRef="gw_audit_required" targetRef="vision_gate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${auditRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_skip_audit" sourceRef="gw_audit_required" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_after_vision" sourceRef="vision_gate" targetRef="evidence_audit"/>
+    <bpmn:sequenceFlow id="f_after_ai_audit" sourceRef="evidence_audit" targetRef="gw_audit_decision"/>
+    <bpmn:sequenceFlow id="f_audit_pass" sourceRef="gw_audit_decision" targetRef="inventory_sync">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${evidenceAuditDecision == 'PASS'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="f_manual_audit" sourceRef="gw_audit_decision" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_after_manual" sourceRef="manual_audit" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_after_inventory" sourceRef="inventory_sync" targetRef="closure_check"/>
+    <bpmn:sequenceFlow id="f_after_closure" sourceRef="closure_check" targetRef="crm_callback"/>
+    <bpmn:sequenceFlow id="f_end" sourceRef="crm_callback" targetRef="end"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_fsm_e2e">
+    <bpmndi:BPMNPlane id="BPMNPlane_fsm_e2e" bpmnElement="fsm_e2e_full">
+      <!-- Row 1: CRM + Assignment -->
+      <bpmndi:BPMNShape id="Shape_start" bpmnElement="start">
+        <dc:Bounds x="120" y="102" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_auto_assign" bpmnElement="auto_assign">
+        <dc:Bounds x="200" y="80" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_dispatcher_review" bpmnElement="gw_dispatcher_review" isMarkerVisible="true">
+        <dc:Bounds x="400" y="95" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_dispatcher_review" bpmnElement="dispatcher_review">
+        <dc:Bounds x="490" y="20" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_accept_task" bpmnElement="accept_task">
+        <dc:Bounds x="690" y="80" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_accepted" bpmnElement="gw_accepted" isMarkerVisible="true">
+        <dc:Bounds x="890" y="95" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Row 2: Planning -->
+      <bpmndi:BPMNShape id="Shape_feasibility" bpmnElement="feasibility">
+        <dc:Bounds x="200" y="240" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_design_plan" bpmnElement="design_plan">
+        <dc:Bounds x="390" y="240" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_generate_bom" bpmnElement="generate_bom">
+        <dc:Bounds x="580" y="240" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_upload_sharepoint" bpmnElement="upload_sharepoint">
+        <dc:Bounds x="760" y="240" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_review_plan" bpmnElement="review_plan">
+        <dc:Bounds x="960" y="240" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Row 3: Assets + Execution -->
+      <bpmndi:BPMNShape id="Shape_reserve_asset" bpmnElement="reserve_asset">
+        <dc:Bounds x="200" y="400" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_asset" bpmnElement="gw_asset" isMarkerVisible="true">
+        <dc:Bounds x="390" y="415" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_suggest_alternate" bpmnElement="suggest_alternate">
+        <dc:Bounds x="480" y="500" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_collect_asset" bpmnElement="collect_asset">
+        <dc:Bounds x="490" y="400" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_execute_work" bpmnElement="execute_work">
+        <dc:Bounds x="700" y="400" width="160" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_capture_photos" bpmnElement="capture_photos">
+        <dc:Bounds x="900" y="400" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Row 4: Audit + Close + CRM -->
+      <bpmndi:BPMNShape id="Shape_gw_audit_required" bpmnElement="gw_audit_required" isMarkerVisible="true">
+        <dc:Bounds x="200" y="575" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_vision_gate" bpmnElement="vision_gate">
+        <dc:Bounds x="300" y="560" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_evidence_audit" bpmnElement="evidence_audit">
+        <dc:Bounds x="480" y="560" width="150" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_audit_decision" bpmnElement="gw_audit_decision" isMarkerVisible="true">
+        <dc:Bounds x="670" y="575" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_manual_audit" bpmnElement="manual_audit">
+        <dc:Bounds x="760" y="660" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_inventory_sync" bpmnElement="inventory_sync">
+        <dc:Bounds x="760" y="560" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_closure_check" bpmnElement="closure_check">
+        <dc:Bounds x="940" y="560" width="140" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_callback" bpmnElement="crm_callback">
+        <dc:Bounds x="1120" y="560" width="170" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end" bpmnElement="end">
+        <dc:Bounds x="1340" y="582" width="36" height="36"/>
+      </bpmndi:BPMNShape>
+
+      <!-- Edges row 1 -->
+      <bpmndi:BPMNEdge id="Edge_f_start" bpmnElement="f_start">
+        <di:waypoint x="156" y="120"/><di:waypoint x="200" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_assign" bpmnElement="f_after_assign">
+        <di:waypoint x="360" y="120"/><di:waypoint x="400" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_do_review" bpmnElement="f_do_review">
+        <di:waypoint x="425" y="95"/><di:waypoint x="425" y="60"/><di:waypoint x="490" y="60"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_skip_review" bpmnElement="f_skip_review">
+        <di:waypoint x="450" y="120"/><di:waypoint x="690" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_review" bpmnElement="f_after_review">
+        <di:waypoint x="650" y="60"/><di:waypoint x="770" y="60"/><di:waypoint x="770" y="80"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_accept_task" bpmnElement="f_after_accept_task">
+        <di:waypoint x="850" y="120"/><di:waypoint x="890" y="120"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_accepted" bpmnElement="f_accepted">
+        <di:waypoint x="915" y="145"/><di:waypoint x="915" y="200"/><di:waypoint x="275" y="200"/><di:waypoint x="275" y="240"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_reassign" bpmnElement="f_reassign">
+        <di:waypoint x="915" y="95"/><di:waypoint x="915" y="10"/><di:waypoint x="280" y="10"/><di:waypoint x="280" y="80"/>
+      </bpmndi:BPMNEdge>
+
+      <!-- Edges row 2 -->
+      <bpmndi:BPMNEdge id="Edge_f_after_feasibility" bpmnElement="f_after_feasibility">
+        <di:waypoint x="350" y="280"/><di:waypoint x="390" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_design" bpmnElement="f_after_design">
+        <di:waypoint x="540" y="280"/><di:waypoint x="580" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_bom" bpmnElement="f_after_bom">
+        <di:waypoint x="720" y="280"/><di:waypoint x="760" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_upload" bpmnElement="f_after_upload">
+        <di:waypoint x="920" y="280"/><di:waypoint x="960" y="280"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_plan" bpmnElement="f_after_plan">
+        <di:waypoint x="1040" y="320"/><di:waypoint x="1040" y="360"/><di:waypoint x="275" y="360"/><di:waypoint x="275" y="400"/>
+      </bpmndi:BPMNEdge>
+
+      <!-- Edges row 3 -->
+      <bpmndi:BPMNEdge id="Edge_f_after_reserve" bpmnElement="f_after_reserve">
+        <di:waypoint x="350" y="440"/><di:waypoint x="390" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_asset_ok" bpmnElement="f_asset_ok">
+        <di:waypoint x="440" y="440"/><di:waypoint x="490" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_asset_alt" bpmnElement="f_asset_alt">
+        <di:waypoint x="415" y="465"/><di:waypoint x="415" y="540"/><di:waypoint x="480" y="540"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_alt" bpmnElement="f_after_alt">
+        <di:waypoint x="565" y="500"/><di:waypoint x="565" y="480"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_collect" bpmnElement="f_after_collect">
+        <di:waypoint x="650" y="440"/><di:waypoint x="700" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_execute" bpmnElement="f_after_execute">
+        <di:waypoint x="860" y="440"/><di:waypoint x="900" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_photos" bpmnElement="f_after_photos">
+        <di:waypoint x="985" y="480"/><di:waypoint x="985" y="520"/><di:waypoint x="225" y="520"/><di:waypoint x="225" y="575"/>
+      </bpmndi:BPMNEdge>
+
+      <!-- Edges row 4 -->
+      <bpmndi:BPMNEdge id="Edge_f_do_audit" bpmnElement="f_do_audit">
+        <di:waypoint x="250" y="600"/><di:waypoint x="300" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_skip_audit" bpmnElement="f_skip_audit">
+        <di:waypoint x="225" y="625"/><di:waypoint x="225" y="700"/><di:waypoint x="830" y="700"/><di:waypoint x="830" y="640"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_vision" bpmnElement="f_after_vision">
+        <di:waypoint x="440" y="600"/><di:waypoint x="480" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_ai_audit" bpmnElement="f_after_ai_audit">
+        <di:waypoint x="630" y="600"/><di:waypoint x="670" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_audit_pass" bpmnElement="f_audit_pass">
+        <di:waypoint x="720" y="600"/><di:waypoint x="760" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_manual_audit" bpmnElement="f_manual_audit">
+        <di:waypoint x="695" y="625"/><di:waypoint x="695" y="700"/><di:waypoint x="760" y="700"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_manual" bpmnElement="f_after_manual">
+        <di:waypoint x="830" y="660"/><di:waypoint x="830" y="640"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_inventory" bpmnElement="f_after_inventory">
+        <di:waypoint x="900" y="600"/><di:waypoint x="940" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_after_closure" bpmnElement="f_after_closure">
+        <di:waypoint x="1080" y="600"/><di:waypoint x="1120" y="600"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_end" bpmnElement="f_end">
+        <di:waypoint x="1290" y="600"/><di:waypoint x="1340" y="600"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

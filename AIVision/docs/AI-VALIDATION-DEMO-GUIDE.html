@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Validation Demo Guide — ONT Install</title>
+  <style>
+    :root {
+      --ink: #1a1f2e;
+      --muted: #5a6578;
+      --line: #d8dee9;
+      --bg: #f7f8fb;
+      --card: #ffffff;
+      --accent: #0b6e4f;
+      --accent-soft: #e6f4ef;
+      --warn: #8a5a00;
+      --warn-soft: #fff6e5;
+      --code: #f0f2f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+    }
+    .wrap {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 3rem;
+    }
+    header {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.5rem 1.75rem;
+      margin-bottom: 1.25rem;
+    }
+    header h1 {
+      margin: 0 0 0.35rem;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+    .meta {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+    .meta div {
+      background: var(--accent-soft);
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+    }
+    .meta dt {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0;
+    }
+    .meta dd {
+      margin: 0.15rem 0 0;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+    }
+    h2 {
+      margin: 0 0 0.75rem;
+      font-size: 1.15rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0.45rem;
+    }
+    h3 {
+      margin: 1rem 0 0.4rem;
+      font-size: 1rem;
+    }
+    ol, ul { padding-left: 1.25rem; }
+    li { margin: 0.35rem 0; }
+    code, .mono {
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code);
+      padding: 0.1em 0.35em;
+      border-radius: 4px;
+    }
+    pre {
+      background: #162033;
+      color: #e8eef8;
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.45;
+    }
+    pre code {
+      background: none;
+      color: inherit;
+      padding: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--line);
+      padding: 0.55rem 0.65rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg);
+      font-weight: 600;
+    }
+    .note {
+      background: var(--warn-soft);
+      border-left: 4px solid #e0a800;
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      color: var(--warn);
+      margin: 0.75rem 0 0;
+      font-size: 0.92rem;
+    }
+    .talk {
+      background: var(--accent-soft);
+      border-left: 4px solid var(--accent);
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      margin: 0.75rem 0 0;
+      font-size: 0.95rem;
+    }
+    .footer {
+      margin-top: 1.25rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    @media print {
+      body { background: #fff; }
+      .wrap { padding: 0; max-width: none; }
+      section, header { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>AI Validation Demo Guide</h1>
+      <p>AI-Assisted Field Inspection — ONT Install &amp; Activation (M1)</p>
+      <dl class="meta">
+        <div>
+          <dt>Work order</dt>
+          <dd class="mono">WFM-FIBR-2025-0008</dd>
+        </div>
+        <div>
+          <dt>Task</dt>
+          <dd>ONT Install &amp; Activation</dd>
+        </div>
+        <div>
+          <dt>Technician login</dt>
+          <dd class="mono">jordan.hayes@wfm.local</dd>
+        </div>
+        <div>
+          <dt>Password</dt>
+          <dd class="mono">tech123</dd>
+        </div>
+      </dl>
+    </header>
+
+    <section>
+      <h2>1. Start the stack</h2>
+      <p>From the repo root:</p>
+      <pre><code>cp .env.sample .env          # once, if needed
+./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+cd WFMBackend
+./gradlew copyVisionAssets
+./gradlew bootRun</code></pre>
+      <p>Or use the one-liner: <code>./scripts/dev-up.sh</code> (Postgres + backend).</p>
+      <p>Confirm backend: <code>http://localhost:8080</code></p>
+    </section>
+
+    <section>
+      <h2>2. Start mobile (live mode)</h2>
+      <p>In <code>WFMMobile/.env.local</code>:</p>
+      <pre><code>EXPO_PUBLIC_USE_MOCK=false
+EXPO_PUBLIC_WFM_BACKEND_URL=http://localhost:8080</code></pre>
+      <p>For a physical device, replace <code>localhost</code> with your LAN IP (e.g. <code>http://192.168.x.x:8080</code>).</p>
+      <pre><code>cd WFMMobile
+npm install
+npx expo start -c</code></pre>
+      <p>Open on emulator or device (Android: <code>npm run android</code> or Expo Go).</p>
+    </section>
+
+    <section>
+      <h2>3. Optional API smoke test</h2>
+      <pre><code>.\scripts\test-vision-api.ps1</code></pre>
+      <p class="note">Run this before a stakeholder session to confirm the vision endpoints are healthy.</p>
+    </section>
+
+    <section>
+      <h2>4. Walk the demo</h2>
+      <ol>
+        <li>Log in as <strong>Jordan Hayes</strong> (<code>jordan.hayes@wfm.local</code> / <code>tech123</code>).</li>
+        <li>Open work order <code>WFM-FIBR-2025-0008</code> → <strong>ONT Install &amp; Activation</strong>.</li>
+        <li>Tap <strong>Start</strong> (task must be in progress to upload photos).</li>
+        <li>For each of the 4 evidence slots, tap <strong>Demo</strong> (bundled images — most reliable on emulator).</li>
+        <li>Wait for <strong>PASS</strong> on each slot until the header shows <strong>4/4 passed</strong>.</li>
+        <li>Tap <strong>Complete</strong> (blocked until all slots pass).</li>
+      </ol>
+
+      <h3>Evidence slots</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Evidence group</th>
+            <th>Demo image</th>
+            <th>Stub checks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td>ONT Serial Label</td>
+            <td><code>ont-serial-label.jpg</code></td>
+            <td>Serial matches <strong>41444</strong></td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Mounted ONT</td>
+            <td><code>ont-mounted.jpg</code></td>
+            <td>Device mounted, PON connected</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Power Meter</td>
+            <td><code>power-meter.jpg</code></td>
+            <td><strong>−18.5 dBm</strong> in allowed range</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Activation Screen</td>
+            <td><code>activation-screen.jpg</code></td>
+            <td>Status <strong>SUCCESS</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>5. Talk track</h2>
+      <div class="talk">
+        <p><strong>Real today:</strong> photo upload &amp; storage, config-driven rules engine, PASS/FAIL, and Complete gate on mobile.</p>
+        <p><strong>Stubbed today:</strong> AI facts come from <code>DemoVisionProvider</code> + <code>demo-analysis-stubs.json</code> (image pixels are not analyzed). Inventory is mock UIM JSON.</p>
+        <p><strong>Next:</strong> Azure Computer Vision / Document Intelligence, live UIM inventory, and server-side completion enforcement.</p>
+      </div>
+      <p class="note">Site Survey and Drop Fiber are configured on the same work order but <strong>ONT Install</strong> is the primary demo.</p>
+    </section>
+
+    <section>
+      <h2>Key files</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Purpose</th>
+            <th>Path</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Rules &amp; required photos</td>
+            <td><code>AIVision/assets/validation/validation-rules.json</code></td>
+          </tr>
+          <tr>
+            <td>Stub AI facts</td>
+            <td><code>AIVision/assets/validation/demo-analysis-stubs.json</code></td>
+          </tr>
+          <tr>
+            <td>Mock inventory</td>
+            <td><code>AIVision/assets/validation/mock-inventory.json</code></td>
+          </tr>
+          <tr>
+            <td>Mobile UI</td>
+            <td><code>WFMMobile/.../TaskPhotoValidationSection.tsx</code></td>
+          </tr>
+          <tr>
+            <td>API smoke test</td>
+            <td><code>scripts/test-vision-api.ps1</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p class="footer">Source: <code>AIVision/docs/AI-VALIDATION-DEMO-GUIDE.html</code> · wfmIntegrated</p>
+  </div>
+</body>
+</html>

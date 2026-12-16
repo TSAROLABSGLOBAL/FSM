@@ -1,0 +1,110 @@
+# Local stack: PostgreSQL + optional WFMBackend in Docker.
+# Start Postgres: docker compose up postgres -d
+# Or: ./scripts/dev-up-postgres.sh
+services:
+  postgres:
+    # Official PostGIS alpine tags are linux/amd64 only — required on Apple Silicon (Rosetta/QEMU).
+    image: postgis/postgis:16-3.5-alpine
+    platform: linux/amd64
+    container_name: wfm-integrated-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: wfm
+      POSTGRES_USER: wfm
+      POSTGRES_PASSWORD: wfm
+    volumes:
+      - wfm-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wfm -d wfm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  ##############################################################################
+  wfminventory-postgres:
+    image: postgis/postgis:16-3.5-alpine
+    container_name: wfm-inventory-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: wfminventory
+      POSTGRES_USER: wfminventory
+      POSTGRES_PASSWORD: wfminventory
+    volumes:
+      - wfminventory-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wfm -d wfm"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  wfmbackend:
+    build:
+      context: ./WFMBackend
+    container_name: wfm-integrated-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/wfm
+      DATABASE_USERNAME: wfm
+      DATABASE_PASSWORD: wfm
+      JWT_SECRET_KEY: wfmv4-super-secret-jwt-key-change-in-production
+      SERVER_PORT: "8080"
+      EXPO_PUSH_MOCK: "false"
+      WFM_AI_ENABLED: "false"
+      WFM_TASK_PLANNING_DOCUMENT_ROOT: /planning-doc
+      WFM_TASK_PLANNING_DOCUMENT_BASE_URL: ${WFM_TASK_PLANNING_DOCUMENT_BASE_URL:-}
+      WFM_TASK_PLANNING_DOCUMENT_URL_TEMPLATE: ${WFM_TASK_PLANNING_DOCUMENT_URL_TEMPLATE:-}
+      WFM_TASK_PLANNING_DOCUMENT_VERIFY_REMOTE: ${WFM_TASK_PLANNING_DOCUMENT_VERIFY_REMOTE:-true}
+      SPRING_AI_OPENAI_CHAT_ENABLED: "false"
+      SPRING_AI_OPENAI_API_KEY: dummy-local-dev-key
+      SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+    volumes:
+      - D:/MyWork/Planning_Doc:/planning-doc:ro
+
+  wfmbackend-seed:
+    build:
+      context: ./WFMBackend
+    profiles:
+      - seed
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/wfm
+      DATABASE_USERNAME: wfm
+      DATABASE_PASSWORD: wfm
+      SEED_FORCE: ${SEED_FORCE:-0}
+      SKIP_SEED_IF_POPULATED: "true"
+    command:
+      [
+        "java",
+        "-jar",
+        "/app/wfm-backend.jar",
+        "--spring.profiles.active=seed"
+      ]
+
+  mock-gateway:
+    image: wiremock/wiremock:3.6.0
+    container_name: wfm-mock-gateway
+    profiles:
+      - mocks
+    ports:
+      - "9090:8080"
+    volumes:
+      - ./mocks:/home/wiremock
+    command: >
+      --verbose
+      --global-response-templating
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/__admin/health || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  wfm-postgres-data:
+  wfminventory-postgres-data:

@@ -1,0 +1,166 @@
+{
+  "meta": {
+    "order_id": "dd2c16912714dad018d44f6f",
+    "external_id": "fsm-hl-1787842619690",
+    "process_instance_id": "6ec92d877f1bdf659f8c15d1",
+    "definition_id": "72af35bf511fb87bb83de6e1",
+    "admin_url": "http://127.0.0.1:3000/orders/dd2c16912714dad018d44f6f"
+  },
+  "captured_at": "2026-08-27T14:58:18.696Z",
+  "note": "Each step highlights the active task (amber) and uses a different technician assignee to show activity-based assignment.",
+  "steps": [
+    {
+      "n": 0,
+      "name": "Technician consoles (Accept + Photos)",
+      "stage": "0 Setup",
+      "consoles": {
+        "tech_accept": "special-tech-accept.png",
+        "tech_photos": "special-tech-photos.png",
+        "bpmn_diagram": "00-bpmn-diagram.png",
+        "dispatch": "00-dispatch-console.png"
+      }
+    },
+    {
+      "n": 1,
+      "name": "Review / Override assignment",
+      "stage": "2 Assign",
+      "task_id": "ed373125e907ea14c803e6d0",
+      "tech": "Jordan Hayes",
+      "consoles": {
+        "admin_order": "01-review-override-assignment-admin-order.png",
+        "admin_tasks": "01-review-override-assignment-admin-tasks.png"
+      }
+    },
+    {
+      "n": 2,
+      "name": "Accept task (technician)",
+      "stage": "2 Assign",
+      "task_id": "984cfbc588dd6a276b8ba81e",
+      "tech": "Jordan Hayes",
+      "consoles": {
+        "admin_order": "02-accept-task-technician-admin-order.png",
+        "admin_tasks": "02-accept-task-technician-admin-tasks.png",
+        "admin_task_detail": "02-accept-task-technician-admin-task-detail-accept.png"
+      }
+    },
+    {
+      "n": 3,
+      "name": "Feasibility analysis",
+      "stage": "3 Planning",
+      "task_id": "8e72328314cfabefdbb69fe5",
+      "tech": "Emily Foster",
+      "consoles": {
+        "admin_order": "03-feasibility-analysis-admin-order.png",
+        "admin_tasks": "03-feasibility-analysis-admin-tasks.png"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Design and network plan",
+      "stage": "3 Planning",
+      "task_id": "726de0aa6be58020ebbd91f0",
+      "tech": "Hannah Keller",
+      "consoles": {
+        "admin_order": "04-design-and-network-plan-admin-order.png",
+        "admin_tasks": "04-design-and-network-plan-admin-tasks.png"
+      }
+    },
+    {
+      "n": 5,
+      "name": "Generate BOM",
+      "stage": "3 Planning",
+      "task_id": "f0ffcfc66ec8d61f56b2efac",
+      "tech": "Tyler Anderson",
+      "consoles": {
+        "admin_order": "05-generate-bom-admin-order.png",
+        "admin_tasks": "05-generate-bom-admin-tasks.png"
+      }
+    },
+    {
+      "n": 6,
+      "name": "Fetch / review plan (mobile)",
+      "stage": "3 Planning",
+      "task_id": "f77eb4da957b28e0745a4ebb",
+      "tech": "Hannah Keller",
+      "consoles": {
+        "admin_order": "06-fetch-review-plan-mobile-admin-order.png",
+        "admin_tasks": "06-fetch-review-plan-mobile-admin-tasks.png"
+      }
+    },
+    {
+      "n": 7,
+      "name": "Reserve / block asset",
+      "stage": "4 Assets",
+      "task_id": "81b76c4da866f69d2632290e",
+      "tech": "Luis Ramirez",
+      "consoles": {
+        "admin_order": "07-reserve-block-asset-admin-order.png",
+        "admin_tasks": "07-reserve-block-asset-admin-tasks.png"
+      }
+    },
+    {
+      "n": 8,
+      "name": "Suggest alternate location / ETA",
+      "stage": "4 Assets",
+      "task_id": "431d881155a6d761cd57aadd",
+      "tech": "Luis Ramirez",
+      "consoles": {
+        "admin_order": "08-suggest-alternate-location-eta-admin-order.png",
+        "admin_tasks": "08-suggest-alternate-location-eta-admin-tasks.png"
+      }
+    },
+    {
+      "n": 9,
+      "name": "Collect asset (scan / confirm)",
+      "stage": "4 Assets",
+      "task_id": "8ae387807879c04787447151",
+      "tech": "Mei Lin",
+      "consoles": {
+        "admin_order": "09-collect-asset-scan-confirm-admin-order.png",
+        "admin_tasks": "09-collect-asset-scan-confirm-admin-tasks.png"
+      }
+    },
+    {
+      "n": 10,
+      "name": "Execute work / installation",
+      "stage": "4 Field",
+      "task_id": "4a822eab869c5a6bbf2267b3",
+      "tech": "Jordan Hayes",
+      "consoles": {
+        "admin_order": "10-execute-work-installation-admin-order.png",
+        "admin_tasks": "10-execute-work-installation-admin-tasks.png"
+      }
+    },
+    {
+      "n": 11,
+      "name": "Capture photos and job details",
+      "stage": "4 Field",
+      "task_id": "befc9989fc0323d8c78b566c",
+      "tech": "Luis Ramirez",
+      "consoles": {
+        "admin_order": "11-capture-photos-and-job-details-admin-order.png",
+        "admin_tasks": "11-capture-photos-and-job-details-admin-tasks.png",
+        "admin_task_detail": "11-capture-photos-and-job-details-admin-task-detail-photos.png"
+      }
+    },
+    {
+      "n": 12,
+      "name": "Manual audit",
+      "stage": "5 Audit",
+      "task_id": "056785267f4ff8e3359dadc0",
+      "tech": "Emily Foster",
+      "consoles": {
+        "admin_order": "12-manual-audit-admin-order.png",
+        "admin_tasks": "12-manual-audit-admin-tasks.png"
+      }
+    },
+    {
+      "n": 99,
+      "name": "Process completed",
+      "stage": "6 Close",
+      "consoles": {
+        "admin_order": "99-admin-completed.png"
+      }
+    }
+  ]
+}

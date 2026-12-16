@@ -1,0 +1,67 @@
+[
+  {
+    "id": "intro",
+    "title": "Introduction",
+    "caption": "CRM → TMF697 → FSM integration POC — broadband installation order, end to end.",
+    "durationMs": 7000,
+    "type": "console",
+    "view": "title"
+  },
+  {
+    "id": "crm-order",
+    "title": "CRM order",
+    "caption": "Step 1: A broadband installation order is created in the mock CRM.",
+    "durationMs": 9000,
+    "type": "console",
+    "view": "crm-order"
+  },
+  {
+    "id": "tmf697-fsm",
+    "title": "TMF697 and FSM",
+    "caption": "Step 2: CRM webhook triggers TMF697 — FSM creates the work order and field tasks.",
+    "durationMs": 10000,
+    "type": "console",
+    "view": "fsm-order"
+  },
+  {
+    "id": "wfmapp-order",
+    "title": "Dispatch console",
+    "caption": "Step 3: The work order appears in the FSM dispatch console with linked CRM ID.",
+    "durationMs": 12000,
+    "type": "wfmapp",
+    "path": "/orders/__WORK_ORDER_ID__"
+  },
+  {
+    "id": "assignment",
+    "title": "Auto-assign",
+    "caption": "Step 4: Tasks are auto-assigned to the nearest skilled technician.",
+    "durationMs": 12000,
+    "type": "wfmapp",
+    "path": "/orders/__WORK_ORDER_ID__",
+    "actions": [{ "type": "scroll", "selector": "[class*='task'], table, .card" }]
+  },
+  {
+    "id": "complete",
+    "title": "Field completion",
+    "caption": "Step 5: Technician completes installation — FSM updates order status.",
+    "durationMs": 9000,
+    "type": "console",
+    "view": "task-complete"
+  },
+  {
+    "id": "crm-callback",
+    "title": "CRM sync",
+    "caption": "Step 6: FSM sends status callbacks — mock CRM shows synced work order ID and status.",
+    "durationMs": 11000,
+    "type": "console",
+    "view": "crm-sync"
+  },
+  {
+    "id": "summary",
+    "title": "Summary",
+    "caption": "Complete loop: CRM order → TMF697 → FSM → assignment → status sync back to CRM.",
+    "durationMs": 7000,
+    "type": "console",
+    "view": "summary"
+  }
+]

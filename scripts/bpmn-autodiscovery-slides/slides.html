@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=1280"/>
+<title>BPMN Process Auto-Discovery — WFM Integrated</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+
+  @page { size: 1280px 720px; margin: 0; }
+
+  .slide {
+    width: 1280px;
+    height: 720px;
+    position: relative;
+    overflow: hidden;
+    page-break-after: always;
+    display: flex;
+    flex-direction: column;
+  }
+  .slide:last-child { page-break-after: avoid; }
+
+  /* ── Colour tokens ── */
+  :root {
+    --navy:   #0f172a;
+    --dark:   #1e293b;
+    --panel:  #253047;
+    --border: #334155;
+    --muted:  #64748b;
+    --text:   #f1f5f9;
+    --sub:    #94a3b8;
+    --blue:   #38bdf8;
+    --green:  #22c55e;
+    --amber:  #f59e0b;
+    --red:    #f87171;
+    --purple: #a78bfa;
+    --indigo: #818cf8;
+  }
+
+  /* ── Shared layout helpers ── */
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(56,189,248,.12); border: 1px solid rgba(56,189,248,.3);
+    color: var(--blue); font-size: 12px; font-weight: 600;
+    padding: 4px 14px; border-radius: 999px; letter-spacing: .04em;
+  }
+  .pill.green  { background:rgba(34,197,94,.12); border-color:rgba(34,197,94,.3); color:var(--green); }
+  .pill.amber  { background:rgba(245,158,11,.12); border-color:rgba(245,158,11,.3); color:var(--amber); }
+  .pill.purple { background:rgba(167,139,250,.12); border-color:rgba(167,139,250,.3); color:var(--purple); }
+
+  .dot { width:8px; height:8px; border-radius:50%; background:currentColor; flex-shrink:0; }
+
+  .code {
+    font-family: 'SF Mono', 'Fira Code', Consolas, monospace;
+    font-size: 13px; line-height: 1.7;
+    background: var(--navy); border: 1px solid var(--border);
+    border-radius: 10px; padding: 20px 24px; color: #e2e8f0;
+  }
+  .code .kw  { color: #c084fc; }  /* keyword */
+  .code .fn  { color: #60a5fa; }  /* function */
+  .code .str { color: #86efac; }  /* string */
+  .code .cmt { color: #475569; }  /* comment */
+  .code .hi  { color: #fbbf24; }  /* highlight */
+  .code .op  { color: #94a3b8; }  /* operator */
+
+  /* ── Corner badge ── */
+  .corner {
+    position: absolute; bottom: 24px; right: 32px;
+    font-size: 11px; color: var(--muted); font-family: monospace; letter-spacing: .06em;
+  }
+  .page-num {
+    position: absolute; bottom: 24px; left: 32px;
+    font-size: 11px; color: var(--border); font-family: monospace;
+  }
+
+  /* ────────────────────────────────── SLIDE 1 — Title ── */
+  #s1 {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a5f 60%, #0c4a6e 100%);
+    justify-content: center; align-items: center; text-align: center; gap: 0;
+  }
+  #s1 .badge {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 999px; padding: 7px 20px; margin-bottom: 36px;
+  }
+  #s1 h1 {
+    font-size: 62px; font-weight: 800; color: #fff;
+    line-height: 1.08; letter-spacing: -.03em; margin-bottom: 18px;
+  }
+  #s1 h1 span { color: var(--blue); }
+  #s1 .sub {
+    font-size: 22px; color: rgba(255,255,255,.6); line-height: 1.5; margin-bottom: 52px;
+    max-width: 780px;
+  }
+  #s1 .steps {
+    display: flex; gap: 40px; justify-content: center;
+  }
+  #s1 .step { text-align: center; }
+  #s1 .step-num {
+    width: 48px; height: 48px; border-radius: 50%; background: var(--blue);
+    color: var(--navy); font-weight: 800; font-size: 20px;
+    display: flex; align-items: center; justify-content: center; margin: 0 auto 10px;
+  }
+  #s1 .step-label { color: #fff; font-size: 13px; font-weight: 600; }
+  #s1 .step-sub   { color: rgba(255,255,255,.45); font-size: 11px; font-family: monospace; margin-top: 2px; }
+
+  /* ────────────────────────────────── SLIDE 2 — Before/After ── */
+  #s2 { background: var(--navy); padding: 56px 64px; }
+  #s2 h2 { font-size: 36px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s2 .sub { color: var(--sub); font-size: 16px; margin-bottom: 40px; }
+  #s2 .columns { display: flex; gap: 24px; flex: 1; }
+  #s2 .col {
+    flex: 1; border-radius: 16px; padding: 28px 28px;
+    border: 1px solid var(--border);
+  }
+  #s2 .col.before { background: rgba(248,113,113,.05); border-color: rgba(248,113,113,.25); }
+  #s2 .col.after  { background: rgba(34,197,94,.05);  border-color: rgba(34,197,94,.25); }
+  #s2 .col-title {
+    font-size: 15px; font-weight: 700; margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #s2 .col.before .col-title { color: var(--red); }
+  #s2 .col.after  .col-title { color: var(--green); }
+  #s2 .item {
+    display: flex; align-items: flex-start; gap: 10px;
+    margin-bottom: 14px; font-size: 14px; line-height: 1.5;
+  }
+  #s2 .item .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  #s2 .item .text { color: var(--sub); }
+  #s2 .item .text strong { color: var(--text); display: block; margin-bottom: 2px; }
+
+  /* ────────────────────────────────── SLIDE 3 — Convention ── */
+  #s3 { background: var(--navy); padding: 56px 64px; }
+  #s3 h2 { font-size: 36px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s3 .sub { color: var(--sub); font-size: 16px; margin-bottom: 44px; }
+  #s3 .match {
+    display: flex; align-items: center; justify-content: center;
+    gap: 32px; margin-bottom: 44px;
+  }
+  #s3 .box {
+    background: var(--dark); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 32px; text-align: center;
+  }
+  #s3 .box-label { font-size: 11px; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+  #s3 .box-key   { font-size: 13px; color: var(--blue); font-family: monospace; margin-bottom: 4px; }
+  #s3 .box-val   { font-size: 26px; font-weight: 800; color: var(--text); font-family: monospace; }
+  #s3 .arrow { font-size: 36px; color: var(--border); }
+  #s3 .rule {
+    background: rgba(56,189,248,.06); border: 1px solid rgba(56,189,248,.2);
+    border-radius: 12px; padding: 18px 28px;
+    font-size: 15px; color: var(--sub); line-height: 1.7; text-align: center;
+    max-width: 820px; margin: 0 auto;
+  }
+  #s3 .rule strong { color: var(--text); }
+
+  /* ────────────────────────────────── SLIDE 4 — BPMN Diagram ── */
+  #s4 { background: var(--dark); padding: 40px 56px; }
+  #s4 h2 { font-size: 28px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+  #s4 .sub { color: var(--sub); font-size: 14px; margin-bottom: 32px; }
+  #s4 .diagram { flex: 1; display: flex; align-items: center; justify-content: center; }
+  #s4 svg { max-width: 100%; }
+
+  /* ────────────────────────────────── SLIDE 5 — Resolution Chain ── */
+  #s5 { background: var(--navy); padding: 56px 64px; }
+  #s5 h2 { font-size: 36px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s5 .sub { color: var(--sub); font-size: 16px; margin-bottom: 36px; }
+  #s5 .chain { display: flex; flex-direction: column; gap: 12px; }
+  #s5 .step {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--dark); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 20px;
+  }
+  #s5 .step.new {
+    background: rgba(34,197,94,.07); border-color: rgba(34,197,94,.3);
+  }
+  #s5 .step-n {
+    width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border);
+    color: var(--muted); font-size: 13px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  #s5 .step.new .step-n { border-color: var(--green); color: var(--green); }
+  #s5 .step-body { flex: 1; }
+  #s5 .step-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  #s5 .step-desc  { font-size: 12px; color: var(--sub); font-family: monospace; }
+  #s5 .step.new .step-title { color: var(--green); }
+  #s5 .step-tag {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px; flex-shrink: 0;
+  }
+  #s5 .tag-existing { background: rgba(100,116,139,.15); color: var(--muted); }
+  #s5 .tag-new      { background: rgba(34,197,94,.15); color: var(--green); }
+
+  /* ────────────────────────────────── SLIDE 6 — Code / SQL ── */
+  #s6 { background: var(--navy); padding: 48px 56px; }
+  #s6 h2 { font-size: 32px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s6 .sub { color: var(--sub); font-size: 15px; margin-bottom: 32px; }
+  #s6 .split { display: flex; gap: 24px; }
+  #s6 .half { flex: 1; }
+  #s6 .half h3 { font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .06em; margin-bottom: 10px; }
+
+  /* ────────────────────────────────── SLIDE 7 — E2E Flow ── */
+  #s7 { background: var(--navy); padding: 56px 64px; justify-content: center; }
+  #s7 h2 { font-size: 36px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s7 .sub { color: var(--sub); font-size: 16px; margin-bottom: 44px; }
+  #s7 .flow { display: flex; align-items: center; gap: 0; justify-content: center; }
+  #s7 .node {
+    background: var(--dark); border: 1px solid var(--border);
+    border-radius: 14px; padding: 18px 20px; text-align: center;
+    min-width: 150px;
+  }
+  #s7 .node.highlight { border-color: rgba(56,189,248,.5); background: rgba(56,189,248,.08); }
+  #s7 .node-icon { font-size: 24px; margin-bottom: 8px; }
+  #s7 .node-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  #s7 .node-sub   { font-size: 11px; color: var(--muted); font-family: monospace; }
+  #s7 .arrow-seg { display: flex; flex-direction: column; align-items: center; padding: 0 8px; }
+  #s7 .arrow-line { width: 52px; height: 2px; background: var(--border); position: relative; }
+  #s7 .arrow-line::after {
+    content: '▶'; position: absolute; right: -8px; top: -8px;
+    color: var(--border); font-size: 12px;
+  }
+  #s7 .arrow-label { font-size: 10px; color: var(--muted); margin-top: 6px; font-family: monospace; }
+
+  /* ────────────────────────────────── SLIDE 8 — Result ── */
+  #s8 { background: var(--navy); padding: 56px 64px; }
+  #s8 h2 { font-size: 36px; font-weight: 800; color: var(--text); margin-bottom: 8px; }
+  #s8 .sub { color: var(--sub); font-size: 16px; margin-bottom: 40px; }
+  #s8 .tasks { display: flex; align-items: center; gap: 0; margin-bottom: 40px; }
+  #s8 .task {
+    background: var(--dark); border: 1px solid rgba(56,189,248,.25);
+    border-radius: 12px; padding: 16px 18px; text-align: center; flex: 1;
+  }
+  #s8 .task-icon { font-size: 22px; margin-bottom: 8px; }
+  #s8 .task-name { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  #s8 .task-type { font-size: 11px; color: var(--muted); font-family: monospace; }
+  #s8 .task-arrow { font-size: 20px; color: var(--border); padding: 0 6px; flex-shrink: 0; }
+  #s8 .stats { display: flex; gap: 20px; }
+  #s8 .stat {
+    flex: 1; background: rgba(34,197,94,.07); border: 1px solid rgba(34,197,94,.25);
+    border-radius: 12px; padding: 18px 20px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  #s8 .stat-icon { font-size: 28px; }
+  #s8 .stat-val { font-size: 28px; font-weight: 800; color: var(--green); }
+  #s8 .stat-label { font-size: 13px; color: var(--sub); margin-top: 2px; }
+
+  /* ────────────────────────────────── SLIDE 9 — Summary ── */
+  #s9 {
+    background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%);
+    justify-content: center; align-items: center; text-align: center;
+  }
+  #s9 .icon-wrap {
+    width: 80px; height: 80px; border-radius: 22px; background: #10b981;
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 28px; font-size: 38px;
+  }
+  #s9 h2 { font-size: 44px; font-weight: 800; color: #fff; margin-bottom: 14px; letter-spacing: -.02em; }
+  #s9 .desc { font-size: 18px; color: rgba(255,255,255,.6); max-width: 680px; line-height: 1.6; margin-bottom: 44px; }
+  #s9 .tags { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  #s9 .tag {
+    background: rgba(16,185,129,.15); border: 1px solid rgba(16,185,129,.3);
+    color: #6ee7b7; padding: 8px 20px; border-radius: 999px;
+    font-size: 15px; font-weight: 600;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 1 — Title -->
+<div class="slide" id="s1">
+  <div class="badge">
+    <span class="dot" style="color:var(--green)"></span>
+    <span style="color:rgba(255,255,255,.65);font-size:12px;font-family:monospace;letter-spacing:.06em">WFM INTEGRATED · FIELD SERVICE MANAGEMENT</span>
+  </div>
+  <h1>BPMN Process<br><span>Auto-Discovery</span></h1>
+  <p class="sub">From designer to field execution — zero configuration.<br>
+  How one process key eliminates all manual wiring.</p>
+  <div class="steps">
+    <div class="step"><div class="step-num">1</div><div class="step-label">Design</div><div class="step-sub">BPMN modeller</div></div>
+    <div class="step"><div class="step-num">2</div><div class="step-label">Deploy</div><div class="step-sub">Set process_key</div></div>
+    <div class="step"><div class="step-num">3</div><div class="step-label">Order Arrives</div><div class="step-sub">Auto-matched</div></div>
+    <div class="step"><div class="step-num">4</div><div class="step-label">Tasks Created</div><div class="step-sub">Zero config</div></div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">01 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 2 — Before / After -->
+<div class="slide" id="s2">
+  <h2>Before vs. After</h2>
+  <p class="sub">The same broadband installation order — two very different execution paths</p>
+  <div class="columns">
+    <div class="col before">
+      <div class="col-title">✗ &nbsp;Without Auto-Discovery</div>
+      <div class="item"><div class="icon">🔧</div><div class="text"><strong>Manual definition ID required</strong>Developer must know and pass the exact processDefinitionId for every order type.</div></div>
+      <div class="item"><div class="icon">🗺️</div><div class="text"><strong>Hard-coded mapping tables</strong>Every new process type needs a new code entry to map order categories to definition IDs.</div></div>
+      <div class="item"><div class="icon">🚀</div><div class="text"><strong>Code deploy for each new process</strong>Adding a new workflow means a backend change, PR review, and deployment.</div></div>
+      <div class="item"><div class="icon">🔗</div><div class="text"><strong>Designer and developer tightly coupled</strong>Process designer cannot work independently — always needs a developer to wire it up.</div></div>
+    </div>
+    <div class="col after">
+      <div class="col-title">✓ &nbsp;With Auto-Discovery</div>
+      <div class="item"><div class="icon">🎯</div><div class="text"><strong>One convention: process_key = processId</strong>The key in the BPMN definition matches the identifier the order engine produces. That's it.</div></div>
+      <div class="item"><div class="icon">⚡</div><div class="text"><strong>Deploy once, run forever</strong>Designer deploys a definition. Every future order of that type auto-routes to it.</div></div>
+      <div class="item"><div class="icon">🤝</div><div class="text"><strong>Designer works independently</strong>No developer needed. Model, deploy with a key, and it's live — instantly.</div></div>
+      <div class="item"><div class="icon">📋</div><div class="text"><strong>Fully auditable</strong>Every execution is traced to a specific definition version in the database.</div></div>
+    </div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">02 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 3 — The Convention -->
+<div class="slide" id="s3">
+  <h2>The Auto-Discovery Convention</h2>
+  <p class="sub">No integration code. No definition ID. Just a matching key.</p>
+  <div class="match">
+    <div class="box">
+      <div class="box-label">BPMN DEFINITION (designer sets this)</div>
+      <div class="box-key">process_key</div>
+      <div class="box-val" style="color:var(--blue)">"fiber_installation"</div>
+    </div>
+    <div class="arrow">↔</div>
+    <div class="box">
+      <div class="box-label">ORDER IDENTIFICATION (system derives this)</div>
+      <div class="box-key">processId</div>
+      <div class="box-val" style="color:var(--purple)">"fiber_installation"</div>
+    </div>
+  </div>
+  <div class="rule">
+    When a new order arrives with <strong>category="broadband"</strong> and <strong>serviceSubtype="installation"</strong>,
+    the identification engine derives <strong>processId = "fiber_installation"</strong>.<br/>
+    The system then queries <strong>bpmn_process_definitions</strong> for an <strong>active</strong> definition with that key.<br/>
+    If found → those tasks are used. No human intervention. No code change.
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">03 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 4 — BPMN Diagram -->
+<div class="slide" id="s4">
+  <h2>The Fiber Installation BPMN Process</h2>
+  <p class="sub">process_key = "fiber_installation" · 5 sequential tasks · deployed as Active</p>
+  <div class="diagram">
+    <svg viewBox="0 0 1140 240" xmlns="http://www.w3.org/2000/svg" style="width:1140px;height:240px">
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="#475569"/>
+        </marker>
+        <filter id="glow">
+          <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- Start event -->
+      <circle cx="52" cy="120" r="22" fill="#1e293b" stroke="#22c55e" stroke-width="2.5"/>
+      <circle cx="52" cy="120" r="15" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="3,2"/>
+      <text x="52" y="158" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">Start</text>
+
+      <!-- Arrows -->
+      <line x1="74" y1="120" x2="108" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="248" y1="120" x2="282" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="422" y1="120" x2="456" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="596" y1="120" x2="630" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="770" y1="120" x2="804" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+      <line x1="944" y1="120" x2="1078" y2="120" stroke="#475569" stroke-width="1.5" marker-end="url(#arr)"/>
+
+      <!-- Task 1: Site Survey (userTask) -->
+      <rect x="108" y="70" width="140" height="100" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+      <rect x="108" y="70" width="30" height="20" rx="4" fill="#3b82f6" opacity=".3"/>
+      <text x="123" y="84" text-anchor="middle" fill="#60a5fa" font-size="9" font-family="monospace">user</text>
+      <text x="178" y="116" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Site</text>
+      <text x="178" y="133" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Survey</text>
+
+      <!-- Task 2: Cable Pull (manualTask) -->
+      <rect x="282" y="70" width="140" height="100" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+      <rect x="282" y="70" width="30" height="20" rx="4" fill="#6366f1" opacity=".3"/>
+      <text x="297" y="84" text-anchor="middle" fill="#818cf8" font-size="9" font-family="monospace">manual</text>
+      <text x="352" y="116" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Cable</text>
+      <text x="352" y="133" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Pull</text>
+
+      <!-- Task 3: Fiber Splicing (manualTask) -->
+      <rect x="456" y="70" width="140" height="100" rx="8" fill="#1e293b" stroke="#6366f1" stroke-width="1.5"/>
+      <rect x="456" y="70" width="30" height="20" rx="4" fill="#6366f1" opacity=".3"/>
+      <text x="471" y="84" text-anchor="middle" fill="#818cf8" font-size="9" font-family="monospace">manual</text>
+      <text x="526" y="116" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Fiber</text>
+      <text x="526" y="133" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Splicing</text>
+
+      <!-- Task 4: Line Testing (serviceTask) -->
+      <rect x="630" y="70" width="140" height="100" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+      <rect x="630" y="70" width="30" height="20" rx="4" fill="#10b981" opacity=".3"/>
+      <text x="645" y="84" text-anchor="middle" fill="#34d399" font-size="9" font-family="monospace">service</text>
+      <text x="700" y="116" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Line</text>
+      <text x="700" y="133" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Testing</text>
+
+      <!-- Task 5: Customer Sign-off (userTask) -->
+      <rect x="804" y="70" width="140" height="100" rx="8" fill="#1e293b" stroke="#3b82f6" stroke-width="1.5"/>
+      <rect x="804" y="70" width="30" height="20" rx="4" fill="#3b82f6" opacity=".3"/>
+      <text x="819" y="84" text-anchor="middle" fill="#60a5fa" font-size="9" font-family="monospace">user</text>
+      <text x="874" y="108" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Customer</text>
+      <text x="874" y="125" text-anchor="middle" fill="#f1f5f9" font-size="13" font-weight="600" font-family="system-ui">Sign-off</text>
+
+      <!-- End event -->
+      <circle cx="1100" cy="120" r="22" fill="#1e293b" stroke="#f87171" stroke-width="2.5"/>
+      <circle cx="1100" cy="120" r="15" fill="#f87171" opacity=".25"/>
+      <text x="1100" y="158" text-anchor="middle" fill="#64748b" font-size="11" font-family="monospace">End</text>
+
+      <!-- Legend -->
+      <rect x="108" y="198" width="12" height="12" rx="2" fill="#3b82f6" opacity=".5"/>
+      <text x="126" y="209" fill="#64748b" font-size="11" font-family="monospace">userTask</text>
+      <rect x="210" y="198" width="12" height="12" rx="2" fill="#6366f1" opacity=".5"/>
+      <text x="228" y="209" fill="#64748b" font-size="11" font-family="monospace">manualTask</text>
+      <rect x="340" y="198" width="12" height="12" rx="2" fill="#10b981" opacity=".5"/>
+      <text x="358" y="209" fill="#64748b" font-size="11" font-family="monospace">serviceTask</text>
+    </svg>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">04 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 5 — Resolution Chain -->
+<div class="slide" id="s5">
+  <h2>Process Task Resolution Chain</h2>
+  <p class="sub">ProcessService.executeProcess() — four-level waterfall in priority order</p>
+  <div class="chain">
+    <div class="step">
+      <div class="step-n">1</div>
+      <div class="step-body">
+        <div class="step-title">External BPMN Engine (Spiff)</div>
+        <div class="step-desc">bpmnEngineClient.startProcess(processId, inputData) → returns task list from Spiff workflow engine</div>
+      </div>
+      <div class="step-tag tag-existing">existing</div>
+    </div>
+    <div class="step">
+      <div class="step-n">2</div>
+      <div class="step-body">
+        <div class="step-title">Explicit Definition ID</div>
+        <div class="step-desc">request.processDefinitionId() != null → bpmnDefinitionService.getTasksForExecution(definitionId)</div>
+      </div>
+      <div class="step-tag tag-existing">existing</div>
+    </div>
+    <div class="step new">
+      <div class="step-n">3</div>
+      <div class="step-body">
+        <div class="step-title">Auto-Discovery by process_key ← NEW</div>
+        <div class="step-desc">bpmnDefinitionService.findActiveTasksByProcessKey(processId, tenantId) → queries DB for active definition</div>
+      </div>
+      <div class="step-tag tag-new">new ✓</div>
+    </div>
+    <div class="step">
+      <div class="step-n">4</div>
+      <div class="step-body">
+        <div class="step-title">Predefined Template Fallback</div>
+        <div class="step-desc">PredefinedTemplateTasks.forProcess(processId) → hard-coded catalogue, or demo task if empty</div>
+      </div>
+      <div class="step-tag tag-existing">fallback</div>
+    </div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">05 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 6 — Code / SQL -->
+<div class="slide" id="s6">
+  <h2>Implementation — Code &amp; SQL</h2>
+  <p class="sub">Two key additions: a JPA repository method and a service lookup</p>
+  <div class="split">
+    <div class="half">
+      <h3>REPOSITORY QUERY</h3>
+      <div class="code">
+<span class="cmt">// Spring Data JPA — derived query, no SQL needed</span><br/>
+<span class="kw">Optional</span>&lt;<span class="fn">BpmnProcessDefinitionDocument</span>&gt;<br/>
+&nbsp;&nbsp;<span class="fn">findFirstByTenantIdAndProcessKeyAndStatus</span>(<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">String</span> tenantId,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">String</span> processKey,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">String</span> status<br/>
+);<br/><br/>
+<span class="cmt">-- Equivalent SQL</span><br/>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> bpmn_process_definitions<br/>
+&nbsp;<span class="kw">WHERE</span> process_key = <span class="str">'fiber_installation'</span><br/>
+&nbsp;&nbsp;&nbsp;<span class="kw">AND</span> status = <span class="str">'active'</span><br/>
+&nbsp;&nbsp;&nbsp;<span class="kw">AND</span> tenant_id = <span class="str">'default'</span><br/>
+&nbsp;<span class="kw">LIMIT</span> 1;
+      </div>
+    </div>
+    <div class="half">
+      <h3>SERVICE LOOKUP</h3>
+      <div class="code">
+<span class="cmt">// BpmnProcessDefinitionService.java</span><br/>
+<span class="kw">public</span> Optional&lt;List&lt;Map&gt;&gt;<br/>
+&nbsp;&nbsp;<span class="fn">findActiveTasksByProcessKey</span>(<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">String</span> processKey,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">String</span> tenantId) {<br/>
+&nbsp;&nbsp;<span class="kw">return</span> repository<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;.<span class="fn">findFirstByTenantId</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AndProcessKeyAndStatus(<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;tenantId, processKey,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"active"</span>)<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;.<span class="fn">map</span>(doc -&gt; doc.<span class="fn">getParsedTasks</span>()<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;!= <span class="kw">null</span> ? doc.<span class="fn">getParsedTasks</span>()<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: xmlParser.<span class="fn">parseTasks</span>(<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;doc.<span class="fn">getBpmnXml</span>()));<br/>
+}
+      </div>
+    </div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">06 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 7 — E2E Flow -->
+<div class="slide" id="s7">
+  <h2>End-to-End Flow</h2>
+  <p class="sub">From inbound broadband order to field tasks — fully automatic</p>
+  <div class="flow">
+    <div class="node">
+      <div class="node-icon">📦</div>
+      <div class="node-title">Order Arrives</div>
+      <div class="node-sub">category: broadband<br>subtype: installation</div>
+    </div>
+    <div class="arrow-seg">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">POST /orders</div>
+    </div>
+    <div class="node">
+      <div class="node-icon">🔍</div>
+      <div class="node-title">ID Engine</div>
+      <div class="node-sub">ProcessIdentification<br>Service</div>
+    </div>
+    <div class="arrow-seg">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">processId=</div>
+    </div>
+    <div class="node highlight">
+      <div class="node-icon">⚡</div>
+      <div class="node-title">Auto-Discover</div>
+      <div class="node-sub">"fiber_installation"<br>→ DB lookup</div>
+    </div>
+    <div class="arrow-seg">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">5 tasks found</div>
+    </div>
+    <div class="node">
+      <div class="node-icon">📋</div>
+      <div class="node-title">Create Tasks</div>
+      <div class="node-sub">task_instances<br>inserted</div>
+    </div>
+    <div class="arrow-seg">
+      <div class="arrow-line"></div>
+      <div class="arrow-label">assign &amp; schedule</div>
+    </div>
+    <div class="node">
+      <div class="node-icon">🔧</div>
+      <div class="node-title">Field Execution</div>
+      <div class="node-sub">Technician picks<br>up tasks</div>
+    </div>
+  </div>
+  <div style="margin-top:36px;text-align:center;">
+    <div class="pill green"><span class="dot"></span>Zero developer intervention after initial BPMN deployment</div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">07 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 8 — Result -->
+<div class="slide" id="s8">
+  <h2>Result — Auto-Created Task Instances</h2>
+  <p class="sub">For a broadband installation order · 5 tasks created automatically from the BPMN definition</p>
+  <div class="tasks">
+    <div class="task">
+      <div class="task-icon">🏠</div>
+      <div class="task-name">Site Survey</div>
+      <div class="task-type">user_task</div>
+    </div>
+    <div class="task-arrow">→</div>
+    <div class="task">
+      <div class="task-icon">🔌</div>
+      <div class="task-name">Cable Pull</div>
+      <div class="task-type">manual_task</div>
+    </div>
+    <div class="task-arrow">→</div>
+    <div class="task">
+      <div class="task-icon">🔬</div>
+      <div class="task-name">Fiber Splicing</div>
+      <div class="task-type">manual_task</div>
+    </div>
+    <div class="task-arrow">→</div>
+    <div class="task">
+      <div class="task-icon">📡</div>
+      <div class="task-name">Line Testing</div>
+      <div class="task-type">service_task</div>
+    </div>
+    <div class="task-arrow">→</div>
+    <div class="task">
+      <div class="task-icon">✅</div>
+      <div class="task-name">Customer Sign-off</div>
+      <div class="task-type">user_task</div>
+    </div>
+  </div>
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-icon">⚡</div>
+      <div><div class="stat-val">5</div><div class="stat-label">Tasks created automatically</div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">⏱️</div>
+      <div><div class="stat-val">&lt;200ms</div><div class="stat-label">From order creation to tasks ready</div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🛠️</div>
+      <div><div class="stat-val">0</div><div class="stat-label">Lines of code changed for new process</div></div>
+    </div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">08 / 09</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ SLIDE 9 — Summary -->
+<div class="slide" id="s9">
+  <div class="icon-wrap">✓</div>
+  <h2>Zero-Config Process Execution</h2>
+  <p class="desc">
+    Design once in the BPMN editor → deploy with a process key →<br/>
+    every future order of that type runs the right tasks automatically.<br/>
+    No developer. No config change. Just field execution, driven by design.
+  </p>
+  <div class="tags">
+    <div class="tag">Designer-driven</div>
+    <div class="tag">No integration code</div>
+    <div class="tag">Live in seconds</div>
+    <div class="tag">Fully auditable</div>
+    <div class="tag">Spring Data JPA</div>
+    <div class="tag">Convention over config</div>
+  </div>
+  <div class="corner">BPMN Auto-Discovery · WFM Integrated</div>
+  <div class="page-num">09 / 09</div>
+</div>
+
+</body>
+</html>

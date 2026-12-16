@@ -1,0 +1,13 @@
+{
+  "id": "f6a7b8c9-d0e1-2345-f012-456789012345",
+  "name": "UIM physicalDevice PATCH install",
+  "request": {
+    "method": "PATCH",
+    "urlPathPattern": "/Inventory/RSOpenAPI/resourceInventoryManagement/v4/physicalDevice/.+"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "lifecycleState": "INSTALLED", "lifecycleSubState": "ASSIGNED" }
+  }
+}

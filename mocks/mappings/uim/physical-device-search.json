@@ -1,0 +1,23 @@
+{
+  "id": "d4e5f6a7-b8c9-0123-def0-234567890123",
+  "name": "UIM physicalDevice search",
+  "request": {
+    "method": "GET",
+    "urlPath": "/Inventory/RSOpenAPI/resourceInventoryManagement/v4/physicalDevice"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": [
+      {
+        "id": "4-1650004",
+        "@type": "PhysicalDevice",
+        "name": "ONT-GPON",
+        "partNumber": "ONT-3200",
+        "serialNumber": "SN123456",
+        "resourceStatus": "Available",
+        "stockLocation": "WAREHOUSE-CENTRAL"
+      }
+    ]
+  }
+}

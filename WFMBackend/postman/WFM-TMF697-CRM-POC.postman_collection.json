@@ -1,0 +1,72 @@
+{
+  "info": {
+    "name": "WFM TMF697 CRM POC",
+    "description": "CRM → TMF697 → FSM broadband installation POC",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "crmUrl", "value": "http://localhost:9090" },
+    { "key": "crmOrderId", "value": "CRM-ORD-POSTMAN-001" },
+    { "key": "workOrderId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "CRM - Create Customer Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{crmUrl}}/crm/api/v1/customerOrders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"crmOrderId\": \"{{crmOrderId}}\",\n  \"product\": \"BroadbandInstallation\",\n  \"customerName\": \"Jane Doe\",\n  \"customerId\": \"CUST-POSTMAN-001\",\n  \"address\": \"233 S Wacker Dr, Chicago\",\n  \"latitude\": 41.878876,\n  \"longitude\": -87.635915,\n  \"priority\": \"2\",\n  \"correlationId\": \"corr-postman-001\"\n}"
+        }
+      }
+    },
+    {
+      "name": "FSM - CRM Webhook (manual)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/integration/crm/orders",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"eventType\": \"orderCreated\",\n  \"crmOrderId\": \"{{crmOrderId}}\",\n  \"product\": \"BroadbandInstallation\",\n  \"customerName\": \"Jane Doe\",\n  \"customerId\": \"CUST-POSTMAN-001\",\n  \"address\": \"233 S Wacker Dr, Chicago\",\n  \"latitude\": 41.878876,\n  \"longitude\": -87.635915\n}"
+        }
+      }
+    },
+    {
+      "name": "TMF697 - Create Work Order",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "{{baseUrl}}/tmf-api/workOrderManagement/v4/workOrder",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"description\": \"FTTH broadband installation\",\n  \"externalId\": \"{{crmOrderId}}\",\n  \"priority\": \"2\",\n  \"workOrderItem\": [{\n    \"id\": \"1\",\n    \"action\": \"add\",\n    \"work\": {\n      \"description\": \"Install ONT and activate fiber\",\n      \"workSpecification\": { \"name\": \"BroadbandInstallation\" },\n      \"place\": [{ \"role\": \"InstallationPlace\", \"name\": \"233 S Wacker Dr, Chicago\" }],\n      \"relatedParty\": [{ \"role\": \"Customer\", \"name\": \"Jane Doe\" }]\n    }\n  }]\n}"
+        }
+      }
+    },
+    {
+      "name": "TMF697 - Get Work Order",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/tmf-api/workOrderManagement/v4/workOrder/{{workOrderId}}"
+      }
+    },
+    {
+      "name": "FSM - Get Order by external_id",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/orders/{{crmOrderId}}"
+      }
+    },
+    {
+      "name": "FSM - Integration Events",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/integration/crm/events?crmOrderId={{crmOrderId}}"
+      }
+    }
+  ]
+}

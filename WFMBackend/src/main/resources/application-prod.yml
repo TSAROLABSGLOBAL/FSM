@@ -1,0 +1,17 @@
+# Production / Azure Database for PostgreSQL
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+logging:
+  level:
+    root: INFO
+    com.wfm.integrated: INFO
+    org.springframework: WARN

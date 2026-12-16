@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_fsm_activity_routed"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <!--
+    Boss feedback model:
+    - Do NOT assign one engineer at the start of the process
+    - Route by CRM request type first (feasibility vs new install vs maintenance)
+    - Each activity carries required skills / role; assignment happens when that activity activates
+    - Feasibility is decomposed into role-specific steps (field / civil / network / approval)
+  -->
+  <bpmn:process id="fsm_activity_routed" name="FSM activity-routed (by request type)" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="true"/>
+        <camunda:property name="wfm.evidenceAudit" value="true"/>
+        <camunda:property name="wfm.inventorySync" value="true"/>
+        <camunda:property name="wfm.closure" value="true"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+
+    <bpmn:startEvent id="start" name="CRM customer request"/>
+    <bpmn:exclusiveGateway id="gw_request_type" name="Request type?" default="flow_new_install"/>
+
+    <!-- ===== Path A: Feasibility (4 activity-specific roles) ===== -->
+    <bpmn:userTask id="feas_site_survey" name="1. Site survey / access check"
+                   camunda:candidateGroups="field_engineer">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_engineer"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="feas_civil" name="2. Civil / wayleave assessment"
+                   camunda:candidateGroups="civil_engineer">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="civil_engineer"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="feas_network" name="3. Technical / network feasibility"
+                   camunda:candidateGroups="network_planner">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="network_planner"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="feas_approval" name="4. Feasibility approval"
+                   camunda:candidateGroups="planning_manager">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="planning_manager"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gw_feas_decision" name="Feasibility approved?" default="flow_feas_reject"/>
+    <bpmn:endEvent id="end_feas_rejected" name="Feasibility rejected — CRM notified"/>
+    <bpmn:serviceTask id="crm_feas_reject" name="CRM update (rejected)" camunda:topic="wfm.crm"/>
+    <bpmn:serviceTask id="crm_feas_pass" name="CRM update (feasible)" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end_feas_ok" name="Feasibility complete"/>
+
+    <!-- ===== Path B: New installation ===== -->
+    <bpmn:userTask id="install_design" name="Design and network plan"
+                   camunda:candidateGroups="network_planner">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="network_planner"/>
+          <camunda:property name="wfm.planningRequired" value="true"/>
+          <camunda:property name="wfm.activityType" value="NETWORK_PLAN"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="install_bom_assets" name="BOM and asset reservation"
+                   camunda:candidateGroups="inventory_coordinator">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="inventory_coordinator"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="install_field" name="Field install and activation"
+                   camunda:candidateGroups="field_technician">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_technician"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="install_photos" name="Capture photos and job details"
+                   camunda:candidateGroups="field_technician">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_technician"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="vision_gate" name="Vision gate" camunda:topic="wfm.vision"/>
+    <bpmn:serviceTask id="evidence_audit" name="AI evidence audit" camunda:topic="wfm.evidenceAudit"/>
+    <bpmn:exclusiveGateway id="gw_audit" name="AI audit result" default="flow_manual_audit"/>
+    <bpmn:userTask id="manual_audit" name="Manual audit / quality approval"
+                   camunda:candidateGroups="quality_auditor">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="quality_auditor"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="inventory_sync" name="Update inventory" camunda:topic="wfm.inventory"/>
+    <bpmn:serviceTask id="closure_check" name="Close work order" camunda:topic="wfm.closure"/>
+    <bpmn:serviceTask id="crm_install_done" name="CRM update / notify customer" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end_install" name="Install complete"/>
+
+    <!-- ===== Path C: Maintenance (short) ===== -->
+    <bpmn:userTask id="maint_diagnose" name="Diagnose and repair"
+                   camunda:candidateGroups="field_technician">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_technician"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="maint_approval" name="Maintenance closure approval"
+                   camunda:candidateGroups="supervisor">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="supervisor"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:serviceTask id="crm_maint_done" name="CRM update (maintenance)" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end_maint" name="Maintenance complete"/>
+
+    <!-- Flows: start → request type -->
+    <bpmn:sequenceFlow id="f_start" sourceRef="start" targetRef="gw_request_type"/>
+    <bpmn:sequenceFlow id="flow_feasibility" name="Feasibility" sourceRef="gw_request_type" targetRef="feas_site_survey">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${requestType == 'feasibility'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_maintenance" name="Maintenance" sourceRef="gw_request_type" targetRef="maint_diagnose">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${requestType == 'maintenance'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_new_install" name="New installation" sourceRef="gw_request_type" targetRef="install_design"/>
+
+    <!-- Feasibility chain -->
+    <bpmn:sequenceFlow id="f_feas_1" sourceRef="feas_site_survey" targetRef="feas_civil"/>
+    <bpmn:sequenceFlow id="f_feas_2" sourceRef="feas_civil" targetRef="feas_network"/>
+    <bpmn:sequenceFlow id="f_feas_3" sourceRef="feas_network" targetRef="feas_approval"/>
+    <bpmn:sequenceFlow id="f_feas_4" sourceRef="feas_approval" targetRef="gw_feas_decision"/>
+    <bpmn:sequenceFlow id="flow_feas_ok" sourceRef="gw_feas_decision" targetRef="crm_feas_pass">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${feasibilityApproved == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_feas_reject" sourceRef="gw_feas_decision" targetRef="crm_feas_reject"/>
+    <bpmn:sequenceFlow id="f_feas_crm_ok" sourceRef="crm_feas_pass" targetRef="end_feas_ok"/>
+    <bpmn:sequenceFlow id="f_feas_crm_rej" sourceRef="crm_feas_reject" targetRef="end_feas_rejected"/>
+
+    <!-- New install chain -->
+    <bpmn:sequenceFlow id="f_inst_1" sourceRef="install_design" targetRef="install_bom_assets"/>
+    <bpmn:sequenceFlow id="f_inst_2" sourceRef="install_bom_assets" targetRef="install_field"/>
+    <bpmn:sequenceFlow id="f_inst_3" sourceRef="install_field" targetRef="install_photos"/>
+    <bpmn:sequenceFlow id="f_inst_4" sourceRef="install_photos" targetRef="vision_gate"/>
+    <bpmn:sequenceFlow id="f_inst_5" sourceRef="vision_gate" targetRef="evidence_audit"/>
+    <bpmn:sequenceFlow id="f_inst_6" sourceRef="evidence_audit" targetRef="gw_audit"/>
+    <bpmn:sequenceFlow id="flow_audit_pass" sourceRef="gw_audit" targetRef="inventory_sync">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${evidenceAuditDecision == 'PASS'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_manual_audit" sourceRef="gw_audit" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_inst_7" sourceRef="manual_audit" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_inst_8" sourceRef="inventory_sync" targetRef="closure_check"/>
+    <bpmn:sequenceFlow id="f_inst_9" sourceRef="closure_check" targetRef="crm_install_done"/>
+    <bpmn:sequenceFlow id="f_inst_10" sourceRef="crm_install_done" targetRef="end_install"/>
+
+    <!-- Maintenance chain -->
+    <bpmn:sequenceFlow id="f_maint_1" sourceRef="maint_diagnose" targetRef="maint_approval"/>
+    <bpmn:sequenceFlow id="f_maint_2" sourceRef="maint_approval" targetRef="crm_maint_done"/>
+    <bpmn:sequenceFlow id="f_maint_3" sourceRef="crm_maint_done" targetRef="end_maint"/>
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="BPMNDiagram_activity_routed">
+    <bpmndi:BPMNPlane id="BPMNPlane_activity_routed" bpmnElement="fsm_activity_routed">
+      <bpmndi:BPMNShape id="Shape_start" bpmnElement="start"><dc:Bounds x="180" y="320" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_request_type" bpmnElement="gw_request_type" isMarkerVisible="true"><dc:Bounds x="280" y="313" width="50" height="50"/></bpmndi:BPMNShape>
+
+      <!-- Feasibility row (top) -->
+      <bpmndi:BPMNShape id="Shape_feas_site_survey" bpmnElement="feas_site_survey"><dc:Bounds x="400" y="80" width="160" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_feas_civil" bpmnElement="feas_civil"><dc:Bounds x="600" y="80" width="160" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_feas_network" bpmnElement="feas_network"><dc:Bounds x="800" y="80" width="170" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_feas_approval" bpmnElement="feas_approval"><dc:Bounds x="1010" y="80" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_feas_decision" bpmnElement="gw_feas_decision" isMarkerVisible="true"><dc:Bounds x="1200" y="90" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_feas_pass" bpmnElement="crm_feas_pass"><dc:Bounds x="1300" y="40" width="140" height="60"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_feas_ok" bpmnElement="end_feas_ok"><dc:Bounds x="1480" y="52" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_feas_reject" bpmnElement="crm_feas_reject"><dc:Bounds x="1300" y="130" width="140" height="60"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_feas_rejected" bpmnElement="end_feas_rejected"><dc:Bounds x="1480" y="142" width="36" height="36"/></bpmndi:BPMNShape>
+
+      <!-- New install row (middle) -->
+      <bpmndi:BPMNShape id="Shape_install_design" bpmnElement="install_design"><dc:Bounds x="400" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_install_bom_assets" bpmnElement="install_bom_assets"><dc:Bounds x="590" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_install_field" bpmnElement="install_field"><dc:Bounds x="780" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_install_photos" bpmnElement="install_photos"><dc:Bounds x="970" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_vision_gate" bpmnElement="vision_gate"><dc:Bounds x="1160" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_evidence_audit" bpmnElement="evidence_audit"><dc:Bounds x="1320" y="280" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_audit" bpmnElement="gw_audit" isMarkerVisible="true"><dc:Bounds x="1490" y="290" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_manual_audit" bpmnElement="manual_audit"><dc:Bounds x="1480" y="380" width="140" height="60"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_inventory_sync" bpmnElement="inventory_sync"><dc:Bounds x="1580" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_closure_check" bpmnElement="closure_check"><dc:Bounds x="1740" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_install_done" bpmnElement="crm_install_done"><dc:Bounds x="1900" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_install" bpmnElement="end_install"><dc:Bounds x="2090" y="297" width="36" height="36"/></bpmndi:BPMNShape>
+
+      <!-- Maintenance row (bottom) -->
+      <bpmndi:BPMNShape id="Shape_maint_diagnose" bpmnElement="maint_diagnose"><dc:Bounds x="400" y="500" width="160" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_maint_approval" bpmnElement="maint_approval"><dc:Bounds x="610" y="500" width="170" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_maint_done" bpmnElement="crm_maint_done"><dc:Bounds x="830" y="500" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_maint" bpmnElement="end_maint"><dc:Bounds x="1020" y="517" width="36" height="36"/></bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Edge_f_start" bpmnElement="f_start"><di:waypoint x="216" y="338"/><di:waypoint x="280" y="338"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_feasibility" bpmnElement="flow_feasibility"><di:waypoint x="305" y="313"/><di:waypoint x="305" y="115"/><di:waypoint x="400" y="115"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_new_install" bpmnElement="flow_new_install"><di:waypoint x="330" y="338"/><di:waypoint x="400" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_maintenance" bpmnElement="flow_maintenance"><di:waypoint x="305" y="363"/><di:waypoint x="305" y="535"/><di:waypoint x="400" y="535"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_f_feas_1" bpmnElement="f_feas_1"><di:waypoint x="560" y="115"/><di:waypoint x="600" y="115"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_feas_2" bpmnElement="f_feas_2"><di:waypoint x="760" y="115"/><di:waypoint x="800" y="115"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_feas_3" bpmnElement="f_feas_3"><di:waypoint x="970" y="115"/><di:waypoint x="1010" y="115"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_feas_4" bpmnElement="f_feas_4"><di:waypoint x="1160" y="115"/><di:waypoint x="1200" y="115"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_feas_ok" bpmnElement="flow_feas_ok"><di:waypoint x="1225" y="90"/><di:waypoint x="1225" y="70"/><di:waypoint x="1300" y="70"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_feas_reject" bpmnElement="flow_feas_reject"><di:waypoint x="1225" y="140"/><di:waypoint x="1225" y="160"/><di:waypoint x="1300" y="160"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_feas_crm_ok" bpmnElement="f_feas_crm_ok"><di:waypoint x="1440" y="70"/><di:waypoint x="1480" y="70"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_feas_crm_rej" bpmnElement="f_feas_crm_rej"><di:waypoint x="1440" y="160"/><di:waypoint x="1480" y="160"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_f_inst_1" bpmnElement="f_inst_1"><di:waypoint x="550" y="315"/><di:waypoint x="590" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_2" bpmnElement="f_inst_2"><di:waypoint x="740" y="315"/><di:waypoint x="780" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_3" bpmnElement="f_inst_3"><di:waypoint x="930" y="315"/><di:waypoint x="970" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_4" bpmnElement="f_inst_4"><di:waypoint x="1120" y="315"/><di:waypoint x="1160" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_5" bpmnElement="f_inst_5"><di:waypoint x="1280" y="315"/><di:waypoint x="1320" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_6" bpmnElement="f_inst_6"><di:waypoint x="1450" y="315"/><di:waypoint x="1490" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_audit_pass" bpmnElement="flow_audit_pass"><di:waypoint x="1540" y="315"/><di:waypoint x="1580" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_manual_audit" bpmnElement="flow_manual_audit"><di:waypoint x="1515" y="340"/><di:waypoint x="1515" y="410"/><di:waypoint x="1480" y="410"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_7" bpmnElement="f_inst_7"><di:waypoint x="1550" y="410"/><di:waypoint x="1640" y="410"/><di:waypoint x="1640" y="350"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_8" bpmnElement="f_inst_8"><di:waypoint x="1700" y="315"/><di:waypoint x="1740" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_9" bpmnElement="f_inst_9"><di:waypoint x="1860" y="315"/><di:waypoint x="1900" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_10" bpmnElement="f_inst_10"><di:waypoint x="2050" y="315"/><di:waypoint x="2090" y="315"/></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="Edge_f_maint_1" bpmnElement="f_maint_1"><di:waypoint x="560" y="535"/><di:waypoint x="610" y="535"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_maint_2" bpmnElement="f_maint_2"><di:waypoint x="780" y="535"/><di:waypoint x="830" y="535"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_maint_3" bpmnElement="f_maint_3"><di:waypoint x="980" y="535"/><di:waypoint x="1020" y="535"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

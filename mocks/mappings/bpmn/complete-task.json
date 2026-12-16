@@ -1,0 +1,20 @@
+{
+  "id": "3f0e47c0-4844-46c9-aa83-7d76f8914ed7",
+  "name": "BPMN complete task — success with next tasks",
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/tasks/[^/]+/complete"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "execution_id": "exec-mock-1",
+      "tasks": [],
+      "variables": {},
+      "process_completed": false
+    }
+  }
+}

@@ -1,0 +1,58 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+
+wfm:
+  jwt:
+    secret-key: test-secret-key-for-unit-tests-only
+    access-token-expire-minutes: 60
+  integration:
+    bpmn:
+      engine-type: spiff
+      base-url: http://localhost:19999
+    vendor:
+      base-url: http://localhost:19998
+    order:
+      base-url: http://localhost:19997
+    inventory:
+      base-url: http://localhost:19996
+      provider: stub
+    auto-assign:
+      max-distance-km: 12
+    ingest:
+      api-key: ""
+      api-key-header: X-API-Key
+    planning:
+      provider: noop
+      enabled-activity-types: []
+      notify-email-recipients: []
+    documents:
+      provider: local
+      nomenclature:
+        enabled: true
+        pattern: "{workOrderId}_{taskId}_{docType}_v{n}_approved"
+  notification:
+    internal-api-key: test-internal-key
+    expo-push-mock: true
+  paperless:
+    base-url: http://localhost:18020
+    request-timeout-seconds: 5
+    upload-timeout-seconds: 10
+  vision:
+    demo-mode: true
+    photo-storage-dir: build/wfm-vision-test-photos
+  ai:
+    enabled: true
+    mode: OFF
+    openai:
+      api-key: ""
+    scheduling-agent:
+      max-candidates: 5
+      confidence-threshold: 0.65
+    shadow:
+      log-heuristic-delta: false
+
+logging:
+  level:
+    com.wfm.integrated: WARN

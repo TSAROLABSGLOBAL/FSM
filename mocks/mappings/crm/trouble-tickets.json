@@ -1,0 +1,37 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/troubleTickets"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "crmTicketId": "{{jsonPath request.body '$.crmTicketId'}}",
+          "status": "created",
+          "ticketType": "{{jsonPath request.body '$.ticketType'}}",
+          "customerName": "{{jsonPath request.body '$.customerName'}}"
+        },
+        "transformers": ["response-template"]
+      },
+      "postServeActions": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8080/integration/crm/troubleTickets",
+            "headers": {
+              "Content-Type": "application/json",
+              "X-Correlation-Id": "{{jsonPath originalRequest.body '$.correlationId'}}"
+            },
+            "body": "{ \"eventType\": \"troubleTicketCreated\", \"crmTicketId\": \"{{jsonPath originalRequest.body '$.crmTicketId'}}\", \"ticketType\": \"{{jsonPath originalRequest.body '$.ticketType'}}\", \"name\": \"{{jsonPath originalRequest.body '$.name'}}\", \"description\": \"{{jsonPath originalRequest.body '$.description'}}\", \"severity\": \"{{jsonPath originalRequest.body '$.severity'}}\", \"priority\": \"{{jsonPath originalRequest.body '$.priority'}}\", \"customerName\": \"{{jsonPath originalRequest.body '$.customerName'}}\", \"customerId\": \"{{jsonPath originalRequest.body '$.customerId'}}\", \"address\": \"{{jsonPath originalRequest.body '$.address'}}\", \"latitude\": {{jsonPath originalRequest.body '$.latitude'}}, \"longitude\": {{jsonPath originalRequest.body '$.longitude'}}, \"correlationId\": \"{{jsonPath originalRequest.body '$.correlationId'}}\" }"
+          }
+        }
+      ]
+    }
+  ]
+}

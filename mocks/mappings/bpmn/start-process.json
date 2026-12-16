@@ -1,0 +1,22 @@
+{
+  "id": "a4628b7e-12b1-4ea8-8c9a-d8c98cc234fe",
+  "name": "BPMN start process — success",
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/processes/[^/]+/start"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "execution_id": "exec-mock-1",
+      "tasks": [
+        {
+          "id": "task-mock-1",
+          "name": "Install Task",
+          "status": "ready"
+        }
+      ]
+    }
+  }
+}

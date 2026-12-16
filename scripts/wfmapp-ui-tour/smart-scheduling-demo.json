@@ -1,0 +1,45 @@
+[
+  {
+    "path": "/login",
+    "title": "Introduction",
+    "type": "intro",
+    "narration": "Welcome to the WFM smart scheduling demo. We posted a critical fiber emergency order through the Order API at Willis Tower in Chicago. Three technicians are in range: Alex FiberPro is nearby with the right skills. Bob Plumber is closer but lacks fiber skills. Carlos FiberFar has the skills but is eighteen kilometers away. Watch the platform auto-assign the best match as soon as the order arrives."
+  },
+  {
+    "path": "/orders",
+    "title": "Orders List",
+    "narration": "In the admin portal Orders view, our new API order appears with critical priority. Process identification ran automatically when the order was created, spawning a field task at the Willis Tower site.",
+    "actions": [
+      { "type": "fill", "placeholder": "Search orders", "text": "DEMO-SS-API" },
+      { "type": "click", "text": "Search" },
+      { "type": "wait", "ms": 2500 },
+      { "type": "scroll", "selector": "text=DEMO-SS-API" }
+    ]
+  },
+  {
+    "path": "/orders/__DEMO_ORDER_ID__",
+    "title": "Auto-Assigned Order",
+    "narration": "Opening the order detail, the DEMO Emergency Fiber Splice task is already assigned to Alex FiberPro. The constraint engine chose the nearest qualified technician — full skill match, short travel time, and available capacity. Bob was rejected for incomplete skills, and Carlos was outside the twelve kilometer radius.",
+    "actions": [
+      { "type": "wait", "ms": 3000 },
+      { "type": "scroll", "selector": "text=Alex FiberPro" }
+    ]
+  },
+  {
+    "path": "/dispatch-map",
+    "title": "Dispatch Map",
+    "narration": "On the dispatch map, the job site and technicians appear around downtown Chicago. Alex sits closest among qualified fiber techs, matching the assignment shown on the order.",
+    "actions": [
+      { "type": "wait", "ms": 4000 }
+    ]
+  },
+  {
+    "path": "/operations/dispatch",
+    "title": "Dispatch Console",
+    "type": "conclusion",
+    "narration": "The dispatch console confirms intelligent scheduling at order intake — no manual assignment needed. Skills, proximity, workload, and SLA urgency are scored automatically so the right technician is on the job. Thank you for watching.",
+    "actions": [
+      { "type": "wait", "ms": 3500 }
+    ]
+  }
+]

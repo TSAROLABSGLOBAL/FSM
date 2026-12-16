@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Telco Fiber — live demo</title>
+<style>
+  :root{--bg:#0f172a;--card:#1e293b;--border:#334155;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--go:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45;padding:20px 24px 48px;max-width:920px;margin:0 auto}
+  h1{font-size:1.5rem;margin-bottom:4px}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:16px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .pill{font-size:.75rem;padding:4px 10px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+  .pill.ok{border-color:#166534;color:#86efac}
+  .pill.bad{border-color:#991b1b;color:#fca5a5}
+  section{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:12px 0}
+  section h2{font-size:.95rem;margin-bottom:8px;color:var(--accent)}
+  pre{background:#0c1220;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:.78rem;overflow:auto;margin:8px 0}
+  a.btn,button.btn{display:inline-block;padding:8px 14px;border-radius:8px;font-size:.85rem;font-weight:600;text-decoration:none;border:none;cursor:pointer;margin:4px 4px 4px 0}
+  a.go,button.go{background:var(--go);color:#052e16}
+  a.alt,button.alt{background:#1d4ed8;color:#fff}
+  a.ghost,button.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+  button.copy{font-size:.72rem;padding:4px 8px}
+  select,input{font-size:.85rem;padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:#0c1220;color:var(--text)}
+  table{width:100%;border-collapse:collapse;font-size:.82rem;margin-top:8px}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-weight:600}
+  .done td{opacity:.55}
+  #msg{margin:10px 0;padding:8px 12px;border-radius:8px;font-size:.85rem;display:none}
+  #msg.show{display:block}
+  #msg.ok{background:#14532d;border:1px solid #166534}
+  #msg.err{background:#7f1d1d;border:1px solid #991b1b}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+
+<h1>Telco Fiber live demo</h1>
+<p class="sub">fsm_activity_routed · CRM → territory → planning notify → SharePoint _approved → auto-advance → BOM</p>
+
+<div class="row" id="health">
+  <span class="pill" id="h-be">backend :8080</span>
+  <span class="pill" id="h-admin">admin :3000</span>
+  <span class="pill" id="h-bpmn">designer :3100</span>
+  <span class="pill" id="h-mobile">expo :8081</span>
+  <span class="pill" id="h-mock">mock :9090</span>
+  <button class="btn ghost copy" onclick="checkHealth()">refresh</button>
+</div>
+
+<!-- 0 START -->
+<section>
+  <h2>0 — Bring up stack</h2>
+  <pre id="cmd-up"># terminal 1 — postgres + seed + backend (embedded BPMN)
+export BPMN_ENGINE_TYPE=embedded
+export CRM_CALLBACK_ENRICHMENT_ENABLED=true
+export WFM_PLANNING_PROVIDER=http
+export WFM_PLANNING_NOTIFY_URL=http://localhost:9090/planner/notify
+export WFM_PLANNING_NOTIFY_EMAIL=nalini@tsarolabs.com
+export WFM_PLANNING_AUTO_ADVANCE=true
+export WFM_PLANNING_SHAREPOINT_INGEST=true
+export WFM_SHAREPOINT_LOCAL_PATH=/tmp/wfm-sharepoint-demo
+mkdir -p "$WFM_SHAREPOINT_LOCAL_PATH"
+./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+./scripts/dev-run-backend.sh
+
+# optional — WireMock stubs (planning notify + CRM callbacks)
+docker compose --profile mocks up -d mock-gateway
+
+# terminal 2 — admin
+cd WFMApp && npm run dev
+
+# terminal 3 — BPMN designer
+cd WFMApp && npm run dev:bpmn
+
+# terminal 4 — mobile (web for browser demo)
+cd WFMMobile && npx expo start --web</pre>
+  <button class="btn copy ghost" onclick="copy('cmd-up')">copy all</button>
+  <p class="hint">Or background: <code>./scripts/dev-up-all.sh</code> + BPMN terminal above. Need <code>BPMN_ENGINE_TYPE=embedded</code> in .env. Planning notify requires <code>WFM_PLANNING_PROVIDER=http</code> and mock gateway on :9090. Auto-advance completes <em>Design and network plan</em> when an <code>_approved</code> doc is registered.</p>
+</section>
+
+<!-- 1 BPMN -->
+<section>
+  <h2>1 — Show Telco / Fiber BPMN</h2>
+  <a class="btn go" href="http://localhost:8765/bpmn-viewer.html" target="_blank">activity-routed diagram</a>
+  <a class="btn alt" href="http://localhost:3100/modelling/industry-packs" target="_blank">industry packs</a>
+  <a class="btn alt" href="http://localhost:3100/modelling/definitions" target="_blank">process definitions</a>
+  <p class="hint">Designer login: <code>admin</code> / <code>#BPMNModel@2026</code> · Pack: <strong>Telco / Fiber</strong> → <code>fsm_activity_routed</code>. Diagram needs static server on <code>:8765</code>; designer needs <code>npm run dev:bpmn</code> on <code>:3100</code>.</p>
+</section>
+
+<!-- 2 CRM ORDER -->
+<section>
+  <h2>2 — CRM order → work order</h2>
+  <div class="row">
+    <label>Path
+      <select id="requestType" onchange="syncPath()">
+        <option value="new_install" selected>new install (field + photos)</option>
+        <option value="feasibility">feasibility (4 roles)</option>
+        <option value="maintenance">maintenance (2 steps)</option>
+      </select>
+    </label>
+    <label>Site / territory
+      <select id="siteKey">
+        <option value="chicago" selected>Chicago IL → nalini@tsarolabs.com</option>
+        <option value="dallas">Dallas TX → planner.texas@tsarolabs.com</option>
+        <option value="la">Los Angeles CA → planner.california@tsarolabs.com</option>
+      </select>
+    </label>
+    <button class="btn go" onclick="createDemo()">create order + start BPMN</button>
+    <button class="btn alt" onclick="bindExistingPlanningOrder()">use existing Design order</button>
+    <button class="btn ghost" onclick="copy('cmd-crm')">copy curl</button>
+  </div>
+  <pre id="cmd-crm"></pre>
+  <div id="msg"></div>
+  <p id="orderLinks" class="hint"></p>
+  <p class="hint">If you created the order in admin (or refreshed this page), click <strong>use existing Design order</strong> before attach — the demo keeps IDs in memory/localStorage only.</p>
+</section>
+
+<!-- 2b PLANNING CLOSED LOOP -->
+<section>
+  <h2>2b — Planning closed loop (sequence diagram)</h2>
+  <p class="hint">
+    After step 2 with <strong>new install</strong>: <em>Design and network plan</em> (<code>NETWORK_PLAN</code>) enters
+    <code>planning_pending</code> + HTTP notify to the <strong>territory planner</strong>
+    (Chicago → <code>nalini@tsarolabs.com</code>, Dallas → <code>planner.texas@…</code>, LA → <code>planner.california@…</code>).
+    Planner uploads <code>{orderId}_{taskId}_planning_v1_approved.pdf</code> to SharePoint (or middleware calls WFM).
+    WFM auto-advances: completes design task → unlocks <strong>BOM and asset reservation</strong>.
+    Manual complete while <code>planning_pending</code> returns <strong>409</strong>.
+    <br/><strong>Pick one</strong> advance path only: <em>attach _approved doc</em> <strong>or</strong> <em>SharePoint webhook</em> <strong>or</strong> <em>plan-ready callback</em> — not all three.
+  </p>
+  <div class="row">
+    <button class="btn alt" onclick="verifyTerritory()">verify territory</button>
+    <button class="btn alt" onclick="checkPlanningNotify()">check planning notify</button>
+    <button class="btn alt" onclick="verifyPlanningBlocked()">verify 409 gate</button>
+    <button class="btn go" onclick="attachApprovedDoc()">attach _approved doc</button>
+    <button class="btn go" onclick="sharePointWebhook()">SharePoint webhook</button>
+    <button class="btn go" onclick="sendPlanReady()">plan-ready callback</button>
+    <button class="btn ghost" onclick="copy('cmd-territory')">copy curls</button>
+  </div>
+  <pre id="territoryOut" class="hint" style="white-space:pre-wrap;margin:8px 0;color:var(--text)">Create an order first (step 2).</pre>
+  <pre id="cmd-territory"># After order create — territory on work order (Chicago 41.878876, -87.635915)
+curl -s http://localhost:8080/orders/{orderId} | python3 -m json.tool
+# expect payload.territory.stateCode=IL, regionCode=US-IL
+
+# Planning notify captured by WireMock (new_install path only)
+curl -s http://localhost:9090/__admin/requests | python3 -c "
+import sys,json
+reqs=json.load(sys.stdin).get('requests',[])
+hits=[r for r in reqs if '/planner/notify' in (r.get('request') or {}).get('url','')]
+print('planning notifies', len(hits))
+if hits:
+  print((hits[-1].get('request') or {}).get('body','')[:1500])
+"
+
+# Option A — attach approved planning doc (auto-advances when WFM_PLANNING_AUTO_ADVANCE=true)
+curl -s -X POST http://localhost:8080/task-instances/{planningTaskId}/planning-documents?tenant_id=default \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer {token}' \
+  -d '{"filename":"{orderId}_{planningTaskId}_planning_v1_approved.pdf","external_ref":"https://sharepoint/demo/plan.pdf"}'
+
+# Option B — SharePoint / middleware webhook (same auto-advance)
+curl -s -X POST http://localhost:8080/integration/sharepoint/planning-uploaded \
+  -H 'Content-Type: application/json' \
+  -d '{"workOrderId":"{orderId}","taskId":"{planningTaskId}","tenantId":"default","filename":"{orderId}_{planningTaskId}_planning_v1_approved.pdf","externalRef":"/tmp/wfm-sharepoint-demo/{orderId}_{planningTaskId}_planning_v1_approved.pdf"}'
+
+# Option C — plan-ready callback (also auto-advances)
+curl -s -X POST http://localhost:8080/integration/planner/plan-ready \
+  -H 'Content-Type: application/json' \
+  -d '{"workOrderId":"{orderId}","taskId":"{planningTaskId}","planRef":"PLAN-DEMO-1","bomRef":"BOM-DEMO-1","planVersion":"v1","approvalStatus":"approved"}'
+
+# Manual complete while planning_pending — expect 409
+curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/task-instances/{planningTaskId}/complete?tenant_id=default \
+  -H 'Authorization: Bearer {token}' -H 'Content-Type: application/json' -d '{}'
+# → 409 before approval; design task completed + BOM open after approval</pre>
+</section>
+
+<!-- 3 ASSIGNMENTS -->
+<section>
+  <h2>3 — Validate assignments</h2>
+  <a class="btn alt" id="lnk-order" href="http://localhost:3000/orders" target="_blank">work order</a>
+  <a class="btn alt" id="lnk-tasks" href="http://localhost:3000/tasks" target="_blank">tasks console</a>
+  <a class="btn alt" href="http://localhost:3000/dispatch" target="_blank">dispatch</a>
+  <button class="btn ghost" onclick="loadTasks()">refresh task list</button>
+  <table>
+    <thead><tr><th>#</th><th>Task</th><th>Phase</th><th>Role</th><th>Assignee</th><th></th></tr></thead>
+    <tbody id="taskRows"><tr><td colspan="6" class="hint">Create order first</td></tr></tbody>
+  </table>
+  <p class="hint">Admin: <code>admin</code> / <code>Admin@2026!</code></p>
+</section>
+
+<!-- 4 MOBILE -->
+<section>
+  <h2>4 — Mobile: accept + complete tasks</h2>
+  <a class="btn go" href="http://localhost:8081" target="_blank">open mobile (expo web)</a>
+  <p class="hint">
+    <strong>Planner (Design / network plan):</strong> <code>hannah.keller@wfm.local</code> / <code>tech123</code><br/>
+    Also planners: <code>priya.sharma@wfm.local</code>, <code>marcus.chen@wfm.local</code> / <code>tech123</code><br/>
+    Field tech: <code>jordan.hayes@wfm.local</code> / <code>tech123</code>
+  </p>
+  <table id="walkthrough">
+    <thead><tr><th>Step</th><th>Activity</th><th>Where</th><th>Tech hint</th><th>Planning note</th></tr></thead>
+    <tbody id="pathSteps"></tbody>
+  </table>
+</section>
+
+<section>
+  <h2>Logins</h2>
+  <table>
+    <tr><td>Admin</td><td><code>admin</code> / <code>Admin@2026!</code></td><td>:3000</td></tr>
+    <tr><td>BPMN designer</td><td><code>admin</code> / <code>#BPMNModel@2026</code></td><td>:3100</td></tr>
+    <tr><td>Planner (Hannah)</td><td><code>hannah.keller@wfm.local</code> / <code>tech123</code></td><td>WFMMobile · Design / network_planner</td></tr>
+    <tr><td>Planner (Priya)</td><td><code>priya.sharma@wfm.local</code> / <code>tech123</code></td><td>WFMMobile · network_planner</td></tr>
+    <tr><td>Planner (Marcus)</td><td><code>marcus.chen@wfm.local</code> / <code>tech123</code></td><td>WFMMobile · network_planner</td></tr>
+    <tr><td>Field tech</td><td><code>jordan.hayes@wfm.local</code> / <code>tech123</code></td><td>WFMMobile · field install / photos</td></tr>
+    <tr><td>Inventory</td><td><code>luis.ramirez@wfm.local</code> / <code>tech123</code></td><td>admin or mobile · BOM</td></tr>
+    <tr><td>Auditor</td><td><code>emily.foster@wfm.local</code> / <code>tech123</code></td><td>admin or mobile · audit</td></tr>
+  </table>
+</section>
+
+<script>
+const API = 'http://localhost:8080';
+const ADMIN = 'http://localhost:3000';
+const MOCK = 'http://localhost:9090';
+const SITES = {
+  chicago: {
+    label: 'Chicago IL',
+    region: 'US-IL',
+    email: 'nalini@tsarolabs.com',
+    lat: 41.878876,
+    lng: -87.635915,
+    address: '233 S Wacker Dr, Chicago, IL',
+  },
+  dallas: {
+    label: 'Dallas TX',
+    region: 'US-TX',
+    email: 'planner.texas@tsarolabs.com',
+    lat: 32.7767,
+    lng: -96.7970,
+    address: '1700 Pacific Ave, Dallas, TX',
+  },
+  la: {
+    label: 'Los Angeles CA',
+    region: 'US-CA',
+    email: 'planner.california@tsarolabs.com',
+    lat: 34.0522,
+    lng: -118.2437,
+    address: '633 W 5th St, Los Angeles, CA',
+  },
+};
+function selectedSite() {
+  const key = (document.getElementById('siteKey') || {}).value || 'chicago';
+  return SITES[key] || SITES.chicago;
+}
+const STATE_KEY = 'wfmLiveDemoState';
+let state = { orderId: '', processInstanceId: '', token: '', planningTaskId: '', planningAdvanced: false };
+
+/** API DTOs expose Mongo-style `_id` (not `id`). */
+function entityId(row) {
+  return row && (row._id || row.id || row.task_id || '') || '';
+}
+
+function saveState() {
+  try {
+    const { token, ...rest } = state;
+    localStorage.setItem(STATE_KEY, JSON.stringify(rest));
+  } catch (_) { /* ignore */ }
+}
+
+function restoreState() {
+  try {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return false;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.orderId) return false;
+    state = { ...state, ...saved, token: state.token || '' };
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function paintOrderLinks(extra) {
+  if (!state.orderId) return;
+  const orderUrl = ADMIN + '/orders/' + state.orderId;
+  const lnk = document.getElementById('lnk-order');
+  if (lnk) lnk.href = orderUrl;
+  document.getElementById('orderLinks').innerHTML =
+    `Order <a href="${orderUrl}" target="_blank" style="color:var(--accent)">${state.orderId}</a>` +
+    (state.processInstanceId ? ` · process <code>${state.processInstanceId}</code>` : '') +
+    (state.planningTaskId ? ` · Design task <code>${state.planningTaskId}</code>` : '') +
+    (extra ? ` · ${extra}` : '');
+  const out = document.getElementById('territoryOut');
+  if (out && out.textContent.includes('Create an order first')) {
+    out.textContent =
+      'Bound to order ' + state.orderId +
+      (state.planningTaskId ? '\nDesign task ' + state.planningTaskId : '') +
+      '\nReady for attach _approved / webhook / plan-ready.';
+  }
+}
+
+function approvedFilename() {
+  return `${state.orderId}_${state.planningTaskId}_planning_v1_approved.pdf`;
+}
+
+async function ensurePlanningTask() {
+  if (!state.orderId) {
+    restoreState();
+  }
+  if (!state.orderId) {
+    throw new Error('Create an order first (step 2) — or click "use existing Design order"');
+  }
+  if (!state.token) {
+    const login = await api('POST', '/auth/login', { username: 'admin', password: 'Admin@2026!' });
+    state.token = login.access_token;
+  }
+  if (!state.planningTaskId) await loadTasks();
+  if (!state.planningTaskId) {
+    throw new Error('No planning task — use new_install and WFM_PLANNING_PROVIDER=http');
+  }
+  saveState();
+}
+
+/** Bind demo controls to an open Design / network plan task (e.g. created in admin). */
+async function bindExistingPlanningOrder() {
+  try {
+    const login = await api('POST', '/auth/login', { username: 'admin', password: 'Admin@2026!' });
+    state.token = login.access_token;
+    const tasks = await api('GET', '/task-instances?limit=200');
+    const list = Array.isArray(tasks) ? tasks : (tasks.content || tasks.data || []);
+    const candidates = list.filter((t) => {
+      const name = String(t.name || '').toLowerCase();
+      const done = ['completed', 'cancelled', 'closed'].includes(t.status);
+      const isDesign = name.includes('design') && name.includes('plan');
+      const pending = t.operational_phase === 'planning_pending' || t.status === 'assigned' || t.status === 'accepted';
+      return isDesign && !done && pending;
+    });
+    if (!candidates.length) {
+      throw new Error('No open Design and network plan task found — create order with new_install first');
+    }
+    // Prefer Hannah / newest by created_at
+    candidates.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    const hannah = candidates.find((t) =>
+      String(t.technician_name || '').toLowerCase().includes('hannah') ||
+      String(t.technician_email || '').includes('hannah.keller')
+    );
+    const t = hannah || candidates[0];
+    state.orderId = t.order_id || t.orderId || '';
+    state.processInstanceId = t.process_instance_id || t.processInstanceId || '';
+    state.planningTaskId = entityId(t);
+    state.planningAdvanced = false;
+    if (!state.orderId || !state.planningTaskId) {
+      throw new Error('Task missing order_id — cannot bind');
+    }
+    saveState();
+    paintOrderLinks('bound · ' + (t.technician_name || t.technician_email || 'planner'));
+    showMsg(
+      'Bound existing Design order — Hannah can stay on mobile; click attach _approved doc',
+      true
+    );
+    await loadTasks();
+    await verifyTerritory();
+  } catch (e) {
+    showMsg(String(e.message || e), false);
+  }
+}
+
+function phaseLabel(phase, status) {
+  if (!phase) return status || '—';
+  if (phase === 'planning_pending') return '⏳ planning_pending';
+  if (phase === 'asset_reservation_pending') return '✓ asset_reservation_pending';
+  return phase;
+}
+
+const PATHS = {
+  new_install: [
+    ['Design and network plan', 'network_planner', 'mobile', 'hannah.keller@wfm.local / tech123', 'planning_pending until _approved doc'],
+    ['BOM and asset reservation', 'inventory_coordinator', 'admin/mobile', 'luis.ramirez@wfm.local / tech123', 'unlocks after auto-advance'],
+    ['Field install and activation', 'field_technician', 'mobile', 'jordan.hayes@wfm.local / tech123', ''],
+    ['Capture photos and job details', 'field_technician', 'mobile', 'jordan.hayes@wfm.local / tech123', ''],
+    ['Manual audit / quality approval', 'quality_auditor', 'admin/mobile', 'emily.foster@wfm.local / tech123', ''],
+  ],
+  feasibility: [
+    ['Site survey / access check', 'field_engineer', 'mobile', 'jordan.hayes@wfm.local / tech123'],
+    ['Civil / wayleave assessment', 'civil_engineer', 'admin', '—'],
+    ['Technical / network feasibility', 'network_planner', 'mobile', 'hannah.keller@wfm.local / tech123'],
+    ['Feasibility approval', 'planning_manager', 'admin', '—'],
+  ],
+  maintenance: [
+    ['Diagnose and repair', 'field_technician', 'mobile', 'jordan.hayes@wfm.local / tech123'],
+    ['Maintenance closure approval', 'supervisor', 'admin', '—'],
+  ],
+};
+
+function copy(id) {
+  navigator.clipboard.writeText(document.getElementById(id).textContent.trim());
+}
+
+function syncPath() {
+  const rt = document.getElementById('requestType').value;
+  const rows = PATHS[rt].map((r, i) =>
+    `<tr><td>${i + 1}</td><td>${r[0]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4] || '—'}</td></tr>`
+  ).join('');
+  document.getElementById('pathSteps').innerHTML = rows;
+  document.getElementById('cmd-crm').textContent = curlBlock(rt);
+}
+
+function curlBlock(rt) {
+  return `curl -s -X POST ${API}/auth/login -H 'Content-Type: application/json' \\
+  -d '{"username":"admin","password":"Admin@2026!"}'
+
+# then create order + execute fsm_activity_routed with requestType=${rt}
+# (use "Create order" button above — easier for live demo)`;
+}
+
+async function api(method, path, body) {
+  const h = { 'Content-Type': 'application/json' };
+  if (state.token) h.Authorization = 'Bearer ' + state.token;
+  const r = await fetch(API + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  const t = await r.text();
+  if (!r.ok) throw new Error(r.status + ' ' + t.slice(0, 200));
+  return t ? JSON.parse(t) : null;
+}
+
+function showMsg(text, ok) {
+  const el = document.getElementById('msg');
+  el.textContent = text;
+  el.className = 'show ' + (ok ? 'ok' : 'err');
+}
+
+async function createDemo() {
+  const rt = document.getElementById('requestType').value;
+  const site = selectedSite();
+  try {
+    const login = await api('POST', '/auth/login', { username: 'admin', password: 'Admin@2026!' });
+    state.token = login.access_token;
+    const defs = await api('GET', '/bpmn/process-definitions');
+    const def = defs.find(d => d.process_key === 'fsm_activity_routed');
+    if (!def) throw new Error('fsm_activity_routed not deployed — open definitions and Deploy');
+    const ext = 'crm-demo-' + Date.now();
+    const order = await api('POST', '/orders', {
+      external_id: ext,
+      source: 'crm',
+      description: 'Telco fiber live demo — ' + site.label,
+      payload: {
+        requestType: rt,
+        customer: 'Demo Customer',
+        address: site.address,
+        location: { lat: site.lat, lng: site.lng },
+      },
+      priority: 'high',
+      customer_id: 'demo-customer',
+      tenant_id: 'default',
+    });
+    const orderId = entityId(order);
+    const ex = await api('POST', '/processes/execute', {
+      process_id: 'fsm_activity_routed',
+      order_id: orderId,
+      process_definition_id: entityId(def),
+      priority: 'high',
+      auto_assign_tasks: true,
+      input_data: { requestType: rt },
+    });
+    state.orderId = orderId;
+    state.processInstanceId = ex.process_instance_id || entityId(ex);
+    state.planningTaskId = '';
+    state.planningAdvanced = false;
+    saveState();
+    paintOrderLinks(`external <code>${ext}</code> · site <code>${site.label}</code> · planner <code>${site.email}</code>`);
+    showMsg('Order created for ' + site.label + ' — check planning notify for ' + site.email, true);
+    await loadTasks();
+    saveState();
+    paintOrderLinks(`external <code>${ext}</code> · site <code>${site.label}</code> · planner <code>${site.email}</code>`);
+    await verifyTerritory();
+    window.open(ADMIN + '/orders/' + orderId, '_blank');
+  } catch (e) {
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function loadTasks() {
+  if (!state.processInstanceId || !state.token) return;
+  try {
+    const tasks = await api('GET', '/process-instances/' + state.processInstanceId + '/task-instances');
+    const sorted = (tasks || []).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+    const tbody = document.getElementById('taskRows');
+    if (!sorted.length) {
+      tbody.innerHTML = '<tr><td colspan="6">No tasks yet</td></tr>';
+      return;
+    }
+    tbody.innerHTML = sorted.map((t, i) => {
+      const done = ['completed', 'cancelled', 'closed'].includes(t.status);
+      const tech = t.technician_name || t.technician_email || '—';
+      const skills = (t.required_skills || []).join(', ') || '—';
+      const isPlanning = (t.name || '').toLowerCase().includes('design') && (t.name || '').toLowerCase().includes('plan');
+      if ((t.operational_phase === 'planning_pending' || isPlanning) && !state.planningTaskId && !done) {
+        state.planningTaskId = entityId(t);
+      }
+      const phase = phaseLabel(t.operational_phase, t.status);
+      return `<tr class="${done ? 'done' : ''}">
+        <td>${i + 1}</td>
+        <td>${t.name}</td>
+        <td>${phase}</td>
+        <td>${skills}</td>
+        <td>${tech}</td>
+        <td>${done ? '✓' : '<a href="' + ADMIN + '/tasks" target="_blank" style="color:var(--accent)">open</a>'}</td>
+      </tr>`;
+    }).join('');
+  } catch (e) {
+    showMsg('Load tasks: ' + e.message, false);
+  }
+}
+
+function formatTerritory(territory) {
+  if (!territory || typeof territory !== 'object') return '(not resolved — check location lat/lng on order)';
+  const keys = ['countryCode', 'stateCode', 'cityName', 'branchCode', 'areaCode', 'regionCode'];
+  return keys.filter(k => territory[k]).map(k => `${k}=${territory[k]}`).join(' · ');
+}
+
+async function verifyTerritory() {
+  const out = document.getElementById('territoryOut');
+  if (!state.orderId) {
+    out.textContent = 'Create an order first (step 2).';
+    return;
+  }
+  try {
+    if (!state.token) {
+      const login = await api('POST', '/auth/login', { username: 'admin', password: 'Admin@2026!' });
+      state.token = login.access_token;
+    }
+    const order = await api('GET', '/orders/' + state.orderId);
+    const territory = (order.payload || {}).territory;
+    out.textContent =
+      'Order ' + state.orderId + '\n' +
+      'Territory: ' + formatTerritory(territory) + '\n' +
+      'Expected demo: Chicago→IL/US-IL · Dallas→TX/US-TX · LA→CA/US-CA\n' +
+      'Planning email follows territory (see check planning notify).\n' +
+      'CRM callbacks publish extensions.territory when enrichment is on.';
+    if (territory && (territory.stateCode === 'IL' || territory.stateCode === 'TX' || territory.stateCode === 'CA')) {
+      showMsg('Territory resolved — ' + territory.stateCode + ' / ' + (territory.regionCode || ''), true);
+    }
+  } catch (e) {
+    out.textContent = 'Territory check failed: ' + e.message;
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function checkPlanningNotify() {
+  const out = document.getElementById('territoryOut');
+  try {
+    const r = await fetch(MOCK + '/__admin/requests');
+    if (!r.ok) throw new Error('WireMock not reachable on :9090 — run docker compose --profile mocks up -d mock-gateway');
+    const data = await r.json();
+    const hits = (data.requests || []).filter(req =>
+      ((req.request || {}).url || '').includes('/planner/notify'));
+    if (!hits.length) {
+      out.textContent =
+        'No planning notify yet.\n' +
+        'Use requestType=new_install, set WFM_PLANNING_PROVIDER=http, restart backend.\n' +
+        'First task "Design and network plan" should set operational_phase=planning_pending.';
+      return;
+    }
+    const body = (hits[hits.length - 1].request || {}).body || '';
+    let parsedObj = null;
+    let parsed = body;
+    try { parsedObj = JSON.parse(body); parsed = JSON.stringify(parsedObj, null, 2); } catch (_) {}
+    const emailTo = parsedObj && parsedObj.emailRecipients ? parsedObj.emailRecipients.join(', ') : '(none)';
+    const emailSubj = parsedObj && parsedObj.emailSubject ? parsedObj.emailSubject : '(none)';
+    out.textContent =
+      'Planning notifies: ' + hits.length + '\n' +
+      '✉ To: ' + emailTo + '\n' +
+      '✉ Subject: ' + emailSubj + '\n' +
+      'Talk track: middleware/email gateway would send this to the planner.\n\n' +
+      'Latest payload:\n' + parsed.slice(0, 2000);
+    showMsg('Planning email notify captured — To: ' + emailTo, true);
+  } catch (e) {
+    out.textContent = String(e.message || e);
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function attachApprovedDoc() {
+  const out = document.getElementById('territoryOut');
+  try {
+    await ensurePlanningTask();
+    const filename = approvedFilename();
+    const res = await api('POST', '/task-instances/' + state.planningTaskId + '/planning-documents?tenant_id=default', {
+      filename,
+      external_ref: 'https://sharepoint.demo/' + filename,
+      document_type: 'planning',
+    });
+    state.planningAdvanced = !!(res.workflowAdvanced || res.taskStatus === 'completed');
+    saveState();
+    out.textContent =
+      'Attached approved doc:\n' + JSON.stringify(res, null, 2) +
+      '\n\nExpected: workflowAdvanced=true, design task completed, BOM task active.';
+    showMsg(res.workflowAdvanced ? 'Auto-advance OK — BOM unlocked' : 'Doc attached — check workflowAdvanced', !!res.workflowAdvanced);
+    await loadTasks();
+  } catch (e) {
+    out.textContent = String(e.message || e);
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function sharePointWebhook() {
+  const out = document.getElementById('territoryOut');
+  try {
+    await ensurePlanningTask();
+    if (state.planningAdvanced) {
+      out.textContent =
+        'Planning already advanced on this order (attach/_approved succeeded earlier).\n' +
+        'SharePoint webhook is an alternate path — create a new order to demo it alone.';
+      showMsg('Already advanced — skip webhook (or create a new order)', true);
+      return;
+    }
+    const filename = approvedFilename();
+    const r = await fetch(API + '/integration/sharepoint/planning-uploaded', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        workOrderId: state.orderId,
+        taskId: state.planningTaskId,
+        tenantId: 'default',
+        filename,
+        externalRef: '/tmp/wfm-sharepoint-demo/' + filename,
+      }),
+    });
+    const t = await r.text();
+    if (!r.ok) throw new Error(r.status + ' ' + t.slice(0, 300));
+    const res = t ? JSON.parse(t) : {};
+    state.planningAdvanced = !!(res.workflowAdvanced || res.alreadyAdvanced || res.taskStatus === 'completed');
+    out.textContent =
+      'SharePoint webhook accepted:\n' + JSON.stringify(res, null, 2) +
+      '\n\nSame auto-advance as attach API / local folder poll.';
+    showMsg(
+      res.alreadyAdvanced
+        ? 'Already advanced earlier — OK'
+        : (res.workflowAdvanced ? 'SharePoint webhook OK — BOM unlocked' : 'Webhook accepted'),
+      true
+    );
+    await loadTasks();
+  } catch (e) {
+    out.textContent = String(e.message || e);
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function verifyPlanningBlocked() {
+  const out = document.getElementById('territoryOut');
+  try {
+    await ensurePlanningTask();
+    const r = await fetch(API + '/task-instances/' + state.planningTaskId + '/complete?tenant_id=default', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + state.token,
+      },
+      body: '{}',
+    });
+    const body = await r.text();
+    if (r.status === 409) {
+      out.textContent = '409 as expected — planning approval required before manual complete.\n\n' + body.slice(0, 800);
+      showMsg('Planning gate OK (409 while planning_pending)', true);
+      return;
+    }
+    if (r.ok) {
+      out.textContent = 'Complete succeeded (status ' + r.status + ') — planning already advanced or gate off.\n' + body.slice(0, 800);
+      showMsg('Task completed — planning was already approved', true);
+      await loadTasks();
+      return;
+    }
+    throw new Error(r.status + ' ' + body.slice(0, 200));
+  } catch (e) {
+    out.textContent = String(e.message || e);
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function sendPlanReady() {
+  const out = document.getElementById('territoryOut');
+  try {
+    await ensurePlanningTask();
+    const res = await api('POST', '/integration/planner/plan-ready', {
+      workOrderId: state.orderId,
+      taskId: state.planningTaskId,
+      planRef: 'PLAN-DEMO-1',
+      bomRef: 'BOM-DEMO-1',
+      planVersion: 'v1',
+      approvalStatus: 'approved',
+    });
+    state.planningAdvanced = !!(res.workflowAdvanced || res.status === 'completed');
+    out.textContent =
+      'Plan-ready accepted:\n' + JSON.stringify(res, null, 2) +
+      '\n\nExpected: workflowAdvanced=true → design completed → BOM open.';
+    showMsg(res.workflowAdvanced ? 'Plan-ready + auto-advance OK' : 'Plan-ready accepted — refresh tasks', true);
+    await loadTasks();
+  } catch (e) {
+    showMsg(String(e.message || e), false);
+  }
+}
+
+async function checkHealth() {
+  const set = (id, ok) => {
+    const el = document.getElementById(id);
+    el.classList.toggle('ok', ok);
+    el.classList.toggle('bad', !ok);
+  };
+  try { set('h-be', (await fetch(API + '/actuator/health')).ok); } catch { set('h-be', false); }
+  try { await fetch(ADMIN, { mode: 'no-cors' }); set('h-admin', true); } catch { set('h-admin', false); }
+  try { set('h-bpmn', (await fetch('http://localhost:3100/modelling/definitions')).ok); } catch { set('h-bpmn', false); }
+  try { set('h-mock', (await fetch(MOCK + '/__admin/requests')).ok); } catch { set('h-mock', false); }
+  try { await fetch('http://localhost:8081', { mode: 'no-cors' }); set('h-mobile', true); } catch { set('h-mobile', false); }
+}
+
+syncPath();
+checkHealth();
+(async function boot() {
+  if (restoreState()) {
+    paintOrderLinks('restored from this browser');
+    try {
+      if (!state.token) {
+        const login = await api('POST', '/auth/login', { username: 'admin', password: 'Admin@2026!' });
+        state.token = login.access_token;
+      }
+      await loadTasks();
+      paintOrderLinks('restored from this browser');
+    } catch (_) { /* ignore until user binds */ }
+  }
+})();
+setInterval(loadTasks, 15000);
+</script>
+</body>
+</html>

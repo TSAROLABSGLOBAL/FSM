@@ -1,0 +1,88 @@
+{
+  "description": "Sample payloads for CRM → TMF646 appointment booking → FSM work order POC",
+  "searchTimeSlotRequest": {
+    "relatedPlace": {
+      "name": "233 S Wacker Dr, Chicago",
+      "role": "AppointmentPlace",
+      "@referredType": "Place",
+      "geographicLocation": {
+        "latitude": 41.878876,
+        "longitude": -87.635915
+      }
+    },
+    "requestedTimeSlot": [
+      {
+        "validFor": {
+          "startDateTime": "2030-07-15T08:00:00Z",
+          "endDateTime": "2030-07-18T18:00:00Z"
+        }
+      }
+    ]
+  },
+  "appointmentCreateRequest": {
+    "category": "orderDeliveryIntervention",
+    "description": "FTTH installation appointment",
+    "externalId": "CRM-APPT-001",
+    "validFor": {
+      "startDateTime": "2030-07-15T14:00:00Z",
+      "endDateTime": "2030-07-15T15:00:00Z"
+    },
+    "relatedPlace": {
+      "name": "233 S Wacker Dr, Chicago",
+      "role": "AppointmentPlace",
+      "geographicLocation": {
+        "latitude": 41.878876,
+        "longitude": -87.635915
+      }
+    },
+    "relatedParty": [
+      {
+        "id": "CUST-APPT-001",
+        "name": "Jane Doe",
+        "role": "Customer",
+        "@referredType": "Individual"
+      }
+    ]
+  },
+  "crmBookAppointmentRequest": {
+    "crmOrderId": "CRM-APPT-001",
+    "product": "BroadbandInstallation",
+    "customerName": "Jane Doe",
+    "customerId": "CUST-APPT-001",
+    "address": "233 S Wacker Dr, Chicago",
+    "latitude": 41.878876,
+    "longitude": -87.635915,
+    "startDateTime": "2030-07-15T14:00:00Z",
+    "endDateTime": "2030-07-15T15:00:00Z",
+    "correlationId": "corr-CRM-APPT-001"
+  },
+  "appointmentCreateEvent": {
+    "eventType": "appointmentCreateEvent",
+    "correlationId": "corr-CRM-APPT-001",
+    "event": {
+      "appointment": {
+        "id": "abcdef0123456789abcdef01",
+        "href": "/tmf-api/appointment/v4/appointment/abcdef0123456789abcdef01",
+        "externalId": "CRM-APPT-001",
+        "status": "confirmed",
+        "validFor": {
+          "startDateTime": "2030-07-15T14:00:00Z",
+          "endDateTime": "2030-07-15T15:00:00Z"
+        },
+        "workOrderId": "fedcba9876543210fedcba98"
+      }
+    }
+  },
+  "appointmentStateChangeEvent": {
+    "eventType": "appointmentStateChangeEvent",
+    "correlationId": "corr-CRM-APPT-001",
+    "event": {
+      "appointment": {
+        "id": "abcdef0123456789abcdef01",
+        "href": "/tmf-api/appointment/v4/appointment/abcdef0123456789abcdef01",
+        "externalId": "CRM-APPT-001",
+        "status": "cancelled"
+      }
+    }
+  }
+}

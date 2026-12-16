@@ -1,0 +1,12 @@
+{
+  "name": "wfmapp-ui-tour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record-tour.mjs",
+    "record:smart-scheduling": "node record-smart-scheduling-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.51.1"
+  }
+}

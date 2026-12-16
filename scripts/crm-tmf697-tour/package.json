@@ -1,0 +1,11 @@
+{
+  "name": "crm-tmf697-tour",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "record": "node record-crm-tmf697-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.51.1"
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "version": "3.0",
+  "description": "Temporary AI analysis output by photoType until real vision provider is wired.",
+  "demoMode": true,
+  "demoWorkOrder": "WFM-FIBR-2025-0008",
+  "stubsByPhotoType": {
+    "FIBER_CABINET": {
+      "cabinetOrManholeDetected": true,
+      "accessType": "manhole",
+      "operatorBranding": [
+        "AIRTEL"
+      ],
+      "accessPointReadable": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.87
+    },
+    "PREMISE": {
+      "enclosureDetected": true,
+      "mountType": "wall",
+      "cablesEntering": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.89
+    },
+    "DROP_FIBER": {
+      "cableDetected": true,
+      "cableType": "ADSS",
+      "fiberCount": "48F",
+      "manufacturer": "FINOLEX",
+      "supportType": "pole",
+      "routingContext": "aerial",
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    },
+    "CABLING_WIRING": {
+      "cableDetected": true,
+      "sharpBendsDetected": false,
+      "improperSupportDetected": false,
+      "possibleScreenReplay": false,
+      "confidence": 0.85
+    },
+    "ONT_SERIAL_LABEL": {
+      "serialNumber": "41444",
+      "serialNumberNormalized": "41444",
+      "labelDetected": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.92
+    },
+    "ONT_MOUNTED": {
+      "deviceDetected": true,
+      "powerCableConnected": true,
+      "fiberCableConnected": true,
+      "ponPortUsed": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.88
+    },
+    "POWER_METER": {
+      "meterDetected": true,
+      "readingValue": -18.5,
+      "unit": "dBm",
+      "screenReadable": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    },
+    "ACTIVATION_SCREEN": {
+      "screenDetected": true,
+      "activationStatus": "SUCCESS",
+      "serialNumberOnScreen": "41444",
+      "keywords": [
+        "Activated",
+        "Online"
+      ],
+      "possibleScreenReplay": false,
+      "confidence": 0.91
+    },
+    "FAULTY_SERIAL_LABEL": {
+      "serialNumber": "41444",
+      "serialNumberNormalized": "41444",
+      "labelDetected": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.92
+    },
+    "NEW_ONT_SERIAL_LABEL": {
+      "serialNumber": "41444",
+      "serialNumberNormalized": "41444",
+      "labelDetected": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.92
+    },
+    "SERVICE_TEST_SCREEN": {
+      "screenDetected": true,
+      "activationStatus": "SUCCESS",
+      "serialNumberOnScreen": "41444",
+      "keywords": [
+        "Activated",
+        "Online"
+      ],
+      "possibleScreenReplay": false,
+      "confidence": 0.91
+    },
+    "REPAIR_DAMAGE_BEFORE": {
+      "damageDetected": true,
+      "damageType": "missing_shingles",
+      "repairCompleted": false,
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    },
+    "REPAIR_COMPLETED_AFTER": {
+      "damageDetected": false,
+      "repairCompleted": true,
+      "debrisCleared": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    },
+    "LEAK_DAMAGE_BEFORE": {
+      "damageDetected": true,
+      "damageType": "missing_shingles",
+      "waterIntrusionVisible": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    },
+    "LEAK_LOCATION_INSPECTION": {
+      "leakSourceIdentified": true,
+      "leakSource": "vent_flashing",
+      "possibleScreenReplay": false,
+      "confidence": 0.88
+    },
+    "LEAK_MITIGATION_IN_PROGRESS": {
+      "mitigationInProgress": true,
+      "mitigationMethod": "tarp_and_sealant",
+      "possibleScreenReplay": false,
+      "confidence": 0.87
+    },
+    "LEAK_MITIGATION_COMPLETED": {
+      "mitigationCompleted": true,
+      "leakSealed": true,
+      "damageDetected": false,
+      "debrisCleared": true,
+      "possibleScreenReplay": false,
+      "confidence": 0.9
+    }
+  },
+  "failStubsByPhotoType": {
+    "ONT_SERIAL_LABEL": {
+      "serialNumber": "99999",
+      "serialNumberNormalized": "99999",
+      "labelDetected": true,
+      "confidence": 0.85
+    },
+    "ONT_MOUNTED": {
+      "deviceDetected": true,
+      "powerCableConnected": false,
+      "fiberCableConnected": false,
+      "ponPortUsed": false,
+      "confidence": 0.7
+    },
+    "POWER_METER": {
+      "meterDetected": true,
+      "readingValue": -35.0,
+      "unit": "dBm",
+      "screenReadable": true,
+      "confidence": 0.8
+    },
+    "ACTIVATION_SCREEN": {
+      "screenDetected": true,
+      "activationStatus": "FAILED",
+      "serialNumberOnScreen": "99999",
+      "confidence": 0.75
+    },
+    "DROP_FIBER": {
+      "cableDetected": true,
+      "cableType": "CAT6",
+      "manufacturer": "UNKNOWN",
+      "confidence": 0.7
+    },
+    "CABLING_WIRING": {
+      "cableDetected": true,
+      "sharpBendsDetected": true,
+      "improperSupportDetected": true,
+      "confidence": 0.65
+    },
+    "FAULTY_SERIAL_LABEL": {
+      "serialNumber": "99999",
+      "serialNumberNormalized": "99999",
+      "labelDetected": true,
+      "confidence": 0.85
+    },
+    "NEW_ONT_SERIAL_LABEL": {
+      "serialNumber": "99999",
+      "serialNumberNormalized": "99999",
+      "labelDetected": true,
+      "confidence": 0.85
+    },
+    "SERVICE_TEST_SCREEN": {
+      "screenDetected": true,
+      "activationStatus": "FAILED",
+      "serialNumberOnScreen": "99999",
+      "confidence": 0.75
+    },
+    "REPAIR_DAMAGE_BEFORE": {
+      "damageDetected": false,
+      "repairCompleted": false,
+      "confidence": 0.6
+    },
+    "REPAIR_COMPLETED_AFTER": {
+      "damageDetected": true,
+      "repairCompleted": false,
+      "debrisCleared": false,
+      "confidence": 0.6
+    },
+    "LEAK_DAMAGE_BEFORE": {
+      "damageDetected": false,
+      "waterIntrusionVisible": false,
+      "confidence": 0.6
+    },
+    "LEAK_LOCATION_INSPECTION": {
+      "leakSourceIdentified": false,
+      "confidence": 0.6
+    },
+    "LEAK_MITIGATION_IN_PROGRESS": {
+      "mitigationInProgress": false,
+      "confidence": 0.6
+    },
+    "LEAK_MITIGATION_COMPLETED": {
+      "mitigationCompleted": false,
+      "leakSealed": false,
+      "damageDetected": true,
+      "confidence": 0.6
+    }
+  },
+  "demoFailScenarios": {
+    "ONT_SERIAL_LABEL": "Wrong serial 99999 vs inventory 41444",
+    "ONT_MOUNTED": "Cables not connected / PON not used",
+    "POWER_METER": "Reading -35 dBm outside GPON range (-27 to -8)",
+    "ACTIVATION_SCREEN": "Activation FAILED + serial mismatch vs label",
+    "DROP_FIBER": "Cable type CAT6 vs expected ADSS",
+    "CABLING_WIRING": "Sharp bends and improper support detected",
+    "FAULTY_SERIAL_LABEL": "Faulty serial unreadable",
+    "NEW_ONT_SERIAL_LABEL": "New serial mismatch",
+    "SERVICE_TEST_SCREEN": "Service test FAILED",
+    "REPAIR_DAMAGE_BEFORE": "No damage visible in before-repair photo",
+    "REPAIR_COMPLETED_AFTER": "Damage still visible after repair",
+    "LEAK_DAMAGE_BEFORE": "No leak or damage visible in before-repair photo",
+    "LEAK_LOCATION_INSPECTION": "Leak source not identified at inspection",
+    "LEAK_MITIGATION_IN_PROGRESS": "No tarp, sealant or patch being applied",
+    "LEAK_MITIGATION_COMPLETED": "Leak source still exposed after mitigation"
+  }
+}

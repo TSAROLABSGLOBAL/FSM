@@ -1,0 +1,34 @@
+{
+  "id": "telco_fiber",
+  "name": "Telco / Fiber",
+  "description": "Activity-routed FSM for telecom field work: request type first (new install or maintenance), assign per activity by role.",
+  "industry": "telco",
+  "version": "1.1",
+  "available": true,
+  "roles": [
+    { "id": "field_engineer", "label": "Field engineer" },
+    { "id": "civil_engineer", "label": "Civil engineer" },
+    { "id": "network_planner", "label": "Network planner" },
+    { "id": "planning_manager", "label": "Planning manager (approval)" },
+    { "id": "field_technician", "label": "Field technician" },
+    { "id": "inventory_coordinator", "label": "Inventory coordinator" },
+    { "id": "quality_auditor", "label": "Quality auditor" },
+    { "id": "supervisor", "label": "Supervisor" }
+  ],
+  "processes": [
+    {
+      "process_key": "fsm_activity_routed",
+      "name": "FSM activity-routed (new deploy + maintenance)",
+      "description": "CRM → request type gateway → new install (default) | maintenance. Assign when each activity activates. Feasibility branch remains in the BPMN for demo/extension.",
+      "bpmn_resource": "bpmn/fsm-activity-routed.bpmn",
+      "tags": ["telco", "fiber", "activity-routed", "pack"]
+    },
+    {
+      "process_key": "fiber_equipment_replacement",
+      "name": "Fiber equipment replacement",
+      "description": "OntCpeFailure Phase 1: verify → diagnose → repair / replace / escalate L2 → evidence → inventory → closure.",
+      "bpmn_resource": "bpmn/fiber-equipment-replacement.bpmn",
+      "tags": ["telco", "fiber", "equipment-replacement", "pack"]
+    }
+  ]
+}

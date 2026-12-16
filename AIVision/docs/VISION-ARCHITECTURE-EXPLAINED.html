@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WFM Vision — Architecture Explained</title>
+  <style>
+    :root {
+      --bg: #fafbfc;
+      --card: #ffffff;
+      --border: #d8dee4;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --green: #1a7f37;
+      --amber: #9a6700;
+      --red: #cf222e;
+      --purple: #8250df;
+      --live: #ddf4ff;
+      --future: #f6f8fa;
+      --scaffold: #fff8c5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+    }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 1.75rem; margin-bottom: .25rem; }
+    .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+    h2 {
+      font-size: 1.2rem;
+      margin: 2.5rem 0 1rem;
+      padding-bottom: .35rem;
+      border-bottom: 2px solid var(--border);
+      color: var(--accent);
+    }
+    h3 { font-size: 1rem; margin: 1.5rem 0 .6rem; color: var(--text); }
+    p, li { font-size: .95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+    }
+    .card.plain { background: var(--future); }
+    .card.warn { border-left: 4px solid var(--amber); background: #fffbeb; }
+    .card.good { border-left: 4px solid var(--green); background: #f0fff4; }
+    .card.simple { border-left: 4px solid var(--accent); background: var(--live); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: .55rem .75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f6f8fa; color: var(--muted); }
+    code {
+      background: #f6f8fa;
+      padding: .1em .4em;
+      border-radius: 4px;
+      font-size: .86em;
+    }
+    pre {
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: .8rem;
+      line-height: 1.5;
+    }
+    .legend { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1rem 0; font-size: .85rem; }
+    .legend span { display: flex; align-items: center; gap: .4rem; }
+    .dot { width: 12px; height: 12px; border-radius: 2px; }
+    .dot.live { background: #54aeff; }
+    .dot.scaffold { background: #d4a72c; }
+    .dot.future { background: #d0d7de; }
+    .tag {
+      display: inline-block;
+      font-size: .7rem;
+      font-weight: 600;
+      padding: .15rem .45rem;
+      border-radius: 4px;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .tag.live { background: #ddf4ff; color: #0969da; }
+    .tag.scaffold { background: #fff8c5; color: #9a6700; }
+    .tag.future { background: #f6f8fa; color: var(--muted); }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    @media (max-width: 700px) { .compare { grid-template-columns: 1fr; } }
+    .verdict { font-weight: 600; color: var(--green); }
+    .toc { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.5rem; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .toc ol { margin: .5rem 0 0; padding-left: 1.25rem; }
+    .layer {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .75rem 1rem;
+      margin: .5rem 0;
+      text-align: center;
+      font-size: .9rem;
+    }
+    .layer.live { background: var(--live); border-color: #54aeff; }
+    .layer.scaffold { background: var(--scaffold); border-color: #d4a72c; border-style: dashed; }
+    .layer.future { background: var(--future); color: var(--muted); border-style: dashed; }
+    .arrow { text-align: center; color: var(--muted); font-size: 1.2rem; margin: .15rem 0; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Architecture Explained — Is It Too Complex?</h1>
+<p class="subtitle">
+  An honest walkthrough of what we built, why we built it this way, what is real vs. placeholder,
+  and simpler alternatives you could have chosen.
+</p>
+
+<nav class="toc">
+  <strong>In this document</strong>
+  <ol>
+    <li><a href="#honest">The honest answer about complexity</a></li>
+    <li><a href="#simple">The simple mental model (start here)</a></li>
+    <li><a href="#built">What is actually built and working</a></li>
+    <li><a href="#why">Why we did it this way</a></li>
+    <li><a href="#layers">Layer-by-layer breakdown</a></li>
+    <li><a href="#data">The data path (the part that matters)</a></li>
+    <li><a href="#alternates">Alternatives we could have chosen</a></li>
+    <li><a href="#simplify">What we could simplify now</a></li>
+    <li><a href="#keep">What is worth keeping</a></li>
+    <li><a href="#summary">Summary for stakeholders</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="honest">1. The honest answer about complexity</h2>
+
+<div class="card warn">
+  <strong>Yes — it <em>looks</em> more complex than what we have implemented so far.</strong>
+  <p style="margin:.75rem 0 0">
+    We have <strong>24 Java files</strong> in the vision module, but only about <strong>half</strong> contain
+    running logic. The rest are <strong>interfaces and DTOs</strong> prepared for Phases 4–6 (analysis, rules engine, evaluation).
+  </p>
+  <p style="margin:.75rem 0 0">
+    The complexity you feel is partly <strong>real</strong> (this is a multi-step pipeline) and partly
+    <strong>forward-looking</strong> (we scaffolded extension points before building them).
+    That is a deliberate tradeoff: slightly more structure now, less rewrite later.
+  </p>
+</div>
+
+<div class="legend">
+  <span><span class="dot live"></span> <strong>Live</strong> — code runs today</span>
+  <span><span class="dot scaffold"></span> <strong>Scaffold</strong> — interface/class exists, minimal or no logic</span>
+  <span><span class="dot future"></span> <strong>Future</strong> — not created yet</span>
+</div>
+
+<table>
+  <tr><th>Category</th><th>Files</th><th>Role</th></tr>
+  <tr><td><span class="tag live">Live</span></td><td>~14</td><td>Controller, services, config, photos, DTOs, inventory mock</td></tr>
+  <tr><td><span class="tag scaffold">Scaffold</span></td><td>~6</td><td>RuleEngine, VisionProvider, EvidenceContext, RuleEngineRegistry</td></tr>
+  <tr><td><span class="tag future">Future</span></td><td>Not yet</td><td>DemoVisionProvider, EvidenceService, ValidationOrchestrator, EvaluationService, 7 engine impls</td></tr>
+</table>
+
+<p>
+  <strong>Bottom line:</strong> Today you have a <em>config loader + profile API + photo upload</em>.
+  The rules engine diagram is the <em>target shape</em>, not fully running code yet.
+</p>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="simple">2. The simple mental model (start here)</h2>
+
+<div class="card simple">
+  <p style="margin:0;font-size:1.05rem">
+    Forget the Java packages for a moment. The product does <strong>one thing</strong>:
+  </p>
+  <pre style="margin:1rem 0 0;border:none;background:transparent;padding:0">Technician opens task
+    → Backend says "upload these photos"
+    → Technician uploads photos
+    → Backend checks photos against rules
+    → PASS → allow complete   |   FAIL → fix and retry</pre>
+</div>
+
+<p>Everything in the architecture exists to support those 4 steps. Nothing more.</p>
+
+<h3>What runs today vs. later</h3>
+<div class="layer live">① Load rules + required photos <span class="tag live">Done</span></div>
+<div class="arrow">↓</div>
+<div class="layer live">② Upload photos <span class="tag live">Done</span></div>
+<div class="arrow">↓</div>
+<div class="layer live">③ Analyze photos → stub AI facts <span class="tag live">Done (stub)</span></div>
+<div class="arrow">↓</div>
+<div class="layer live">④ Run rules → PASS/FAIL <span class="tag live">Done</span></div>
+<div class="arrow">↓</div>
+<div class="layer live">⑤ Gate task completion <span class="tag live">Done (mobile)</span></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="built">3. What is actually built and working</h2>
+
+<h3>Configuration (AIVision/assets)</h3>
+<table>
+  <tr><th>File</th><th>Purpose</th></tr>
+  <tr><td><code>validation-rules.json</code></td><td>Evidence groups + rules per task type — the "brain" in config form</td></tr>
+  <tr><td><code>mock-inventory.json</code></td><td>What equipment is assigned (cable, ONT) until live UIM</td></tr>
+  <tr><td><code>demo-analysis-stubs.json</code></td><td>Mock AI facts per <code>photoType</code> (PASS + optional FAIL stubs)</td></tr>
+  <tr><td><code>WorkOrderContextService</code></td><td>Work order GPS, schedule, order metadata from <strong>PostgreSQL</strong> (not JSON)</td></tr>
+  <tr><td><code>V28__vision_demo.sql</code></td><td>DB tables for photos, evidence, evaluation</td></tr>
+</table>
+
+<h3>Backend APIs (live)</h3>
+<table>
+  <tr><th>Endpoint</th><th>What it does</th></tr>
+  <tr><td><code>GET /vision/health</code></td><td>Is the service up?</td></tr>
+  <tr><td><code>GET /vision/tasks/{id}/validation-profile</code></td><td>Returns required photos + rules for this task</td></tr>
+  <tr><td><code>GET /vision/tasks/{id}/assigned-inventory</code></td><td>Returns UIM mock assignment</td></tr>
+  <tr><td><code>POST /vision/tasks/{id}/photos</code></td><td>Upload a photo for a slot</td></tr>
+  <tr><td><code>GET /vision/tasks/{id}/photos</code></td><td>List uploaded photos</td></tr>
+  <tr><td><code>GET /vision/photos/{id}/content</code></td><td>Download stored image</td></tr>
+  <tr><td><code>POST /vision/photos/{id}/validate</code></td><td>Run rules → PASS/FAIL for one photo</td></tr>
+  <tr><td><code>POST /vision/tasks/{id}/evaluate</code></td><td>All evidence groups → <code>canComplete</code></td></tr>
+</table>
+
+<h3>Java services (live)</h3>
+<table>
+  <tr><th>Class</th><th>One-line job</th></tr>
+  <tr><td><code>VisionController</code></td><td>HTTP entry point — delegates, no business logic</td></tr>
+  <tr><td><code>ValidationProfileService</code></td><td>Build the mobile contract: photos + rules + inventory</td></tr>
+  <tr><td><code>VisionConfigService</code></td><td>Read JSON files from classpath</td></tr>
+  <tr><td><code>PhotoService</code></td><td>Save image file + DB row, validate slot/type</td></tr>
+  <tr><td><code>VisionTaskSupport</code></td><td>Load task from DB, check vision is enabled</td></tr>
+  <tr><td><code>TaskEvaluationService</code></td><td>Per-photo + task-level evaluate → PASS/FAIL, <code>canComplete</code></td></tr>
+  <tr><td><code>EvidenceContextBuilder</code></td><td>Photos + stub AI + inventory + DB work order context</td></tr>
+  <tr><td><code>WorkOrderContextService</code></td><td>GPS, schedule, order metadata from PostgreSQL</td></tr>
+  <tr><td><code>DemoVisionProvider</code></td><td>Mock AI facts from <code>demo-analysis-stubs.json</code></td></tr>
+  <tr><td><code>ExpressionRuleEngine</code></td><td>Config-driven rule evaluation</td></tr>
+  <tr><td><code>MockAssignedInventoryService</code></td><td>Return inventory from JSON</td></tr>
+  <tr><td><code>VisionHealthService</code></td><td>Health check response</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="why">4. Why we did it this way</h2>
+
+<h3>Problem we are solving</h3>
+<p>
+  Telecom field work needs <strong>different photos and checks per task</strong>. Task 1 (site survey) must not run
+  ONT serial checks. Task 3 must match serial to inventory. Some checks need AI; many do not.
+  Hard-coding this in Java would become unmaintainable across processes (fiber, roofing, HVAC, etc.).
+</p>
+
+<h3>Core design decision</h3>
+<div class="card good">
+  <strong>Config-driven validation platform — not an AI product.</strong>
+  <ul style="margin:.5rem 0 0">
+    <li>Rules live in JSON (later DB), not in <code>if (task == "ONT")</code> Java branches</li>
+    <li>AI is one engine among several — only invoked when a rule says <code>requiresAi: true</code></li>
+    <li>Mobile gets one <code>ValidationProfile</code> — doesn't care where data came from</li>
+  </ul>
+</div>
+
+<h3>Why multiple services instead of one big class?</h3>
+<table>
+  <tr><th>Decision</th><th>Why</th></tr>
+  <tr>
+    <td>Split <code>ValidationProfileService</code> from photo logic</td>
+    <td>Profile is read-only assembly; upload is write + storage. Different lifecycles, easier to test.</td>
+  </tr>
+  <tr>
+    <td><code>VisionConfigService</code> only loads JSON</td>
+    <td>When rules move to DB/CMS, only this class changes — not every consumer.</td>
+  </tr>
+  <tr>
+    <td><code>AssignedInventoryService</code> interface</td>
+    <td>Haripriya swaps mock → live UIM without touching profile or photo code.</td>
+  </tr>
+  <tr>
+    <td>Typed DTOs instead of <code>Map&lt;String,Object&gt;</code></td>
+    <td>Compile-time safety, stable mobile contract, easier OpenAPI later.</td>
+  </tr>
+  <tr>
+    <td><code>VisionProvider</code> + <code>RuleEngine</code> interfaces (scaffold)</td>
+    <td>Demo stubs now, Azure later — same pipeline, swap implementation.</td>
+  </tr>
+  <tr>
+    <td>Task-scoped rule loading</td>
+    <td>Prevents Task 2 from accidentally running Task 3 rules — a real business requirement.</td>
+  </tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="layers">5. Layer-by-layer breakdown</h2>
+
+<p>This is the full picture. Highlighted rows are <strong>live today</strong>.</p>
+
+<pre>
+┌─────────────────────────────────────────────────────────────┐
+│  WFMMobile — TaskPhotoValidationSection (live)               │
+│  Camera / Gallery / Demo · PASS badges · completion gate      │
+└───────────────────────────┬─────────────────────────────────┘
+                            │ HTTP
+┌───────────────────────────▼─────────────────────────────────┐
+│  VisionController                    [LIVE]                 │
+└───┬───────────────┬──────────────────────┬──────────────────┘
+    │               │                      │
+    ▼               ▼                      ▼
+ValidationProfile  VisionHealth      PhotoService          [LIVE]
+    Service         Service
+    │                                      │
+    ├── VisionTaskSupport ──► PostgreSQL (task_instances)  [LIVE]
+    ├── VisionConfigService ──► JSON files                 [LIVE]
+    └── AssignedInventoryService ──► mock-inventory.json [LIVE]
+
+─── NOT YET WIRED ───────────────────────────────────────────
+PhotoService ──► VisionProvider (interface only)            [SCAFFOLD]
+              ──► EvidenceService                           [FUTURE]
+EvidenceService ──► ValidationOrchestrator                  [FUTURE]
+              ──► RuleEngineRegistry (empty registry)       [SCAFFOLD]
+              ──► RuleEngine implementations (×7)         [FUTURE]
+ValidationOrchestrator ──► EvaluationService              [FUTURE]
+              ──► Task completion gate                    [FUTURE]
+</pre>
+
+<h3>Package map (what each folder means)</h3>
+<table>
+  <tr><th>Package</th><th>Meaning</th><th>Status</th></tr>
+  <tr><td><code>web/</code> + <code>web/dto/</code></td><td>REST API + response shapes</td><td><span class="tag live">Live</span></td></tr>
+  <tr><td><code>service/</code></td><td>Business operations</td><td><span class="tag live">Partially live</span></td></tr>
+  <tr><td><code>config/</code></td><td>App settings (<code>demo-mode</code>, storage path)</td><td><span class="tag live">Live</span></td></tr>
+  <tr><td><code>inventory/</code></td><td>Where assigned equipment comes from</td><td><span class="tag live">Mock live</span></td></tr>
+  <tr><td><code>domain/</code> + <code>repository/</code></td><td>DB entities (photos)</td><td><span class="tag live">Live</span></td></tr>
+  <tr><td><code>support/</code></td><td>Shared helpers (task lookup)</td><td><span class="tag live">Live</span></td></tr>
+  <tr><td><code>provider/</code></td><td>AI analysis abstraction</td><td><span class="tag scaffold">Interface only</span></td></tr>
+  <tr><td><code>engine/</code></td><td>Rules engine abstraction</td><td><span class="tag scaffold">Interfaces only</span></td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="data">6. The data path (the part that matters)</h2>
+
+<p>If you remember one thing, remember this pipeline. Services are just helpers around it.</p>
+
+<pre>
+  CONFIG (JSON)                    RUNTIME DATA
+  ─────────────                    ────────────
+  validation-rules.json            TaskPhoto (uploaded image + GPS)
+  mock-inventory.json       +      Evidence (extracted facts)
+                                   RuleResult (per-rule PASS/FAIL)
+                                   Evaluation (overall PASS/FAIL)
+
+  Stage 1:  Photo uploaded        →  task_photos table
+  Stage 2:  Photo analyzed        →  evidence table        (Phase 4)
+  Stage 3:  Rules evaluated       →  rule_results table    (Phase 5)
+  Stage 4:  Task result           →  evaluation_results  (Phase 6)
+</pre>
+
+<p>
+  <strong>Important:</strong> The rules engine never calls AI. Analysis (Phase 4) produces evidence;
+  engines (Phase 5) only <em>compare</em> evidence to rules. That separation keeps AI costs predictable
+  and makes non-AI checks (GPS, blur, hash, inventory) fast and testable.
+</p>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="alternates">7. Alternatives we could have chosen</h2>
+
+<div class="compare">
+  <div class="card">
+    <h3 style="margin-top:0">A. Monolith script style</h3>
+    <p>One <code>VisionService</code> with big methods: load JSON, upload, analyze, evaluate — all in one class. Return <code>Map</code> everywhere.</p>
+    <p><strong>Pros:</strong> Fewer files, faster to start.<br/>
+    <strong>Cons:</strong> Becomes a god-class by Phase 5; hard to test; mobile contract unstable; UIM swap painful.</p>
+    <p class="verdict">Good for a 2-day spike. Bad for production.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">B. What we chose</h3>
+    <p>Config-driven, small services, typed DTOs, pluggable inventory + AI + engines.</p>
+    <p><strong>Pros:</strong> Extensible across processes; testable; clear mobile contract.<br/>
+    <strong>Cons:</strong> More files upfront; looks heavy before Phase 4–6 land.</p>
+    <p class="verdict">Right for multi-process WFM platform.</p>
+  </div>
+</div>
+
+<div class="compare">
+  <div class="card">
+    <h3 style="margin-top:0">C. External rules engine (Drools, etc.)</h3>
+    <p>Store rules in a dedicated BRMS; WFM calls it with facts.</p>
+    <p><strong>Pros:</strong> Mature rule tooling, business-user rule editing.<br/>
+    <strong>Cons:</strong> New infrastructure, learning curve, overkill for M1 single work order.</p>
+    <p class="verdict">Consider at scale (100+ rule types, non-dev rule authors).</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">D. AI-first (every photo → LLM)</h3>
+    <p>Send every image to GPT/Azure with a big prompt; parse JSON response.</p>
+    <p><strong>Pros:</strong> Fastest prototype, flexible.<br/>
+    <strong>Cons:</strong> Expensive, slow, non-deterministic, hard to audit per-rule PASS/FAIL.</p>
+    <p class="verdict">Good for demo only. Not for production gating.</p>
+  </div>
+</div>
+
+<div class="compare">
+  <div class="card">
+    <h3 style="margin-top:0">E. Mobile-side validation</h3>
+    <p>Ship rules to app; validate on device.</p>
+    <p><strong>Pros:</strong> Offline-friendly.<br/>
+    <strong>Cons:</strong> Rules tamperable; inventory secrets on device; no central audit trail.</p>
+    <p class="verdict">Reject for task-completion gating. Backend must own truth.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">F. Separate microservice</h3>
+    <p>Vision as its own deployable service.</p>
+    <p><strong>Pros:</strong> Independent scaling, team ownership.<br/>
+    <strong>Cons:</strong> Ops overhead, distributed transactions, premature for M1.</p>
+    <p class="verdict">Module in WFMBackend is correct for now. Extract later if needed.</p>
+  </div>
+</div>
+
+<h3>Config: JSON files vs. database</h3>
+<table>
+  <tr><th>Approach</th><th>When it fits</th></tr>
+  <tr><td><strong>JSON files (current)</strong></td><td>M1 demo, single work order, dev velocity, git-reviewed rule changes</td></tr>
+  <tr><td><strong>Database tables</strong></td><td>Many work orders, ops team edits rules without deploy, per-tenant rule sets</td></tr>
+  <tr><td><strong>Admin UI + DB</strong></td><td>Product maturity — rule authoring by non-developers</td></tr>
+</table>
+<p>
+  We kept JSON because <code>VisionConfigService</code> isolates config loading — swapping to DB later
+  does not require rewriting profile, photo, or engine code.
+</p>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="simplify">8. What we could simplify now</h2>
+
+<p>If the structure feels heavy, these are safe simplifications without changing the product direction:</p>
+
+<table>
+  <tr><th>Simplification</th><th>Impact</th><th>Recommendation</th></tr>
+  <tr>
+    <td>Merge <code>VisionHealthService</code> into controller or config service</td>
+    <td>−1 file</td>
+    <td>Optional — health is tiny either way</td>
+  </tr>
+  <tr>
+    <td>Remove <code>RuleEngineRegistry</code> until Phase 5 starts</td>
+    <td>−2 files, less "fake" architecture</td>
+    <td><strong>Reasonable</strong> if scaffolds confuse the team</td>
+  </tr>
+  <tr>
+    <td>Remove <code>EvidenceContext</code> / <code>RuleResult</code> until Phase 5</td>
+    <td>−2 files</td>
+    <td>Reasonable — add back when building orchestrator</td>
+  </tr>
+  <tr>
+    <td>Drop separate <code>GET /assigned-inventory</code> — only embed in profile</td>
+    <td>−1 endpoint</td>
+    <td>Reasonable — profile already includes inventory</td>
+  </tr>
+  <tr>
+    <td>Collapse <code>VisionTaskSupport</code> into services</td>
+    <td>−1 file, some duplication</td>
+    <td>Not recommended — used by profile + photos</td>
+  </tr>
+  <tr>
+    <td>Go back to <code>Map&lt;String,Object&gt;</code> responses</td>
+    <td>Fewer DTO files</td>
+    <td><strong>Not recommended</strong> — already migrated, mobile needs stable contract</td>
+  </tr>
+</table>
+
+<div class="card plain">
+  <strong>Practical advice:</strong> When reading the codebase, ignore the <code>engine/</code> and <code>provider/</code>
+  packages until Phase 4 starts. They document intent, not running behavior. Focus on:
+  <code>ValidationProfileService</code> → <code>PhotoService</code> → (next) analysis.
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="keep">9. What is worth keeping (don't simplify away)</h2>
+
+<table>
+  <tr><th>Pattern</th><th>Why keep it</th></tr>
+  <tr><td><code>validation-rules.json</code> as source of truth</td><td>Core product idea — rules without redeploying Java</td></tr>
+  <tr><td><code>ValidationProfileService</code></td><td>Single mobile contract, multi-source assembly</td></tr>
+  <tr><td><code>AssignedInventoryService</code> interface</td><td>Haripriya's UIM work plugs in cleanly</td></tr>
+  <tr><td><code>VisionProvider</code> interface</td><td>Demo → Azure swap without pipeline rewrite</td></tr>
+  <tr><td>Photos → Evidence → Rules separation</td><td>Correct pipeline; prevents AI-in-rules mess</td></tr>
+  <tr><td>Task-scoped rule loading</td><td>Business requirement, not over-engineering</td></tr>
+  <tr><td>Typed DTOs</td><td>Already paid the migration cost; keeps mobile stable</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="summary">10. Summary for stakeholders</h2>
+
+<div class="card good">
+  <h3 style="margin-top:0">What we have done</h3>
+  <ul>
+    <li>Defined validation rules for one fiber work order (3 tasks) in JSON</li>
+    <li>Built APIs so mobile can ask "what photos and rules apply to this task?"</li>
+    <li>Built photo upload with slot validation and DB persistence</li>
+    <li>Prepared extension points for AI analysis, rules engine, and evaluation</li>
+  </ul>
+</div>
+
+<div class="card plain">
+  <h3 style="margin-top:0">What we have not done yet</h3>
+  <ul>
+    <li>Analyze photos (even with demo stubs)</li>
+    <li>Run rules and return PASS/FAIL</li>
+    <li>Block task completion on validation</li>
+    <li>Mobile vision UI</li>
+    <li>Live UIM integration</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Is it too complex?</h3>
+  <p style="margin:0">
+    <strong>For what runs today — slightly yes.</strong> We have more packages than strictly needed for
+    profile + upload alone, because we scaffolded Phases 4–6 early.<br/><br/>
+    <strong>For what we're building toward — no.</strong> A config-driven, multi-process validation platform
+  with inventory integration and optional AI <em>will</em> need separation between config, upload, analysis,
+    rules, and evaluation. Doing that split now avoids a painful rewrite when Task 3 demo goes end-to-end.<br/><br/>
+    <strong>Recommendation:</strong> Treat the architecture as <em>two layers</em> — the simple 4-step user flow (section 2)
+    and the Java module structure (section 5). Learn the flow first; drill into packages only when implementing the next phase.
+  </p>
+</div>
+
+<p style="color:var(--muted);font-size:.85rem;margin-top:2rem">
+  Related: <code>AIVision/docs/VISION-PLATFORM-ROADMAP.html</code> (timeline &amp; APIs) ·
+  <code>AIVision/docs/TASK-VALIDATION-RULES.html</code> (rule detail per task)
+</p>
+
+</div>
+</body>
+</html>

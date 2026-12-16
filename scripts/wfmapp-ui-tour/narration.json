@@ -1,0 +1,90 @@
+[
+  {
+    "path": "/login",
+    "title": "Introduction",
+    "type": "intro",
+    "narration": "Welcome. You're about to see Field Service Management — a unified platform built for telecom and utility field operations. From the moment a work order arrives to the minute a technician closes a job in the field, every team works from one connected control center. In the next few minutes, we'll walk through the admin experience that keeps dispatch, scheduling, and operations running smoothly."
+  },
+  {
+    "path": "/dashboard",
+    "title": "Dashboard",
+    "narration": "The Dashboard is your command center. At a glance, supervisors see open work orders, task progress, technician activity, and the metrics that matter most. Start every shift here to understand workload, spot bottlenecks early, and decide where to focus before the day gets busy."
+  },
+  {
+    "path": "/orders",
+    "title": "Work Orders",
+    "narration": "Work Orders is the heart of the platform. Search and filter by status or priority, switch between table and hierarchical views, and drill into any order to see its processes and field tasks. This is how operations teams track every customer job from intake through completion — with full traceability and no spreadsheets."
+  },
+  {
+    "path": "/tasks",
+    "title": "Tasks",
+    "narration": "Tasks translates your business processes into actionable field work. Each task is generated from automated workflow execution, so dispatchers always know what needs to happen next. Filter by assignee or priority, update details in real time, and watch progress sync as technicians complete work on their mobile devices."
+  },
+  {
+    "path": "/calendar",
+    "title": "Calendar",
+    "narration": "The Calendar gives dispatchers a clear picture of capacity over time. See scheduled appointments and assigned tasks side by side, identify open slots, and prevent double-booking. It's the visual layer that keeps customer commitments and technician availability perfectly aligned."
+  },
+  {
+    "path": "/scheduling",
+    "title": "Scheduling",
+    "narration": "Scheduling is where intelligent appointment booking happens. Enter job requirements — skills, duration, and location — and the system returns ranked time-slot suggestions powered by constraint-based dispatch optimization. Manual mode gives full control when you need it, and optional AI recommendations help your team assign faster with confidence."
+  },
+  {
+    "path": "/technicians",
+    "title": "Technicians",
+    "narration": "Technicians brings your entire field workforce into one view. Review skills, availability, contact details, and assignment history across all vendor partners. When the right person is on the right job, first-time fix rates go up and travel time goes down — this page makes that match effortless."
+  },
+  {
+    "path": "/vendors",
+    "title": "Vendors",
+    "narration": "Vendors lets you manage subcontractor organizations and their linked field teams. Define service territories, track partner performance, and feed vendor data directly into auto-assignment and smart dispatch. Scale your capacity without losing visibility or control."
+  },
+  {
+    "path": "/documents",
+    "title": "Documents",
+    "type": "documents-demo",
+    "narration": "Document Management brings every field attachment, compliance form, and proof-of-work photo into one searchable library. Link files to work orders, tasks, and vendors, track approval status from draft through approved, and give supervisors instant access to the records they need for audits and customer follow-up — all without leaving the platform."
+  },
+  {
+    "path": "/reports",
+    "title": "Reports",
+    "narration": "Reports turns operational data into decisions. Track SLA performance, assignment rates, technician utilization, and scheduling KPIs with exportable summaries your leadership team can act on. Measure improvement, prove ROI, and continuously refine how your field organization delivers service."
+  },
+  {
+    "path": "/operations/dispatch",
+    "title": "Dispatch Console",
+    "narration": "The Dispatch Console connects directly to the smart scheduling engine. Review the pending task queue with top-ranked technician candidates, preview batch assignment plans before committing, and monitor SLA compliance and technician utilization — all powered by constraint-based dispatch optimization."
+  },
+  {
+    "path": "/dispatch-map",
+    "title": "Dispatch Map",
+    "narration": "Dispatch Map adds a live geographic dimension to your operations. See open tasks and technician locations on an interactive map, filter by status, and coordinate assignments based on proximity and territory coverage. Visual dispatch means faster response times and smarter routing."
+  },
+  {
+    "path": "/territory-analytics",
+    "title": "Territory Analytics",
+    "narration": "Territory Analytics reveals where demand and capacity meet — or miss. Compare workload and performance by region, identify over- and under-served areas, and rebalance territories with data instead of guesswork. Plan staffing and vendor coverage with confidence."
+  },
+  {
+    "path": "/safety-dashboard",
+    "title": "Safety Dashboard",
+    "narration": "The Safety Dashboard keeps field safety front and center. Supervisors monitor incident trends, track open safety items, and ensure every technician follows required protocols on site. Protect your people, reduce risk, and demonstrate compliance to stakeholders."
+  },
+  {
+    "path": "/settings/process-rules",
+    "title": "Process Rules",
+    "narration": "Process Rules automate how incoming orders become executable workflows. Configure identification rules and trigger conditions so the right process starts automatically — whether an order is created manually or ingested from an external system. Less manual triage, more consistent execution."
+  },
+  {
+    "path": "/settings/scheduling",
+    "title": "Scheduling Settings",
+    "narration": "Scheduling Settings fine-tunes how the optimizer behaves for your business. Set working hours, buffer times, and scoring weights for skills, travel, and workload. Tailor the engine to your SLA targets and operational priorities without writing a single line of code."
+  },
+  {
+    "path": "/dashboard",
+    "title": "Conclusion",
+    "type": "conclusion",
+    "narration": "You've seen Field Service Management end to end — unified work order tracking, intelligent scheduling, live dispatch maps, safety and territory analytics, and configurable automation that adapts to your business. Whether you're modernizing legacy dispatch or scaling a regional field force, this platform delivers the visibility, speed, and control your teams need to hit their SLAs and delight customers. Thank you for watching. We look forward to partnering with you on your field service transformation."
+  }
+]

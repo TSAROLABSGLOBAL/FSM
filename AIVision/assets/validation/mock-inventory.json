@@ -1,0 +1,132 @@
+{
+
+  "version": "4.0",
+
+  "description": "UIM inventory assignments per task instance. validationProfileId is the reusable task template (TASK-xxxx); taskDefinitionId is the process step key from BPMN until processes emit TASK ids directly.",
+
+  "uimBaseUrl": "http://localhost:7001/Inventory/RSOpenAPI/resourceInventoryManagement/v4",
+
+  "workOrder": {
+
+    "orderId": "4cd3008cbdd8cce598194b19",
+
+    "externalId": "WFM-FIBR-2025-0008"
+
+  },
+
+  "taskAssignments": [
+
+    {
+
+      "validationProfileId": "TASK-1003",
+
+      "taskDefinitionId": "feasibility-step-1",
+
+      "taskInstanceId": "5dfff63611e7a5390b75a50f",
+
+      "requiresInventory": false,
+
+      "assignedResources": []
+
+    },
+
+    {
+
+      "validationProfileId": "TASK-1002",
+
+      "taskDefinitionId": "feasibility-step-2",
+
+      "taskInstanceId": "21d8e9246765f02cfb02c525",
+
+      "requiresInventory": true,
+
+      "reservationNumber": null,
+
+      "assignedResources": [
+
+        {
+
+          "resourceId": "4-1650220",
+
+          "type": "Equipment",
+
+          "partNumber": "FBR-CABLE-100",
+
+          "name": "Fiber Cable Drum",
+
+          "uimLookup": "GET /equipment?partNumber=FBR-CABLE-100",
+
+          "expectedFromLabel": {
+
+            "cableType": "ADSS",
+
+            "fiberCount": "48F",
+
+            "manufacturer": "FINOLEX"
+
+          },
+
+          "notes": "OCR on cable label compared to expectedFromLabel. UIM confirms partNumber FBR-CABLE-100."
+
+        },
+
+        {
+
+          "resourceId": "4-1650333",
+
+          "type": "PhysicalConnector",
+
+          "partNumber": "CONN-SCAPC",
+
+          "name": "SC/APC Connectors",
+
+          "quantity": 4
+
+        }
+
+      ]
+
+    },
+
+    {
+
+      "validationProfileId": "TASK-1001",
+
+      "taskDefinitionId": "feasibility-step-3",
+
+      "taskInstanceId": "7ff4f6e53261782ba341ff25",
+
+      "requiresInventory": true,
+
+      "reservationNumber": "WFM-default-WFM-FIBR-2025-0008-feasibility-step-3",
+
+      "assignedResources": [
+
+        {
+
+          "resourceId": "4-1650008",
+
+          "type": "PhysicalDevice",
+
+          "partNumber": "ONT-3200",
+
+          "serialNumber": "41444",
+
+          "name": "ONT-GPON",
+
+          "resourceStatus": "Reserved",
+
+          "uimLookup": "GET /physicalDevice/4-1650008",
+
+          "reservationLookup": "GET /resourceReservation/WFM-default-WFM-FIBR-2025-0008-feasibility-step-3"
+
+        }
+
+      ]
+
+    }
+
+  ]
+
+}
+

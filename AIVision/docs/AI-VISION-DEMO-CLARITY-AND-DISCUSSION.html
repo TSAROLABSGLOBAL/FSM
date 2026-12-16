@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Vision Validation — Demo Clarity &amp; Discussion Points</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+      --accent: #0969da; --green: #1a7f37; --green-bg: #dafbe1; --amber: #9a6700;
+      --amber-bg: #fff8c5; --red: #cf222e; --red-bg: #ffebe9; --purple: #8250df; --blue-bg: #ddf4ff;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text);
+      line-height: 1.65; margin: 0; padding: 2rem 1rem 4rem; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.75rem; margin-bottom: .25rem; line-height: 1.25; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    h2 { font-size: 1.2rem; margin: 2.25rem 0 .9rem; padding-bottom: .35rem;
+      border-bottom: 2px solid var(--border); color: var(--accent); }
+    h3 { font-size: 1.02rem; margin: 1.35rem 0 .5rem; }
+    h4 { font-size: .92rem; margin: 1rem 0 .35rem; color: var(--muted); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.1rem 1.35rem; margin: 1rem 0; }
+    .card.good { border-left: 4px solid var(--green); background: #f0fff4; }
+    .card.warn { border-left: 4px solid var(--amber); background: var(--amber-bg); }
+    .card.info { border-left: 4px solid var(--accent); background: var(--blue-bg); }
+    .card.demo { border-left: 4px solid var(--purple); background: #fbefff; }
+    .badge { display: inline-block; padding: .12em .5em; border-radius: 12px; font-size: .72rem;
+      font-weight: 600; white-space: nowrap; }
+    .badge.done { background: var(--green-bg); color: var(--green); }
+    .badge.partial { background: var(--amber-bg); color: var(--amber); }
+    .badge.future { background: #f6f8fa; color: var(--muted); }
+    .badge.demo { background: #fbefff; color: var(--purple); }
+    .badge.ask { background: var(--red-bg); color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .8rem 0; }
+    th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; color: var(--muted); font-weight: 600; }
+    code { background: #f6f8fa; padding: .1em .35em; border-radius: 4px; font-size: .86em; }
+    pre { background: #f6f8fa; border: 1px solid var(--border); border-radius: 6px; padding: 1rem;
+      overflow-x: auto; font-size: .8rem; line-height: 1.5; }
+    .flow { background: #f6f8fa; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.2rem;
+      font-family: Consolas, "Courier New", monospace; font-size: .8rem; line-height: 1.65;
+      white-space: pre; overflow-x: auto; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .toc li { margin: .3rem 0; }
+    ul.compact li { margin: .2rem 0; }
+    .q { font-weight: 600; color: var(--text); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI-Assisted Field Inspection — Demo Clarity &amp; Discussion Points</h1>
+  <p class="subtitle">
+    Stakeholder discussion pack for Sankar / Haripriya / product &amp; engineering<br>
+    <strong>Platform:</strong> AI-Assisted Field Inspection &amp; Validation Platform &nbsp;|&nbsp;
+    <strong>Work order:</strong> WFM-FIBR-2025-0008 &nbsp;|&nbsp;
+    <strong>Last updated:</strong> 8 July 2026
+  </p>
+
+  <div class="card good">
+    <strong>Project positioning.</strong> We are not building “only AI Vision.”
+    We are building an <em>AI-Assisted Field Inspection &amp; Validation Platform</em>.
+    AI Vision / OCR / prompting are services inside it.
+    Formal requirements: <code>AI-ASSISTED-FIELD-INSPECTION-PLATFORM.html</code>.
+    The <strong>demo</strong> proves one vertical profile (ONT Install). Everything else is post-demo roadmap.
+  </div>
+
+  <div class="card info">
+    <strong>Current engineering focus (agreed sequence).</strong>
+    <ol class="compact" style="margin-bottom:0">
+      <li><strong>Now:</strong> Evidence Groups, Validation Profile / Task Context, Validation Rules (JSON), and Rules Engine (PASS/FAIL + completion gate).</li>
+      <li><strong>Today’s “AI”:</strong> stub / mock facts only (<code>DemoVisionProvider</code>) so the rules engine can be exercised end-to-end.</li>
+      <li><strong>Later:</strong> real AI Vision with <em>prompting</em> to extract facts from images; those facts feed the <em>same</em> rules engine — rules stay config-driven; AI does not replace the rules.</li>
+    </ol>
+  </div>
+
+  <h2>Table of Contents</h2>
+  <div class="card toc">
+    <ol class="compact">
+      <li><a href="#demo-flow">Demo scope — the one flow we prove</a></li>
+      <li><a href="#demo-vs-prod">Demo vs Production comparison</a></li>
+      <li><a href="#q1">Q1 — Image capture / in-app camera</a></li>
+      <li><a href="#q2">Q2 — Video capture (future)</a></li>
+      <li><a href="#q3">Q3 — Activation screen (screenshot vs camera)</a></li>
+      <li><a href="#q4">Q4 — Tasks, evidence groups, rules, mock AI, how to extend</a></li>
+      <li><a href="#q5">Q5 — GPS (emulator demo vs production field)</a></li>
+      <li><a href="#q6">Q6 — Online / offline capture of time, date, GPS</a></li>
+      <li><a href="#q7">Q7 — Metadata: photo vs evidence group</a></li>
+      <li><a href="#q8">Q8 — Next stage after demo (addons)</a></li>
+      <li><a href="#discuss">Clarifications to ask Sankar</a></li>
+      <li><a href="#categories">Three categories for the meeting</a></li>
+    </ol>
+  </div>
+
+  <!-- 1 DEMO FLOW -->
+  <h2 id="demo-flow">1. Demo Scope — The One Flow We Prove</h2>
+  <div class="card demo">
+    <p>Audience should watch this end-to-end and understand why a task passes or fails:</p>
+    <div class="flow">Technician receives task (ONT Install &amp; Activation)
+        ↓
+Validation Profile loaded (config-driven sections)
+        ↓
+Evidence Groups displayed (Serial, Mounted, Meter, Activation)
+        ↓
+Select / capture demo images (Android emulator + gallery for testing)
+        ↓
+Upload to local WFM Backend → row in task_photos
+        ↓
+Mock AI extracts facts (DemoVisionProvider stubs)
+        ↓
+Rules Engine evaluates → PASS / FAIL per group
+        ↓
+Task Evaluation (canComplete)
+        ↓
+Complete Task allowed or blocked</div>
+  </div>
+
+  <p><strong>Demo goal:</strong> prove AI-assisted validation workflow and completion gate — <em>not</em> production camera, offline sync, or Azure Vision.</p>
+
+  <h3>Demo credentials &amp; assets</h3>
+  <table>
+    <tr><th>Item</th><th>Value</th></tr>
+    <tr><td>Login</td><td><code>jordan.hayes@wfm.local</code> / <code>tech123</code></td></tr>
+    <tr><td>Work order</td><td><code>WFM-FIBR-2025-0008</code></td></tr>
+    <tr><td>Active demo task</td><td>ONT Install &amp; Activation (<code>7ff4f6e53261782ba341ff25</code>)</td></tr>
+    <tr><td>Demo images</td><td><code>AIVision/assets/Images/</code></td></tr>
+    <tr><td>Backend</td><td>Local Docker / Spring Boot <code>:8080</code></td></tr>
+    <tr><td>API smoke test</td><td><code>.\scripts\test-vision-api.ps1</code></td></tr>
+  </table>
+
+  <!-- 2 DEMO VS PROD -->
+  <h2 id="demo-vs-prod">2. Demo vs Production — Feature Matrix</h2>
+  <table>
+    <tr>
+      <th>Feature</th>
+      <th>Demo (current POC)</th>
+      <th>Production (future)</th>
+    </tr>
+    <tr>
+      <td>Image source</td><td><span class="badge demo">Gallery / local images on Android emulator</span></td>
+      <td>In-app camera primary; gallery policy TBD</td>
+    </tr>
+    <tr>
+      <td>Backend</td><td>Local WFMBackend + Postgres</td>
+      <td>Deployed backend</td>
+    </tr>
+    <tr>
+      <td>AI Vision / OCR</td><td><span class="badge partial">Mock / stub provider</span></td>
+      <td>Azure AI Vision / real OCR</td>
+    </tr>
+    <tr>
+      <td>Inventory</td><td>Mock JSON (<code>41444</code>)</td>
+      <td>Oracle UIM live APIs</td>
+    </tr>
+    <tr>
+      <td>Rules engine</td><td><span class="badge done">Live (config-driven)</span></td>
+      <td>Same + more rules / versions</td>
+    </tr>
+    <tr>
+      <td>PASS / FAIL + Complete gate</td><td><span class="badge done">Live</span></td>
+      <td>Same</td>
+    </tr>
+    <tr>
+      <td>GPS / capture timestamp</td><td><span class="badge partial">Optional / not demo focus</span></td>
+      <td>Mandatory at capture time</td>
+    </tr>
+    <tr>
+      <td>Offline sync</td><td><span class="badge future">Not implemented</span></td>
+      <td>Required (underground / basement)</td>
+    </tr>
+    <tr>
+      <td>Video / QR / barcode</td><td><span class="badge future">No</span></td>
+      <td>Capture types on Evidence Group</td>
+    </tr>
+    <tr>
+      <td>Image compression / lifecycle</td><td><span class="badge future">No</span></td>
+      <td>Compress, thumbnail, 30/90 day policy</td>
+    </tr>
+    <tr>
+      <td>On-device blur / guidance</td><td><span class="badge future">No</span></td>
+      <td>“Move closer”, lighting, auto-capture help</td>
+    </tr>
+  </table>
+
+  <!-- Q1 -->
+  <h2 id="q1">3. Q1 — Mobile In-App Capture: Implemented or Not?</h2>
+
+  <div class="card warn">
+    <strong>Short answer:</strong>
+    Camera + gallery buttons exist in the mobile UI (<code>expo-image-picker</code>),
+    but <strong>current demo testing uses the Android emulator + gallery / local demo images</strong>.
+    We are <strong>not</strong> claiming a production in-app field-capture solution for this POC.
+  </div>
+
+  <table>
+    <tr><th>Capability</th><th>Status</th><th>Notes</th></tr>
+    <tr>
+      <td>Gallery image pick</td>
+      <td><span class="badge done">Implemented</span></td>
+      <td>Primary path for emulator demo</td>
+    </tr>
+    <tr>
+      <td>Camera button (ImagePicker.launchCameraAsync)</td>
+      <td><span class="badge partial">Present in UI</span></td>
+      <td>Works on device/emulator camera where available; not the demo focus</td>
+    </tr>
+    <tr>
+      <td>Forced camera-only (block gallery)</td>
+      <td><span class="badge future">Not implemented</span></td>
+      <td>Product decision — see Clarifications</td>
+    </tr>
+    <tr>
+      <td>Capture-time GPS from phone sensors</td>
+      <td><span class="badge future">Not implemented</span></td>
+      <td>Today: GPS from <em>task location</em> when uploaded, if present</td>
+    </tr>
+    <tr>
+      <td>Offline queue</td>
+      <td><span class="badge future">Not implemented</span></td>
+      <td>Post-demo</td>
+    </tr>
+  </table>
+
+  <h3>Current demo wording (preferred)</h3>
+  <div class="flow">Android Emulator
+       │
+Select Demo Image from Gallery / local storage
+       │
+Upload to Local Backend
+       │
+Metadata Stored (best-effort)
+       │
+Mock AI Validation
+       │
+Rules Engine → PASS / FAIL</div>
+
+  <h3>Production wording (later)</h3>
+  <div class="flow">Technician (field)
+      │
+Capture with In-App Camera
+      │
+GPS + captureTime recorded at shutter
+      │
+Upload (or offline queue → sync)
+      │
+Real AI + Rules → PASS / FAIL</div>
+
+  <p class="q">Question for Sankar:</p>
+  <ul>
+    <li>Should production <strong>force</strong> in-app camera and disable gallery (to prevent old photos)?</li>
+    <li>Or allow both camera and gallery with audit flags?</li>
+  </ul>
+
+  <!-- Q2 -->
+  <h2 id="q2">4. Q2 — Video Capturing</h2>
+  <div class="card info">
+    <strong>Decision for POC:</strong> <span class="badge future">Out of demo scope</span> —
+    design only via future <code>captureType: VIDEO</code> on Evidence Groups. Not implementing video for the demo.
+  </div>
+  <p>Same platform later supports <code>PHOTO | VIDEO | SCREENSHOT | QR_SCAN | BARCODE | DOCUMENT</code> without a new mobile app screen.</p>
+
+  <!-- Q3 -->
+  <h2 id="q3">5. Q3 — Activation Screen: Screenshot vs Camera vs Meter</h2>
+  <p>Activation evidence can mean different things in the field. This must be a <strong>product clarification</strong>.</p>
+  <table>
+    <tr><th>Option</th><th>What technician provides</th><th>Suggested captureType</th></tr>
+    <tr><td>A — Mobile screenshot</td><td>ONT status app / portal screen</td><td><code>SCREENSHOT</code></td></tr>
+    <tr><td>B — Camera of ONT display</td><td>Physical ONT LCD / LEDs</td><td><code>PHOTO</code></td></tr>
+    <tr><td>C — Power meter display</td><td>Often separate Evidence Group already (Power Meter)</td><td><code>PHOTO</code></td></tr>
+    <tr><td>D — Both allowed</td><td>Profile allows camera or screenshot</td><td><code>PHOTO</code> + <code>allowGallery</code></td></tr>
+  </table>
+  <div class="card warn">
+    <strong>Current POC:</strong> Activation Screen is treated as an image evidence group (upload any clear demo image).
+    Stub AI returns activation-success facts. Capture type is not yet enforced in the profile DTO.
+  </div>
+  <p class="q">Question for Sankar:</p>
+  <ul>
+    <li>Should Activation Screen always be a <strong>screenshot</strong>, always a <strong>camera photo</strong>, or <strong>either</strong>?</li>
+    <li>Should power-meter reading stay a separate group (recommended — already is)?</li>
+  </ul>
+
+  <!-- Q4 -->
+  <h2 id="q4">6. Q4 — Tasks, Evidence Groups, Rules, Stub AI, How to Add More</h2>
+
+  <h3>Platform vocabulary (target)</h3>
+  <div class="flow">Work Order
+    → Task
+      → Validation Profile
+          ├── Task Context          (expected serial, location, customer…)
+          ├── Evidence Groups       (was requiredPhotos[])
+          ├── Completion Criteria
+          └── Validation Configuration</div>
+
+  <h3>Tasks focused so far (fiber feasibility process)</h3>
+  <table>
+    <tr>
+      <th>Task</th>
+      <th>AI decision?</th>
+      <th>Evidence Groups (today: requiredPhotos)</th>
+      <th>Demo focus?</th>
+    </tr>
+    <tr>
+      <td><strong>1. Feasibility &amp; Site Survey</strong><br><code>feasibility-step-1</code></td>
+      <td>Light / evidence-oriented</td>
+      <td>Fiber Cabinet, Customer Premise, Drop Fiber Route</td>
+      <td>Configured; not primary demo</td>
+    </tr>
+    <tr>
+      <td><strong>2. Drop Fiber &amp; Splice</strong><br><code>feasibility-step-2</code></td>
+      <td>Yes (rules in JSON)</td>
+      <td>Cable Spec, Manufacturer Label, Cabling / Wiring</td>
+      <td>Configured; secondary</td>
+    </tr>
+    <tr>
+      <td><strong>3. ONT Install &amp; Activation</strong><br><code>feasibility-step-3</code></td>
+      <td>Yes — primary</td>
+      <td>ONT Serial Label, Mounted ONT, Power Meter, Activation Screen</td>
+      <td><span class="badge demo">Primary demo</span></td>
+    </tr>
+  </table>
+
+  <h3>ONT Install — validation rules (demo-relevant examples)</h3>
+  <table>
+    <tr><th>Evidence Group</th><th>Example rules (enabled in M1)</th></tr>
+    <tr><td>ONT Serial Label</td><td>OCR serial, readable label, inventory match (<code>41444</code>), GPS/window metadata</td></tr>
+    <tr><td>Mounted ONT</td><td>Device detected, cables connected, PON (not LAN), quality</td></tr>
+    <tr><td>Power Meter</td><td>Meter detected, OCR dBm, range −27 to −8, readable screen</td></tr>
+    <tr><td>Activation Screen</td><td>Activation successful / status UP</td></tr>
+    <tr><td>Task-level / cross</td><td>Serial label matches activation; power consistent; duplicate-hash in job</td></tr>
+  </table>
+  <p>Source of truth: <code>AIVision/assets/validation/validation-rules.json</code> (~45 rules across 3 tasks + shared metadata/fraud rules).</p>
+
+  <h3>AI validation: stub now → prompting later (same rules)</h3>
+  <div class="card warn">
+    <ul class="compact">
+      <li><strong>Focus now:</strong> Evidence Groups + Validation Rules + Rules Engine (not real vision quality)</li>
+      <li><strong>Workflow is real:</strong> upload, DB storage, rules engine, PASS/FAIL, completion gate</li>
+      <li><strong>AI is stubbed:</strong> <code>DemoVisionProvider</code> returns fixed facts from <code>demo-analysis-stubs.json</code></li>
+      <li><strong>Pixels are ignored:</strong> any image of the right slot type can PASS if the stub says so</li>
+      <li><strong>Inventory is mock:</strong> <code>mock-inventory.json</code> (serial <code>41444</code>), not live UIM</li>
+      <li><strong>Later:</strong> AI Vision + prompts extract facts (serial, dBm, “ONT mounted”, etc.); Rules Engine still decides PASS/FAIL against Task Context / inventory</li>
+    </ul>
+    <p><em>Say this clearly in the demo: we are proving the validation framework; real vision via prompting is the next AI layer.</em></p>
+  </div>
+
+  <div class="flow">NOW:  Photo → Stub facts → Rules Engine → PASS/FAIL → canComplete
+LATER: Photo → AI Vision (prompts) → Facts → same Rules Engine → PASS/FAIL → canComplete</div>
+
+  <h3>How to add more Evidence Groups later</h3>
+  <ol>
+    <li>Edit <code>validation-rules.json</code> → add a new entry under the task’s photo / evidence list (label, photoType, min/max, sampleNote).</li>
+    <li>Add stub facts for that <code>photoType</code> in <code>demo-analysis-stubs.json</code> (until Azure).</li>
+    <li>Add rules referencing that slot / photoType (operators already supported by ExpressionRuleEngine).</li>
+    <li>Run <code>./gradlew copyVisionAssets</code>, rebuild/restart backend.</li>
+    <li>Mobile reloads profile — <strong>no UI code change</strong> for new group names (as long as capture stays photo/gallery).</li>
+  </ol>
+
+  <h3>How to add more Validation Rules later</h3>
+  <ol>
+    <li>Add a rule object in JSON: <code>ruleId</code>, <code>engine</code>, <code>expression</code>, <code>enabledInM1</code>, slot/type scope.</li>
+    <li>Ensure stub / real AI outputs the fact fields the expression needs.</li>
+    <li>Keep Rules Engine configuration-driven — preferred long-term product approach.</li>
+  </ol>
+  <p class="q">Question for Sankar:</p>
+  <ul>
+    <li>Is JSON config enough for Product to define new tasks (with engineering support), or do we need an admin UI later?</li>
+    <li>Should rules engine stay configuration-driven (recommended)?</li>
+  </ul>
+
+  <!-- Q5 -->
+  <h2 id="q5">7. Q5 — GPS: Emulator Demo vs Production Field</h2>
+  <table>
+    <tr><th>Scenario</th><th>What happens today</th></tr>
+    <tr>
+      <td><strong>Demo / emulator</strong></td>
+      <td>GPS is <em>not</em> the demo focus. Upload may send <strong>task location</strong> from the work order in DB (seeded ONT task: <code>41.944, -87.694</code> Chicago), not live phone GPS. API smoke test uses the same coords.</td>
+    </tr>
+    <tr>
+      <td><strong>Production field</strong></td>
+      <td>Capture GPS at <strong>shutter time</strong> (not upload time). Store on photo metadata. Enforce geofence rules against Task Context location.</td>
+    </tr>
+  </table>
+  <div class="card info">
+    <strong>Recommendation:</strong> Capture GPS at <em>photo capture time</em>, because technicians may upload later (especially offline).
+  </div>
+
+  <!-- Q6 -->
+  <h2 id="q6">8. Q6 — Online / Offline: Time, Date, GPS Underground</h2>
+  <div class="card warn">
+    <strong>Current POC:</strong> Offline capture queue is <span class="badge future">not implemented</span>.
+    Demo assumes online upload to local backend.
+  </div>
+
+  <h3>Production recommendation (post-demo)</h3>
+  <table>
+    <tr><th>Signal</th><th>How to capture</th><th>When network is unavailable</th></tr>
+    <tr>
+      <td>Date / time</td>
+      <td>Device clock at shutter → <code>capturedAt</code></td>
+      <td>Store locally with the photo; upload later with original timestamp</td>
+    </tr>
+    <tr>
+      <td>GPS</td>
+      <td>Device location at shutter</td>
+      <td>Best effort; if no fix (deep underground), store <code>gpsMissing=true</code>; do not invent coordinates</td>
+    </tr>
+    <tr>
+      <td>Upload time</td>
+      <td>Server clock when received</td>
+      <td>Stored separately from capture time</td>
+    </tr>
+  </table>
+  <div class="flow">IF online:  Capture → attach GPS + capturedAt → POST /photos → validate
+IF offline: Capture → save queue (file + metadata + hash) → sync when online → validate</div>
+  <p class="q">Questions for Sankar:</p>
+  <ul>
+    <li>Is GPS mandatory for all evidence groups, or required only for some (e.g. outdoor site photos)?</li>
+    <li>What should happen if GPS cannot be obtained underground — soft warning or hard FAIL?</li>
+  </ul>
+
+  <!-- Q7 -->
+  <h2 id="q7">9. Q7 — Metadata: Photo Only or Also Evidence Group?</h2>
+  <div class="card good">
+    <strong>Answer: both.</strong> They serve different purposes and must not be merged into one layer.
+  </div>
+
+  <div class="card">
+    <h4>1) Task Context (not the same as metadata)</h4>
+    <p>Reference data available <em>before</em> capture — used by rules as expected values.</p>
+    <ul class="compact">
+      <li>Work Order ID, Task ID, Customer / MQ ID, OLT name</li>
+      <li>Expected ONT serial (from UIM)</li>
+      <li>Technician ID, job location, scheduled window</li>
+    </ul>
+    <p><strong>Today:</strong> partially present via <code>WorkOrderContextService</code> (DB) + mock inventory (e.g. Expected Serial <code>41444</code> on UI).</p>
+  </div>
+
+  <div class="card">
+    <h4>2) Photo Metadata (per image)</h4>
+    <ul class="compact">
+      <li>captureTime / uploadTime, GPS, device, hash, file size, orientation, capture source</li>
+    </ul>
+    <p><strong>Today:</strong> stored on <code>task_photos</code> (hash, GPS if sent, uploadedAt). Capture-time fields incomplete.</p>
+  </div>
+
+  <div class="card">
+    <h4>3) Evidence Group Metadata / Runtime State (aggregated)</h4>
+    <ul class="compact">
+      <li>uploadedPhotos, validatedPhotos, min/max, groupStatus, completion %, bestPhoto, aggregatedEvidence</li>
+    </ul>
+    <p><strong>Today:</strong> computed at evaluate time in API response; not fully persisted as a first-class entity.</p>
+  </div>
+
+  <pre>{
+  "photo": { "metadata": { "gps": {}, "capturedAt": "..." }, "aiEvidence": {}, "validationResults": [] },
+  "evidenceGroup": { "captureConfig": {}, "validationConfig": {}, "runtimeState": { "groupStatus": "PASS" } },
+  "taskContext": { "expectedOntSerial": "41444", "location": { "latitude": 41.944, "longitude": -87.694 } }
+}</pre>
+
+  <!-- Q8 -->
+  <h2 id="q8">10. Q8 — Next Stage Requirements (After Demo)</h2>
+  <p>These strengthen the <em>product</em>, not the current POC narrative. Present as roadmap.</p>
+
+  <h3>A. Image lifecycle policy</h3>
+  <table>
+    <tr><th>Stage</th><th>Policy (proposal)</th><th>Open decision</th></tr>
+    <tr><td>Ingest</td><td>Store original + optional compressed derivative</td><td>Compress client-side, server-side, or both?</td></tr>
+    <tr><td>Hot storage</td><td>Active jobs / recent evidence</td><td>Retention days</td></tr>
+    <tr><td>30 days</td><td>Archive (cheaper tier)</td><td>Confirm</td></tr>
+    <tr><td>90 days</td><td>Delete or cold storage</td><td>Legal / audit retention?</td></tr>
+    <tr><td>Thumbnails</td><td>Generate for mobile list + manager UI</td><td>Size / format</td></tr>
+  </table>
+  <p><strong>Recommendation for discussion:</strong> compress primarily <em>server-side</em> for consistent quality control; optional client resize before upload to save field bandwidth.</p>
+
+  <h3>B. Additional validations (profile / rules expansion)</h3>
+  <ul class="compact">
+    <li>Fiber splice validation</li>
+    <li>Power meter reading OCR (already stubbed for ONT slot; harden with real OCR later)</li>
+    <li>Pole-mounted device validation</li>
+    <li>Cable routing correctness</li>
+    <li>Connector cleanliness / LED status / orientation (future)</li>
+  </ul>
+
+  <h3>C. Real-time feedback BEFORE upload (on-device)</h3>
+  <ul class="compact">
+    <li>Blur detection on device</li>
+    <li>Lighting / framing checks</li>
+    <li>Guidance: “Move closer”, “Improve lighting”, “Hold steady”, “Entire device not visible”</li>
+  </ul>
+  <p>This reduces failed validations and technician rework. Deferred after demo.</p>
+
+  <h3>D. Real AI Vision via prompting + inventory</h3>
+  <ul class="compact">
+    <li>Replace <code>DemoVisionProvider</code> with Azure / multimodal Vision that uses <strong>prompts per evidence group</strong> (or shared prompt templates under <code>AIVision/assets/validation/prompts/</code>)</li>
+    <li>AI returns structured facts only; existing Rules Engine continues to evaluate those facts</li>
+    <li>Replace mock inventory with Oracle UIM</li>
+    <li>Persist analyses to <code>photo_analyses</code> / <code>evidence</code> / <code>evaluation_results</code></li>
+  </ul>
+  <p><strong>Do not</strong> move PASS/FAIL logic into the prompt. Prompts extract; rules decide — that is the platform separation.</p>
+
+  <!-- DISCUSS -->
+  <h2 id="discuss">11. Clarifications to Ask Sankar (Business First)</h2>
+  <table>
+    <tr><th>#</th><th>Ask this</th><th>Why it matters</th></tr>
+    <tr>
+      <td>1</td>
+      <td>Is the demo goal a <strong>reusable Validation Platform</strong>, or only ONT Install AI validation?</td>
+      <td>Controls abstraction vs vertical effort</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Production: force in-app camera, or allow gallery?</td>
+      <td>Fraud / old-photo risk</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Activation Screen: screenshot, camera, or either?</td>
+      <td>Capture config design</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>GPS missing underground: warning or hard FAIL?</td>
+      <td>Field usability</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Can Product extend Evidence Groups / Rules via JSON (with eng support)?</td>
+      <td>Config-driven platform commitment</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>When to integrate real Azure / UIM?</td>
+      <td>Post-demo sequencing</td>
+    </tr>
+    <tr>
+      <td>7</td>
+      <td>Image retention: 30 archive / 90 delete OK for audit?</td>
+      <td>Lifecycle policy</td>
+    </tr>
+  </table>
+
+  <!-- CATEGORIES -->
+  <h2 id="categories">12. Meeting Structure — Three Categories</h2>
+
+  <div class="card good">
+    <h3>A. Demo Scope (building / proving now)</h3>
+    <ul class="compact">
+      <li>Config-driven Validation Profile + Evidence Groups (UI as collapsible sections)</li>
+      <li>Emulator gallery upload → local backend</li>
+      <li>Stub AI + live Rules Engine</li>
+      <li>PASS / FAIL per group</li>
+      <li>Task completion gate</li>
+      <li>Primary story: ONT Install (4 groups)</li>
+    </ul>
+  </div>
+
+  <div class="card warn">
+    <h3>B. Clarifications Needed (decide now, implement later if needed)</h3>
+    <ul class="compact">
+      <li>Camera-only vs gallery policy</li>
+      <li>Activation Screen capture type</li>
+      <li>GPS required vs optional per group</li>
+      <li>Offline failure policy when GPS unavailable</li>
+      <li>Profile scope (per task / customer / project)</li>
+      <li>JSON-only configuration for new groups/rules</li>
+    </ul>
+  </div>
+
+  <div class="card info">
+    <h3>C. Future Enhancements (after demo)</h3>
+    <ul class="compact">
+      <li>Forced in-app camera + live GPS + offline queue</li>
+      <li>Video / QR / barcode capture types</li>
+      <li>Image compress, thumbnails, 30/90 lifecycle</li>
+      <li>On-device blur / lighting guidance before upload</li>
+      <li>Azure Vision + live UIM</li>
+      <li>Extra AI rules (splice, pole device, routing, …)</li>
+      <li>Supervisor dashboard / admin rule editor</li>
+    </ul>
+  </div>
+
+  <div class="card demo" style="margin-top:1.5rem">
+    <strong>Bottom line for the meeting:</strong>
+    We are building the right <em>platform</em> concepts, but the demo should stay narrow:
+    emulator/gallery evidence → upload → stub AI → rules → PASS/FAIL → completion gate.
+    Camera enforcement, offline underground sync, image lifecycle, and real Azure are <em>next stage</em>, clearly labeled — not demo blockers.
+  </div>
+
+  <p style="color:var(--muted); font-size:.85rem; margin-top:2.5rem; text-align:center">
+    WFM Integrated · AI Vision Validation · Demo Clarity &amp; Discussion · 8 July 2026<br>
+    Related: <code>AI-VISION-PROJECT-DESIGN-AND-PROGRESS.html</code> · <code>AIVision/README.md</code>
+  </p>
+</div>
+</body>
+</html>

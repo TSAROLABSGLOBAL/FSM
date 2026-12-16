@@ -1,0 +1,97 @@
+{
+  "description": "POC: CRM trouble ticket (TMF621) → TMF697 work order → FSM field work → status sync back to CRM (WO + ticket).",
+  "flow": "CRM POST /crm/api/v1/troubleTickets → webhook POST /integration/crm/troubleTickets → TMF621 create → internal TMF697 create → FSM orders + tasks → CRM callbacks (workOrder* + troubleTicket*)",
+  "supportedTicketTypes": ["BroadbandOutage", "OntCpeFailure", "LineFiberFault"],
+  "crmTroubleTicket": {
+    "crmTicketId": "CRM-TT-BB-001",
+    "ticketType": "BroadbandOutage",
+    "name": "Broadband outage at customer premises",
+    "description": "Customer cannot connect — diagnose and restore broadband service",
+    "severity": "Major",
+    "priority": "High",
+    "customerName": "Jane Doe",
+    "customerId": "CUST-TT-001",
+    "address": "233 S Wacker Dr, Chicago",
+    "latitude": 41.878876,
+    "longitude": -87.635915,
+    "correlationId": "corr-CRM-TT-BB-001"
+  },
+  "alternateTickets": [
+    {
+      "crmTicketId": "CRM-TT-ONT-001",
+      "ticketType": "OntCpeFailure",
+      "description": "ONT/CPE equipment failure — replace or repair at premises"
+    },
+    {
+      "crmTicketId": "CRM-TT-FIBER-001",
+      "ticketType": "LineFiberFault",
+      "description": "Line/fiber plant fault — locate and repair"
+    }
+  ],
+  "tmf621TroubleTicket": {
+    "note": "Equivalent TMF621 contract; produced by CrmToTmf621Translator or callable directly",
+    "externalId": "CRM-TT-BB-001",
+    "name": "Broadband outage at customer premises",
+    "description": "Customer cannot connect — diagnose and restore broadband service",
+    "ticketType": "BroadbandOutage",
+    "severity": "Major",
+    "priority": "High",
+    "relatedParty": [{ "id": "CUST-TT-001", "name": "Jane Doe", "role": "Customer" }],
+    "relatedPlace": [
+      {
+        "role": "AffectedSite",
+        "name": "233 S Wacker Dr, Chicago",
+        "geographicLocation": { "latitude": 41.878876, "longitude": -87.635915 }
+      }
+    ]
+  },
+  "tmf697WorkOrder": {
+    "note": "Produced by TicketToTmf697Translator and created via Tmf697WorkOrderService.createFromCrm",
+    "externalId": "CRM-TT-BB-001",
+    "description": "Customer cannot connect — diagnose and restore broadband service",
+    "priority": "2",
+    "workOrderItem": [
+      {
+        "id": "1",
+        "action": "add",
+        "work": {
+          "description": "Diagnose and restore broadband service outage",
+          "workSpecification": { "id": "tt-bb-outage-001", "name": "BroadbandOutage" },
+          "place": [
+            {
+              "role": "AffectedSite",
+              "name": "233 S Wacker Dr, Chicago",
+              "geographicLocation": { "latitude": 41.878876, "longitude": -87.635915 }
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "callbacks": {
+    "workOrderCreateEvent": {
+      "eventType": "workOrderCreateEvent",
+      "event": { "workOrder": { "state": "acknowledged", "crmOrderId": "CRM-TT-BB-001" } }
+    },
+    "troubleTicketCreateEvent": {
+      "eventType": "troubleTicketCreateEvent",
+      "event": {
+        "troubleTicket": {
+          "status": "acknowledged",
+          "ticketType": "BroadbandOutage",
+          "externalId": "CRM-TT-BB-001"
+        }
+      }
+    },
+    "statusChange": {
+      "workOrderStateChangeEvent": { "state": "completed" },
+      "troubleTicketStateChangeEvent": { "status": "resolved" }
+    }
+  },
+  "lookups": {
+    "fsmOrder": "GET /orders/{crmTicketId}",
+    "tmf621": "GET /tmf-api/troubleTicket/v4/troubleTicket/{troubleTicketId}",
+    "tmf697": "GET /tmf-api/workOrderManagement/v4/workOrder/{workOrderId}",
+    "sync": "GET /integration/crm/troubleTickets/{crmTicketId}"
+  }
+}

@@ -1,0 +1,29 @@
+trigger:
+  branches:
+    include:
+      - main
+      - develop
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: JavaToolInstaller@0
+    inputs:
+      versionSpec: "25"
+      jdkArchitectureOption: x64
+      jdkSourceOption: PreInstalled
+
+  - script: cd WFMBackend && chmod +x gradlew && ./gradlew test jacocoTestCoverageVerification --no-daemon
+    displayName: Run WFMBackend unit tests (JaCoCo coverage gate)
+
+  - task: PublishCodeCoverageResults@2
+    displayName: Publish JaCoCo coverage
+    condition: succeededOrFailed()
+    inputs:
+      summaryFileLocation: WFMBackend/build/reports/jacoco/test/jacocoTestReport.xml
+      pathToSources: WFMBackend/src/main/java
+      failIfCoverageEmpty: false
+
+  - script: cd WFMBackend && ./gradlew bootJar --no-daemon
+    displayName: Build WFMBackend JAR

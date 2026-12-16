@@ -1,0 +1,87 @@
+/**
+ * Field UX theme — aligned with docs/html/_ux-shared.css [data-theme="field"]
+ * Warm sand surfaces, amber primary, high outdoor readability.
+ */
+:root {
+  --wfm-navy-900: #292524;
+  --wfm-navy-800: #44403c;
+  --wfm-navy-700: #57534e;
+  --wfm-navy-600: #78716c;
+  --wfm-orange-600: #92400e;
+  --wfm-orange-500: #b45309;
+  --wfm-orange-400: #d97706;
+
+  --background: #faf8f5;
+  --foreground: #292524;
+  --card: #fffefb;
+  --card-foreground: #292524;
+  --popover: #fffefb;
+  --popover-foreground: #292524;
+  --primary: #b45309;
+  --primary-foreground: #fffbeb;
+  --secondary: #f5f0e8;
+  --secondary-foreground: #292524;
+  --muted: #f5f0e8;
+  --muted-foreground: #78716c;
+  --accent: #fef3c7;
+  --accent-foreground: #92400e;
+  --destructive: #b91c1c;
+  --destructive-foreground: #fffbeb;
+  --border: #d6d3d1;
+  --input: #d6d3d1;
+  --ring: #b45309;
+  --success: #166534;
+  --warning: #a16207;
+  --chart-1: #b45309;
+  --chart-2: #0f766e;
+  --chart-3: #a16207;
+  --chart-4: #6b21a8;
+  --chart-5: #c2410c;
+  --radius: 0.625rem;
+  --sidebar: #fffefb;
+  --sidebar-foreground: #292524;
+  --sidebar-primary: #b45309;
+  --sidebar-primary-foreground: #fffbeb;
+  --sidebar-accent: #f5f0e8;
+  --sidebar-accent-foreground: #292524;
+  --sidebar-border: #d6d3d1;
+  --sidebar-ring: #b45309;
+
+  --service-plumbing: #0f766e;
+  --service-hvac: #a16207;
+  --service-electrical: #6b21a8;
+  --service-roofing: #57534e;
+  --service-vet: #15803d;
+  --service-auto: #c2410c;
+  --service-fiber: #0369a1;
+}
+
+.dark {
+  --background: #1c1917;
+  --foreground: #fafaf9;
+  --card: #292524;
+  --card-foreground: #fafaf9;
+  --popover: #292524;
+  --popover-foreground: #fafaf9;
+  --primary: #d97706;
+  --primary-foreground: #fffbeb;
+  --secondary: #44403c;
+  --secondary-foreground: #fafaf9;
+  --muted: #44403c;
+  --muted-foreground: #a8a29e;
+  --accent: #44403c;
+  --accent-foreground: #fef3c7;
+  --destructive: #ef4444;
+  --destructive-foreground: #fafaf9;
+  --border: #57534e;
+  --input: #57534e;
+  --ring: #d97706;
+  --sidebar: #292524;
+  --sidebar-foreground: #fafaf9;
+  --sidebar-primary: #d97706;
+  --sidebar-primary-foreground: #fffbeb;
+  --sidebar-accent: #44403c;
+  --sidebar-accent-foreground: #fafaf9;
+  --sidebar-border: #57534e;
+  --sidebar-ring: #d97706;
+}

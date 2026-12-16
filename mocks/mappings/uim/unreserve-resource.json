@@ -1,0 +1,13 @@
+{
+  "id": "a7b8c9d0-e1f2-3456-0123-567890123456",
+  "name": "UIM unreserveResources",
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/Inventory/RSOpenAPI/resourceInventoryManagement/v4/resourceReservation/.+/unreserveResources"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "status": "Unreserved" }
+  }
+}

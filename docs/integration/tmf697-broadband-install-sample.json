@@ -1,0 +1,36 @@
+{
+  "description": "FTTH broadband installation",
+  "externalId": "CRM-ORD-10042",
+  "priority": "2",
+  "requestedCompletionDate": "2026-07-15T12:00:00Z",
+  "workOrderItem": [
+    {
+      "id": "1",
+      "action": "add",
+      "work": {
+        "description": "Install ONT and activate fiber",
+        "workSpecification": {
+          "id": "bb-install-001",
+          "name": "BroadbandInstallation"
+        },
+        "place": [
+          {
+            "role": "InstallationPlace",
+            "name": "233 S Wacker Dr, Chicago",
+            "geographicLocation": {
+              "latitude": 41.878876,
+              "longitude": -87.635915
+            }
+          }
+        ],
+        "relatedParty": [
+          {
+            "id": "CUST-DEMO-001",
+            "name": "Jane Doe",
+            "role": "Customer"
+          }
+        ]
+      }
+    }
+  ]
+}

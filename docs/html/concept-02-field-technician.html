@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concept 02 — Field Technician · WFMMobile</title>
+  <link rel="stylesheet" href="_ux-shared.css" />
+  <script src="_ux-theme-picker.js"></script>
+  <script src="_ux-animations.js" defer></script>
+  <style>
+    .dual { display: grid; grid-template-columns: 380px 1fr 340px; gap: 1.5rem; }
+    @media (max-width: 1200px) { .dual { grid-template-columns: 1fr; } }
+    .sticky-cta {
+      position: sticky; bottom: 0; padding: 1rem; background: var(--surface2);
+      border-top: 1px solid var(--border); margin: 0 -1rem -1rem;
+    }
+    .progress-bar { height: 6px; background: var(--surface3); border-radius: 3px; margin: 0.75rem 0; overflow: hidden; }
+    .progress-bar span { display: block; height: 100%; width: 50%; background: var(--accent); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">UX Concept 02 · WFMMobile</p>
+    <h1>Field Technician — First-visit-right execution</h1>
+    <p>Mobile tools for multi-step service jobs: plumbing, roofing, collision repair, vet visits, and fiber installs.</p>
+    <nav class="concept-nav">
+      <a href="ux-deliverables-index.html">Full spec</a>
+      <a href="concept-01-command-center.html">01 Command Center</a>
+      <a href="concept-02-field-technician.html" class="active">02 Field Technician</a>
+      <a href="concept-03-customer-integrations.html">03 Customer & Integrations</a>
+    </nav>
+  </header>
+
+  <div class="wrap dual">
+    <aside class="doc-panel">
+      <h2>Focus</h2>
+      <p>Technician enablement — complete service activities successfully on the first try.</p>
+      <h2>User flow — active job</h2>
+      <ol style="font-size:0.88rem;color:var(--muted);padding-left:1.1rem">
+        <li>Push: new WFM-PLMB assignment</li>
+        <li>Open job → review customer + history</li>
+        <li>Navigate (Waze deep link)</li>
+        <li>Step workflow: diagnosis → approval → repair → test</li>
+        <li>Capture photos + signature</li>
+        <li>Complete → sync offline queue if needed</li>
+      </ol>
+      <h2>Error / offline</h2>
+      <p>Yellow banner: “Offline — 2 completions queued”. Retry on reconnect with toast.</p>
+      <h2>Microinteractions</h2>
+      <ul style="font-size:0.88rem;color:var(--muted)">
+        <li>Haptic on step complete</li>
+        <li>Swipe job card to start navigation</li>
+        <li>Pull-to-refresh on Today list</li>
+      </ul>
+      <h2>Accessibility</h2>
+      <p>48px min touch targets; high contrast outdoors; voice-over labels on steps.</p>
+    </aside>
+
+    <div>
+      <p style="color:var(--muted);margin-bottom:1rem;font-size:0.85rem">WFMMobile — Today queue</p>
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <div class="phone-status">9:41 · LTE · 87%</div>
+          <div class="phone-content">
+            <h2 style="font-size:1.25rem;margin-bottom:0.25rem">Good morning, Mei</h2>
+            <p style="color:var(--muted);font-size:0.8rem;margin-bottom:1rem">4 jobs · 2h drive · Plumbing specialist</p>
+            <div class="job-card" style="border-color:var(--accent)">
+              <div style="display:flex;justify-content:space-between;align-items:start">
+                <span class="chip chip-plumbing">Plumbing</span>
+                <span style="font-size:0.75rem;color:var(--warn)">Due 11:00</span>
+              </div>
+              <p style="font-weight:600;margin:0.5rem 0 0.25rem">WFM-PLMB-2025-0004</p>
+              <p style="font-size:0.8rem;color:var(--muted)">Leak diagnosis · 1420 N Wells St</p>
+              <button class="btn btn-primary" style="width:100%;margin-top:0.75rem">Continue job</button>
+            </div>
+            <div class="job-card">
+              <span class="chip chip-roof">Roofing</span>
+              <p style="font-weight:600;margin:0.5rem 0 0.25rem">WFM-ROOF-2025-0001</p>
+              <p style="font-size:0.8rem;color:var(--muted)">Inspection · 2:30 PM</p>
+            </div>
+            <div class="job-card">
+              <span class="chip chip-auto">Collision</span>
+              <p style="font-weight:600;margin:0.5rem 0 0.25rem">WFM-AUTO-2025-0003</p>
+              <p style="font-size:0.8rem;color:var(--muted)">Body repair · Tomorrow</p>
+            </div>
+          </div>
+          <nav class="phone-nav">
+            <span class="active">Today</span><span>Map</span><span>Messages</span><span>Profile</span>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <p style="color:var(--muted);margin-bottom:1rem;font-size:0.85rem">Job detail — step workflow</p>
+      <div class="phone-frame">
+        <div class="phone-screen">
+          <div class="phone-status">9:41</div>
+          <div class="phone-content">
+            <span class="chip chip-plumbing">Plumbing</span>
+            <h2 style="font-size:1.1rem;margin:0.5rem 0">Pressure test & verification</h2>
+            <p style="font-size:0.8rem;color:var(--muted)">WFM-PLMB-2025-0004 · Step 4 of 4</p>
+            <div class="progress-bar"><span></span></div>
+            <ul class="step-list">
+              <li><span class="step-dot done"></span> Intake and leak diagnosis</li>
+              <li><span class="step-dot done"></span> Manager approval</li>
+              <li><span class="step-dot done"></span> Perform repair</li>
+              <li><span class="step-dot active"></span> <strong>Pressure test</strong></li>
+            </ul>
+            <div class="panel" style="margin-top:1rem">
+              <h3 style="font-size:0.8rem">Checklist</h3>
+              <label style="display:flex;gap:0.5rem;font-size:0.85rem;margin-top:0.5rem"><input type="checkbox" checked /> Attach pressure gauge photo</label>
+              <label style="display:flex;gap:0.5rem;font-size:0.85rem;margin-top:0.35rem"><input type="checkbox" /> Customer signature</label>
+            </div>
+          </div>
+          <div class="sticky-cta">
+            <button class="btn btn-primary" style="width:100%">Complete step</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

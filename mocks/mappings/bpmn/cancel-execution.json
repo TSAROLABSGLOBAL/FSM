@@ -1,0 +1,11 @@
+{
+  "id": "027afc86-d4a6-40fe-abf7-07c0142533c4",
+  "name": "BPMN cancel execution — success",
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/executions/[^/]+/cancel"
+  },
+  "response": {
+    "status": 204
+  }
+}

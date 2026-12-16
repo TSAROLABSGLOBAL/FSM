@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Vision Validation — Project Design &amp; Progress</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #d0d7de;
+      --text: #1f2328;
+      --muted: #656d76;
+      --accent: #0969da;
+      --green: #1a7f37;
+      --green-bg: #dafbe1;
+      --amber: #9a6700;
+      --amber-bg: #fff8c5;
+      --red: #cf222e;
+      --red-bg: #ffebe9;
+      --purple: #8250df;
+      --blue-bg: #ddf4ff;
+      --live: #ddf4ff;
+      --future: #f6f8fa;
+      --scaffold: #fff8c5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      margin: 0;
+      padding: 2rem 1rem 4rem;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 1.85rem; margin-bottom: .25rem; line-height: 1.25; }
+    .subtitle { color: var(--muted); font-size: 1rem; margin-bottom: 2rem; }
+    h2 {
+      font-size: 1.25rem;
+      margin: 2.5rem 0 1rem;
+      padding-bottom: .35rem;
+      border-bottom: 2px solid var(--border);
+      color: var(--accent);
+    }
+    h3 { font-size: 1.05rem; margin: 1.5rem 0 .6rem; }
+    h4 { font-size: .95rem; margin: 1rem 0 .4rem; color: var(--muted); }
+    p, li { font-size: .95rem; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+    }
+    .card.good { border-left: 4px solid var(--green); background: #f0fff4; }
+    .card.warn { border-left: 4px solid var(--amber); background: var(--amber-bg); }
+    .card.danger { border-left: 4px solid var(--red); background: var(--red-bg); }
+    .card.info { border-left: 4px solid var(--accent); background: var(--blue-bg); }
+    .card.demo { border-left: 4px solid var(--purple); background: #fbefff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .88rem;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: .55rem .75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #f6f8fa; color: var(--muted); font-weight: 600; }
+    .status-done { color: var(--green); font-weight: 600; }
+    .status-progress { color: var(--amber); font-weight: 600; }
+    .status-pending { color: var(--red); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: .15em .55em;
+      border-radius: 12px;
+      font-size: .75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.done { background: var(--green-bg); color: var(--green); }
+    .badge.progress { background: var(--amber-bg); color: var(--amber); }
+    .badge.pending { background: var(--red-bg); color: var(--red); }
+    .badge.live { background: var(--live); color: var(--accent); }
+    .badge.stub { background: var(--scaffold); color: var(--amber); }
+    code {
+      background: #f6f8fa;
+      padding: .1em .4em;
+      border-radius: 4px;
+      font-size: .86em;
+    }
+    pre {
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: .8rem;
+      line-height: 1.5;
+    }
+    .flow {
+      background: #f6f8fa;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: .82rem;
+      line-height: 1.7;
+      white-space: pre;
+      overflow-x: auto;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 720px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .progress-bar {
+      height: 8px;
+      background: #eaeef2;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: .35rem;
+    }
+    .progress-bar span {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+    }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .toc li { margin: .35rem 0; }
+    .metric { text-align: center; padding: 1rem; }
+    .metric .num { font-size: 2rem; font-weight: 700; color: var(--accent); }
+    .metric .label { font-size: .8rem; color: var(--muted); }
+    ul.compact li { margin: .25rem 0; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI Vision Validation for Telecom Field Operations</h1>
+  <p class="subtitle">Project Design &amp; Progress Document — analysis, flow, gaps, and demo guide<br>
+  <strong>Work order:</strong> WFM-FIBR-2025-0008 &nbsp;|&nbsp; <strong>Last updated:</strong> 9 July 2026 &nbsp;|&nbsp; <strong>Audience:</strong> Sankar, Haripriya, product &amp; engineering</p>
+
+  <div class="card info">
+    <strong>Executive summary.</strong> The design is strong and worth pursuing: a <em>task-driven, config-based</em> validation platform where AI extracts facts and business rules decide PASS/FAIL. <strong>M1 demo is built:</strong> all 4 ONT evidence groups validate; config-driven rules engine; mobile PASS/FAIL + Complete gate; work order context from <strong>PostgreSQL</strong> (<code>WorkOrderContextService</code> — no <code>work-order-context.json</code>). AI and inventory remain <strong>mocked</strong> (<code>demo-analysis-stubs.json</code>, <code>mock-inventory.json</code>). Next: Azure Vision, live UIM, server-side completion gate, guided capture.
+  </div>
+
+  <h2>Table of Contents</h2>
+  <div class="card toc">
+    <ol class="compact">
+      <li><a href="#objective">Project Objective</a></li>
+      <li><a href="#status">Current Status — Design vs Implementation</a></li>
+      <li><a href="#stages">AI Validation Stages — Completed vs Pending</a></li>
+      <li><a href="#flow">End-to-End Validation Flow</a></li>
+      <li><a href="#profile">Validation Profile &amp; Evidence Groups</a></li>
+      <li><a href="#metadata">Metadata: Photo Level vs Evidence Group Level</a></li>
+      <li><a href="#capture">In-App Capture, GPS, Time, Offline</a></li>
+      <li><a href="#video">Video &amp; Screenshot Capture Types</a></li>
+      <li><a href="#rules">Validation Rules &amp; Strategy</a></li>
+      <li><a href="#implemented">What We Have Implemented So Far</a></li>
+      <li><a href="#gaps">Where We Are Lacking</a></li>
+      <li><a href="#worth">Is This Worth It?</a></li>
+      <li><a href="#demo">Demo Guide for Stakeholders</a></li>
+      <li><a href="#testing">What to Test &amp; How to Test</a></li>
+      <li><a href="#roadmap">Implementation Roadmap</a></li>
+    </ol>
+  </div>
+
+  <!-- 1. OBJECTIVE -->
+  <h2 id="objective">1. Project Objective</h2>
+  <p><strong>Goal:</strong> Build a configurable AI-assisted validation platform for telecom field technicians that validates installation work using AI extraction and business rules — reducing dependency on manual manager reviews.</p>
+  <table>
+    <tr><th>Business objective</th><th>How AI validation helps</th></tr>
+    <tr><td>Improve installation quality</td><td>Automated checks on cable, ONT mount, power, activation</td></tr>
+    <tr><td>Reduce manual QC effort</td><td>PASS/FAIL at capture time instead of post-review</td></tr>
+    <tr><td>Standardize evidence collection</td><td>Validation Profile defines required evidence groups per task</td></tr>
+    <tr><td>Automate compliance</td><td>Rules engine enforces inventory match, power range, activation status</td></tr>
+    <tr><td>Reuse across tasks</td><td>Same engine for Site Survey, Drop Fiber, ONT Install, Server Rack</td></tr>
+  </table>
+
+  <h3>POC scope — Broadband FTTH Installation</h3>
+  <div class="flow">Customer Order → CRM → Service Order → WFM Work Order → Technician Assignment
+    → Site Survey (no AI decision)
+    → Drop Fiber &amp; Splice (AI validation)
+    → ONT Install &amp; Activation (AI validation — active demo)
+    → Completion</div>
+
+  <!-- 2. STATUS -->
+  <h2 id="status">2. Current Status — Design vs Implementation</h2>
+  <p>Your design document estimates overall POC at ~55%. Below is a reconciled view: <strong>design maturity</strong> vs <strong>what actually runs today</strong>.</p>
+
+  <table>
+    <tr>
+      <th>Area</th>
+      <th>Design status</th>
+      <th>Runtime status</th>
+      <th>Notes</th>
+    </tr>
+    <tr>
+      <td>Business workflow understanding</td>
+      <td><span class="badge done">100%</span></td>
+      <td><span class="badge done">Done</span></td>
+      <td>3 fiber tasks mapped to FTTH process</td>
+    </tr>
+    <tr>
+      <td>Validation Profile design</td>
+      <td><span class="badge done">90%</span></td>
+      <td><span class="badge live">Live API</span></td>
+      <td><code>validation-rules.json</code> v3.0 served per task</td>
+    </tr>
+    <tr>
+      <td>Evidence Group design</td>
+      <td><span class="badge done">95%</span></td>
+      <td><span class="badge live">As photo slots</span></td>
+      <td>Called <code>requiredPhotos</code> in API; no separate EvidenceGroup entity yet</td>
+    </tr>
+    <tr>
+      <td>Validation rules definition</td>
+      <td><span class="badge done">90%</span></td>
+      <td><span class="badge live">~45 rules in JSON</span></td>
+      <td>All <code>enabledInM1</code> rules execute via <code>ExpressionRuleEngine</code></td>
+    </tr>
+    <tr>
+      <td>Metadata layer</td>
+      <td><span class="badge progress">70%</span></td>
+      <td><span class="badge live">Rules live</span></td>
+      <td>GPS geofence + job window enforced when GPS sent; mobile does not send live GPS yet</td>
+    </tr>
+    <tr>
+      <td>Database design</td>
+      <td><span class="badge done">85%</span></td>
+      <td><span class="badge progress">Schema + uploads</span></td>
+      <td>6 tables migrated (V5/V6); only <code>task_photos</code> written at runtime</td>
+    </tr>
+    <tr>
+      <td>Rules engine runtime</td>
+      <td><span class="badge done">85%</span></td>
+      <td><span class="badge live">Live</span></td>
+      <td><code>ExpressionEvaluator</code>, <code>ExpressionRuleEngine</code>, engines for OCR/vision/inventory/metadata/hash/cross_evidence</td>
+    </tr>
+    <tr>
+      <td>AI integration</td>
+      <td><span class="badge progress">30%</span></td>
+      <td><span class="badge stub">Stub only</span></td>
+      <td><code>DemoVisionProvider</code> returns fixed JSON; ignores image pixels</td>
+    </tr>
+    <tr>
+      <td>Inventory integration</td>
+      <td><span class="badge progress">20%</span></td>
+      <td><span class="badge stub">Mock JSON</span></td>
+      <td>Serial 41444 from <code>mock-inventory.json</code></td>
+    </tr>
+    <tr>
+      <td>Mobile guided capture</td>
+      <td><span class="badge progress">60%</span></td>
+      <td><span class="badge progress">Checklist UI</span></td>
+      <td>Dynamic slots from profile; no guided overlays; uses image picker</td>
+    </tr>
+    <tr>
+      <td>End-to-end POC</td>
+      <td>—</td>
+      <td><span class="badge progress">~65–70%</span></td>
+      <td>All 4 ONT slots validate; evaluate API + mobile completion gate; stub AI only</td>
+    </tr>
+  </table>
+
+  <div class="grid-2" style="margin-top:1.5rem">
+    <div class="card metric">
+      <div class="num">~85%</div>
+      <div class="label">Functional / technical design</div>
+      <div class="progress-bar"><span style="width:85%"></span></div>
+    </div>
+    <div class="card metric">
+      <div class="num">~90%</div>
+      <div class="label">Runnable M1 demo (ONT task)</div>
+      <div class="progress-bar"><span style="width:90%"></span></div>
+    </div>
+  </div>
+
+  <!-- 3. STAGES -->
+  <h2 id="stages">3. AI Validation Stages — Completed vs Pending</h2>
+  <p>AI validation is not one step — it is a pipeline. Each stage has a clear owner and status.</p>
+
+  <table>
+    <tr>
+      <th>Stage</th>
+      <th>What happens</th>
+      <th>Status</th>
+      <th>Evidence in codebase</th>
+    </tr>
+    <tr>
+      <td><strong>1. Task &amp; Profile Resolution</strong></td>
+      <td>Mobile loads Validation Profile for current task instance</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td><code>GET /validation-profile</code>, <code>ValidationProfileService</code></td>
+    </tr>
+    <tr>
+      <td><strong>2. Evidence Group Presentation</strong></td>
+      <td>App renders required evidence groups (1–5 photos each)</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td><code>TaskPhotoValidationSection</code>, dynamic <code>requiredPhotos[]</code></td>
+    </tr>
+    <tr>
+      <td><strong>3. In-App Capture</strong></td>
+      <td>Technician captures photo/video/screenshot with metadata</td>
+      <td><span class="status-progress">🟡 Partial</span></td>
+      <td>Camera/gallery via <code>expo-image-picker</code>; no in-app metadata capture</td>
+    </tr>
+    <tr>
+      <td><strong>4. Metadata Attachment</strong></td>
+      <td>GPS, capture time, device ID, hash attached per photo</td>
+      <td><span class="status-progress">🟡 Partial</span></td>
+      <td>Backend accepts <code>gpsLat</code>, <code>capturedAt</code>; mobile does not send them reliably</td>
+    </tr>
+    <tr>
+      <td><strong>5. Upload &amp; Server Storage</strong></td>
+      <td>Photo stored in application (server DB + disk), not only on device</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td><code>POST /photos</code> → <code>task_photos</code> + file on server</td>
+    </tr>
+    <tr>
+      <td><strong>6. AI Extraction</strong></td>
+      <td>OCR / Vision extracts facts (serial, power, status, objects)</td>
+      <td><span class="status-progress">🟡 Stub</span></td>
+      <td><code>DemoVisionProvider</code> + <code>demo-analysis-stubs.json</code></td>
+    </tr>
+    <tr>
+      <td><strong>7. Evidence Aggregation</strong></td>
+      <td>Best OCR across multiple photos in one evidence group</td>
+      <td><span class="status-progress">🟡 In-memory</span></td>
+      <td><code>EvidenceContextBuilder</code> builds slot facts from stubs; not persisted to <code>evidence</code> table</td>
+    </tr>
+    <tr>
+      <td><strong>8. Rule Evaluation</strong></td>
+      <td>Business rules compare AI facts vs inventory / ranges</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td><code>TaskEvaluationService</code>, <code>ExpressionRuleEngine</code> — all <code>enabledInM1</code> rules for 3 tasks</td>
+    </tr>
+    <tr>
+      <td><strong>9. Evidence Group Result</strong></td>
+      <td>Aggregate photo results → group PASS/FAIL</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td>Per-slot results in <code>POST /evaluate</code> response (<code>SlotEvaluationDto</code>)</td>
+    </tr>
+    <tr>
+      <td><strong>10. Task Evaluation</strong></td>
+      <td>All groups pass → task can complete</td>
+      <td><span class="status-done">✅ Done</span></td>
+      <td><code>POST /tasks/{id}/evaluate</code> → <code>canComplete</code>; mobile blocks Complete until true</td>
+    </tr>
+    <tr>
+      <td><strong>11. Manager / Dashboard View</strong></td>
+      <td>Supervisor sees evidence and overrides</td>
+      <td><span class="status-pending">🔴 Not built</span></td>
+      <td><code>manager_reviews</code> table only</td>
+    </tr>
+  </table>
+
+  <div class="card good">
+    <strong>Key insight for the team:</strong> Stages 1–2, 5, and 8–10 are live and demo-ready. Stage 6 uses demo stubs (not real Azure). Stages 3–4 (in-app capture, live GPS, offline) and persistence to <code>photo_analyses</code> / <code>evaluation_results</code> remain the main gaps before production.
+  </div>
+
+  <!-- 4. FLOW -->
+  <h2 id="flow">4. End-to-End Validation Flow</h2>
+  <p>The platform is <strong>task-driven</strong>, not ONT-specific. Every technician task resolves to a Validation Profile; the mobile app renders whatever the profile returns.</p>
+
+  <div class="flow">Work Order (WFM-FIBR-2025-0008)
+  │
+  ▼
+Task Instance (e.g. ONT Install &amp; Activation)
+  │
+  ▼
+Validation Profile  ←── validation-rules.json (per task)
+  │
+  ├── Evidence Group 1: ONT Serial Label     [capture: CAMERA,  min 1 / max 5 photos]
+  ├── Evidence Group 2: Mounted ONT          [capture: CAMERA,  min 1 / max 5 photos]
+  ├── Evidence Group 3: Power Meter          [capture: CAMERA,  min 1 / max 5 photos]
+  └── Evidence Group 4: Activation Screen    [capture: SCREENSHOT, min 1 / max 5 photos]
+  │
+  ▼
+Technician captures through WFM Mobile App (not standalone phone gallery)
+  │
+  ├── Photo metadata recorded: captureTime, date, GPS, deviceId, contentHash
+  └── Upload to WFM Backend (stored server-side)
+  │
+  ▼
+AI Extraction (per photo)
+  │
+  ├── OCR → serial, power reading, activation status
+  └── Vision → ONT detected, cables connected, box present
+  │
+  ▼
+Evidence Aggregation (per group — best result across 1–5 photos)
+  │
+  ▼
+Validation Rules Engine
+  │
+  ├── OCR_SERIAL → MATCH_INVENTORY
+  ├── POWER_WITHIN_RANGE (-27 to -8 dBm)
+  ├── STATUS_UP
+  └── CROSS_EVIDENCE (serial on label == serial on activation screen)
+  │
+  ▼
+Evidence Group Result (PASS / FAIL per group)
+  │
+  ▼
+Task Evaluation (all required groups PASS → task can complete)</div>
+
+  <h3>What runs today (POC — verified locally July 2026)</h3>
+  <div class="flow">Jordan Hayes opens ONT Install task → Start (in progress)
+  → Mobile loads validation profile (4 required photo slots, 23 rules)
+  → Upload each slot (camera or gallery) → POST /photos → task_photos + disk
+  → POST /photos/{id}/validate (all photo types)
+      → DemoVisionProvider returns facts from demo-analysis-stubs.json
+      → ExpressionRuleEngine runs enabledInM1 rules (OCR, vision, inventory, metadata, hash, cross_evidence)
+      → PASS or FAIL badge on mobile
+  → POST /tasks/{id}/evaluate
+      → Per-slot + task-level rule results
+      → canComplete: true only when all slots complete and rules pass
+  → Mobile blocks Complete until canComplete is true</div>
+
+  <!-- 5. PROFILE -->
+  <h2 id="profile">5. Validation Profile &amp; Evidence Groups</h2>
+  <p><strong>Evidence Group is the central business concept</strong> — not individual photos. Technicians complete evidence groups; each group accepts 1–5 photos or a screenshot. Photos are inputs; the group is what gets validated.</p>
+
+  <h3>ONT Install &amp; Activation — configured evidence groups</h3>
+  <table>
+    <tr>
+      <th>Slot</th>
+      <th>Evidence Group</th>
+      <th>Capture type</th>
+      <th>Min / Max</th>
+      <th>AI engines</th>
+      <th>Key rules</th>
+      <th>Validates today?</th>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>ONT Serial Label</td>
+      <td>Camera</td>
+      <td>1 / 5</td>
+      <td>OCR</td>
+      <td><code>OCR_SERIAL</code>, <code>MATCH_INVENTORY</code></td>
+      <td><span class="badge done">✅ Yes</span></td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Mounted ONT</td>
+      <td>Camera</td>
+      <td>1 / 5</td>
+      <td>Vision</td>
+      <td><code>VISION_ONT_PRESENT</code>, <code>VISION_FIBER_CONNECTED</code></td>
+      <td><span class="badge done">✅ Yes</span></td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Power Meter</td>
+      <td>Camera</td>
+      <td>1 / 5</td>
+      <td>OCR</td>
+      <td><code>POWER_WITHIN_RANGE</code></td>
+      <td><span class="badge done">✅ Yes</span></td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Activation Screen</td>
+      <td>Screenshot</td>
+      <td>1 / 5</td>
+      <td>OCR</td>
+      <td><code>OCR_STATUS</code>, <code>STATUS_UP</code>, cross-evidence serial</td>
+      <td><span class="badge done">✅ Yes</span></td>
+    </tr>
+  </table>
+
+  <div class="card info">
+    <strong>Task-driven design (your architectural decision).</strong> The activation screenshot changes per task — ONT Install needs an activation screen; Drop Fiber does not; Server Rack needs rack photos. The mobile app should not hardcode ONT UI. It requests <code>GET /validation-profile</code> and renders <code>requiredPhotos[]</code> with per-slot <code>captureType</code> (recommended addition to JSON: <code>CAMERA | VIDEO | SCREENSHOT | QR_SCAN</code>).
+  </div>
+
+  <h3>Other tasks in config (not yet demoed)</h3>
+  <table>
+    <tr><th>Task</th><th>Evidence groups</th><th>AI decision?</th></tr>
+    <tr><td>Site Survey &amp; Feasibility</td><td>Fiber Cabinet, Customer Premise, Proposed Route</td><td>No — evidence only</td></tr>
+    <tr><td>Drop Fiber &amp; Splice</td><td>Cable Spec, Manufacturer Label, Cabling &amp; Wiring</td><td>Yes — OCR + vision</td></tr>
+    <tr><td>Server / Rack (future)</td><td>Rack Front/Rear, Asset Tag, PDU, Switch connections…</td><td>Yes — same engine, different profile</td></tr>
+  </table>
+
+  <!-- 6. METADATA -->
+  <h2 id="metadata">6. Metadata: Photo Level vs Evidence Group Level</h2>
+  <p><strong>Answer: store both.</strong> They serve different purposes and must not be merged into one layer.</p>
+
+  <div class="grid-2">
+    <div class="card">
+      <h4>Photo-level metadata (per image)</h4>
+      <p>Unique to each capture. Stored with every upload.</p>
+      <ul class="compact">
+        <li><code>photoId</code></li>
+        <li><code>workOrderId</code>, <code>taskId</code>, <code>evidenceGroupId</code> (slot)</li>
+        <li><code>captureDate</code>, <code>captureTime</code></li>
+        <li><code>gpsLatitude</code>, <code>gpsLongitude</code>, <code>gpsAccuracy</code></li>
+        <li><code>technicianId</code>, <code>deviceId</code></li>
+        <li><code>fileName</code>, <code>fileSize</code>, <code>contentHash</code></li>
+        <li><code>uploadTime</code>, <code>orientation</code>, <code>videoFlag</code></li>
+        <li><code>captureSource</code>: in_app_camera | gallery | screenshot</li>
+        <li><code>connectivityAtCapture</code>: online | offline</li>
+      </ul>
+      <p><strong>Used for:</strong> fraud detection, geofence rules, audit trail, per-photo AI results.</p>
+      <p><strong>Today:</strong> Backend enforces <code>META_GPS_GEOFENCE</code> and <code>META_TIMESTAMP_IN_JOB</code> when upload includes GPS near the job site. Seeded ONT task uses Chicago coords <code>41.944, -87.694</code> from task location in DB. Mobile may send task location on upload; live phone GPS not required for demo.</p>
+    </div>
+    <div class="card">
+      <h4>Evidence Group-level metadata (derived / aggregated)</h4>
+      <p>Computed from all photos in the group. Not duplicated per photo.</p>
+      <ul class="compact">
+        <li><code>evidenceGroupId</code>, <code>groupName</code></li>
+        <li><code>required</code>, <code>minimumPhotos</code>, <code>maximumPhotos</code></li>
+        <li><code>uploadedPhotos</code> (count)</li>
+        <li><code>validationStrategy</code> (e.g. AI)</li>
+        <li><code>validationRuleIds[]</code></li>
+        <li><code>completionPercentage</code></li>
+        <li><code>bestPhoto</code> (highest confidence)</li>
+        <li><code>aggregatedEvidence</code> (best OCR serial, best power reading)</li>
+        <li><code>groupStatus</code>: pending | incomplete | pass | fail</li>
+      </ul>
+      <p><strong>Used for:</strong> task progress UI, rule evaluation input, completion gating.</p>
+      <p><strong>Today:</strong> <code>POST /evaluate</code> returns per-slot status in API response; mobile shows upload counts. Not persisted to <code>evaluation_results</code> table yet.</p>
+    </div>
+  </div>
+
+  <h3>Example: three ONT serial photos uploaded</h3>
+  <table>
+    <tr><th>Photo</th><th>Photo metadata</th><th>AI extracted (per photo)</th></tr>
+    <tr><td>Photo 1</td><td>GPS 41.944, -87.694, 10:42</td><td>serial unreadable (conf 0.3)</td></tr>
+    <tr><td>Photo 2</td><td>GPS 41.944, -87.695, 10:43</td><td>41444 (conf 0.85)</td></tr>
+    <tr><td>Photo 3</td><td>GPS 17.436, 78.456, 10:45</td><td>GNXS8490455B (conf 0.98) ← best</td></tr>
+  </table>
+  <p><strong>Evidence Group metadata</strong> stores: <code>uploadedPhotos: 3</code>, <code>aggregatedEvidence.serialNumber: "GNXS8490455B"</code> (confidence 0.98), <code>bestPhoto: "IMG003"</code>, <code>groupStatus: pass</code> (after <code>MATCH_INVENTORY</code> rule).</p>
+
+  <pre>{
+  "photoId": "IMG003",
+  "captureTime": "10:45",
+  "captureDate": "2026-07-07",
+  "gpsLatitude": 17.436,
+  "gpsLongitude": 78.456,
+  "gpsAccuracy": 12.5,
+  "connectivityAtCapture": "offline",
+  "contentHash": "sha256:abc123..."
+}</pre>
+
+  <!-- 7. CAPTURE -->
+  <h2 id="capture">7. In-App Capture, GPS, Time, and Offline</h2>
+
+  <div class="card danger">
+    <strong>Requirement:</strong> Photos must be captured <em>through the WFM application</em> (not the phone's standalone camera app) and stored on the <em>server</em> — so metadata (time, date, GPS) is attached at capture time, not guessed at upload time.
+  </div>
+
+  <h3>Why in-app capture matters</h3>
+  <table>
+    <tr><th>Capture method</th><th>Metadata control</th><th>Current state</th></tr>
+    <tr>
+      <td>Standalone phone camera → later upload from gallery</td>
+      <td>EXIF may have GPS/time but unreliable; no connectivity flag</td>
+      <td>Gallery path exists today via <code>expo-image-picker</code></td>
+    </tr>
+    <tr>
+      <td><strong>In-app camera (recommended)</strong></td>
+      <td>App records GPS + timestamp at shutter press; marks online/offline</td>
+      <td><code>expo-camera</code> in package.json but <strong>not used</strong></td>
+    </tr>
+    <tr>
+      <td>Offline queue → sync when online</td>
+      <td>Metadata captured locally; upload deferred</td>
+      <td><strong>Not built</strong> for vision photos</td>
+    </tr>
+  </table>
+
+  <h3>Recommended capture flow (online and underground/offline)</h3>
+  <div class="flow">Technician taps "Capture" for evidence group
+  │
+  ├─ App requests device GPS (expo-location) — best effort
+  ├─ App records captureDate + captureTime (device clock, ISO-8601)
+  ├─ App records connectivityAtCapture (NetInfo: online | offline)
+  │
+  ├─ IF online:
+  │     → Capture via in-app camera (expo-camera)
+  │     → Immediately POST /photos with metadata
+  │     → Trigger validate
+  │
+  └─ IF offline (no signal — basement, manhole):
+        → Capture via in-app camera
+        → Save to local queue (SQLite / AsyncStorage + file blob)
+        → Show "Saved offline — will upload when connected"
+        → When online: background sync uploads with ORIGINAL capture metadata
+        → Then validate on server</div>
+
+  <h3>Metadata rules for underground work</h3>
+  <ul>
+    <li><strong>GPS:</strong> Capture best-effort at shutter time. If unavailable, store <code>gpsAccuracy: null</code> and flag <code>gpsMissing: true</code>. Validation profile can mark GPS as required or optional per evidence group (site survey: required; activation screenshot: not required).</li>
+    <li><strong>Time:</strong> Always use device clock at capture — never server <code>uploadedAt</code> as capture time. Backend already accepts <code>capturedAt</code>; mobile must send it.</li>
+    <li><strong>Offline integrity:</strong> Store <code>contentHash</code> locally before upload to detect tampering. Global fraud rules in JSON already define duplicate-hash detection (not executed yet).</li>
+  </ul>
+
+  <!-- 8. VIDEO -->
+  <h2 id="video">8. Video &amp; Screenshot Capture Types</h2>
+  <p>Your design correctly identifies that evidence is not always a photo. Add <code>captureType</code> to each evidence group in the Validation Profile:</p>
+
+  <table>
+    <tr><th>Capture type</th><th>Use case</th><th>Status</th></tr>
+    <tr><td><code>CAMERA</code></td><td>ONT mounted, fiber box, rack front</td><td><span class="badge live">Supported (image picker)</span></td></tr>
+    <tr><td><code>SCREENSHOT</code></td><td>Activation status screen (changes per task/vendor)</td><td><span class="badge progress">Upload as image; no screenshot picker</span></td></tr>
+    <tr><td><code>VIDEO</code></td><td>Cable routing walkthrough, splice process</td><td><span class="badge pending">Not implemented</span></td></tr>
+    <tr><td><code>QR_SCAN</code> / <code>BARCODE</code></td><td>Asset tags, drum labels</td><td><span class="badge pending">Not implemented</span></td></tr>
+  </table>
+
+  <div class="card warn">
+    <strong>Video note:</strong> Video evidence needs frame extraction for AI (sample key frames → vision/OCR) or a separate video-analysis pipeline. For POC, define video groups in the profile but process frame snapshots through the same AI path. Store <code>videoFlag: true</code> in photo metadata; max duration and max file size should be profile-configurable.
+  </div>
+
+  <!-- 9. RULES -->
+  <h2 id="rules">9. Validation Rules &amp; Strategy</h2>
+  <p>Each evidence group declares how it will be validated:</p>
+  <pre>{
+  "evidenceGroupId": "ONT_SERIAL_LABEL",
+  "validationStrategy": "AI",
+  "validationRuleIds": [
+    "OCR_SERIAL",
+    "MATCH_INVENTORY"
+  ]
+}</pre>
+
+  <h3>Separation of concerns</h3>
+  <table>
+    <tr><th>Layer</th><th>Responsibility</th><th>Example</th></tr>
+    <tr><td><strong>AI Extraction</strong></td><td>Read image → produce facts + confidence</td><td><code>serialNumber: "41444", confidence: 0.97</code></td></tr>
+    <tr><td><strong>Validation Rules</strong></td><td>Compare facts → PASS/FAIL</td><td><code>MATCH_INVENTORY</code>, <code>POWER_WITHIN_RANGE</code></td></tr>
+    <tr><td><strong>Metadata Rules</strong></td><td>Check capture context</td><td><code>GPS_WITHIN</code> 500m, <code>TIMESTAMP_WITHIN</code> job window</td></tr>
+    <tr><td><strong>Cross-evidence Rules</strong></td><td>Compare facts across groups</td><td>Serial on label == serial on activation screen</td></tr>
+  </table>
+
+  <p><strong>Engine types defined in JSON</strong> (8 engines): <code>metadata</code>, <code>opencv</code>, <code>hash</code>, <code>inventory</code>, <code>ocr</code>, <code>vision</code>, <code>fraud_ai</code>, <code>cross_evidence</code>. All except <code>fraud_ai</code> (disabled in M1) execute via <code>ExpressionRuleEngine</code> when <code>enabledInM1: true</code>.</p>
+
+  <!-- 10. IMPLEMENTED -->
+  <h2 id="implemented">10. What We Have Implemented So Far</h2>
+
+  <h3>Configuration &amp; assets (<code>AIVision/</code>)</h3>
+  <ul class="compact">
+    <li><code>validation-rules.json</code> v3.0 — 3 tasks, ~45 rules, min/max 5 photos per ONT slot</li>
+    <li><code>demo-analysis-stubs.json</code> — fake AI output per photo type (all ONT + Drop Fiber types)</li>
+    <li><code>mock-inventory.json</code> — ONT serial 41444, cable assignments per task</li>
+    <li><strong>Work order context</strong> — built from PostgreSQL via <code>WorkOrderContextService</code> (task location, order, schedule). No separate JSON file.</li>
+    <li>Flyway V28/V29 — 6 vision tables; multi-photo per slot (V29 drops unique index on slot)</li>
+    <li>11 sample field images including ONT-01 through ONT-04 demo set</li>
+    <li>Gradle <code>copyVisionAssets</code> syncs the JSON configs into WFMBackend at build time</li>
+  </ul>
+
+  <h3>Backend — rules engine &amp; services (live)</h3>
+  <ul class="compact">
+    <li><code>ExpressionEvaluator</code> — operators: EQUALS, BETWEEN, ALL, GPS_WITHIN, UNIQUE_HASH, MATCH_CONTEXT, …</li>
+    <li><code>ExpressionRuleEngine</code> + <code>RuleEngineRegistry</code> — one engine per <code>EngineType</code></li>
+    <li><code>EvidenceContextBuilder</code> — builds evidence from uploads + demo stubs</li>
+    <li><code>TaskEvaluationService</code> — photo validate + full task evaluate</li>
+    <li><code>DemoVisionProvider</code> — stub AI (ignores image pixels)</li>
+    <li>Unit tests: <code>ExpressionEvaluatorTest</code>, vision service tests (Gradle)</li>
+  </ul>
+
+  <h3>Backend APIs (live)</h3>
+  <table>
+    <tr><th>Endpoint</th><th>Status</th></tr>
+    <tr><td><code>GET /api/v1/vision/health</code></td><td>✅ public</td></tr>
+    <tr><td><code>GET /api/v1/vision/tasks/{id}/validation-profile</code></td><td>✅ all 3 fiber tasks</td></tr>
+    <tr><td><code>GET /api/v1/vision/tasks/{id}/assigned-inventory</code></td><td>✅ mock UIM</td></tr>
+    <tr><td><code>POST /api/v1/vision/tasks/{id}/photos</code></td><td>✅ multipart, multi-photo per slot</td></tr>
+    <tr><td><code>GET /api/v1/vision/tasks/{id}/photos</code></td><td>✅</td></tr>
+    <tr><td><code>GET /api/v1/vision/photos/{id}/content</code></td><td>✅</td></tr>
+    <tr><td><code>POST /api/v1/vision/photos/{id}/validate</code></td><td>✅ all photo types (config-driven)</td></tr>
+    <tr><td><code>POST /api/v1/vision/tasks/{id}/evaluate</code></td><td>✅ per-slot + task rules → <code>canComplete</code></td></tr>
+  </table>
+
+  <h3>Mobile (WFMMobile)</h3>
+  <ul class="compact">
+    <li>Dynamic "Required Photos" section on Task Detail — loads profile from backend</li>
+    <li>Camera + gallery upload per slot (1–5 photos enforced by backend)</li>
+    <li>Auto-validate after upload for <strong>all</strong> photo types (not only serial label)</li>
+    <li>PASS/FAIL badge and message display per slot</li>
+    <li><code>evaluateTask()</code> called before Complete — blocks until <code>canComplete: true</code></li>
+    <li>Photos persist server-side (survive app restart)</li>
+  </ul>
+
+  <h3>Tooling &amp; local verification (July 2026)</h3>
+  <ul class="compact">
+    <li><code>scripts/test-vision-api.ps1</code> — 9-step API smoke test (health → evaluate)</li>
+    <li>Docker stack: <code>wfm-integrated-postgres</code> + <code>wfm-integrated-backend</code></li>
+    <li>Flyway V28/V29 applied; <code>task_photos</code> rows verified after upload</li>
+  </ul>
+
+  <!-- 11. GAPS -->
+  <h2 id="gaps">11. Where We Are Lacking</h2>
+
+  <table>
+    <tr><th>Gap</th><th>Impact on demo / product</th><th>Priority</th></tr>
+    <tr>
+      <td>AI is stubbed (ignores image)</td>
+      <td>Any photo can pass if stub says so — must disclose in demo</td>
+      <td><span class="badge progress">P1 — honest POC</span></td>
+    </tr>
+    <tr>
+      <td>No in-app camera with live GPS</td>
+      <td>Mobile may fail GPS geofence unless coords match job site</td>
+      <td><span class="badge progress">P1</span></td>
+    </tr>
+    <tr>
+      <td>Evaluation not persisted to DB</td>
+      <td><code>photo_analyses</code>, <code>evidence</code>, <code>evaluation_results</code> tables empty</td>
+      <td><span class="badge progress">P1</span></td>
+    </tr>
+    <tr>
+      <td>No offline capture queue</td>
+      <td>Underground scenario not supported</td>
+      <td><span class="badge progress">P2</span></td>
+    </tr>
+    <tr>
+      <td>Multi-photo best-OCR aggregation</td>
+      <td>Stub returns same facts per slot; no confidence-based pick</td>
+      <td><span class="badge progress">P2</span></td>
+    </tr>
+    <tr>
+      <td>No guided capture UI</td>
+      <td>Technicians lack framing hints / sample images in app</td>
+      <td><span class="badge progress">P2</span></td>
+    </tr>
+    <tr>
+      <td>No WFMApp supervisor view</td>
+      <td>Managers cannot review evidence in admin portal</td>
+      <td><span class="badge progress">P2</span></td>
+    </tr>
+    <tr>
+      <td>Drop Fiber / Site Survey not mobile-demoed</td>
+      <td>Rules exist; primary demo is ONT task</td>
+      <td><span class="badge progress">P2</span></td>
+    </tr>
+    <tr>
+      <td>Video capture not supported</td>
+      <td>Cannot demo cable routing video evidence</td>
+      <td><span class="badge progress">P3</span></td>
+    </tr>
+    <tr>
+      <td>Real Azure Vision / UIM not connected</td>
+      <td>Production readiness</td>
+      <td><span class="badge progress">P3 — production</span></td>
+    </tr>
+    <tr>
+      <td><code>fraud_ai</code> engine disabled</td>
+      <td>Advanced fraud rules in JSON not executed</td>
+      <td><span class="badge progress">P3</span></td>
+    </tr>
+  </table>
+
+  <div class="card good">
+    <strong>M1 demo status (July 2026).</strong> All 4 ONT evidence groups validate; config-driven rules engine runs enabled rules; task evaluate API returns <code>canComplete</code>; mobile blocks Complete until evaluation passes. AI facts and inventory are <strong>mocked</strong>; upload, rules, PASS/FAIL, and completion gate are <strong>real</strong>.
+  </div>
+
+  <!-- 12. WORTH -->
+  <h2 id="worth">12. Is This Worth It?</h2>
+
+  <div class="card good">
+    <h3>Yes — strong business and technical case</h3>
+    <ul>
+      <li><strong>Reusable platform:</strong> Task-driven Validation Profiles mean ONT, Drop Fiber, Server Rack, and future tasks are configuration — not new apps.</li>
+      <li><strong>Clear separation:</strong> AI extracts facts; rules decide PASS/FAIL. This is the right model for auditability and manager trust.</li>
+      <li><strong>Evidence Group centrality:</strong> Matches how technicians work (complete a checklist of evidence types, not "upload 1 photo").</li>
+      <li><strong>POC proved the full loop:</strong> Upload → validate all slots → evaluate → completion gate on mobile with server persistence.</li>
+      <li><strong>Config already rich:</strong> 45 rules, fraud detection, cross-evidence, metadata rules — the design scales.</li>
+    </ul>
+  </div>
+
+  <div class="card danger">
+    <h3>Risks if gaps are not closed</h3>
+    <ul>
+      <li>Demo can show full ONT story with stub AI — disclose that pixels are not analyzed yet.</li>
+      <li>Stub AI means no real accuracy metrics — production needs Azure/pilot with real field images.</li>
+      <li>Without offline support, underground fiber work (your key scenario) will fail in the field.</li>
+      <li>Without live GPS from mobile, geofence rules may fail unless test coords match job site.</li>
+    </ul>
+  </div>
+
+  <!-- 13. DEMO -->
+  <h2 id="demo">13. Demo Guide for Stakeholders</h2>
+
+  <div class="card demo">
+    <h3>What you CAN demo today (20–25 minutes)</h3>
+    <ol>
+      <li><strong>Login</strong> as Jordan Hayes: <code>jordan.hayes@wfm.local</code> / <code>tech123</code></li>
+      <li>Open work order <strong>WFM-FIBR-2025-0008</strong> → task <strong>ONT Install &amp; Activation</strong></li>
+      <li>Tap <strong>Start</strong> (task must be <code>in_progress</code>)</li>
+      <li>Show <strong>Required Photos</strong> — 4 evidence groups, 1–5 photos each, expected serial <strong>41444</strong></li>
+      <li>Upload all 4 slots using demo images from <code>AIVision/assets/Images/</code> (see table below)</li>
+      <li>Show <strong>PASS</strong> on each slot after auto-validate</li>
+      <li>Tap <strong>Complete</strong> — blocked until all groups pass evaluate</li>
+      <li>After all PASS: Complete succeeds</li>
+      <li>Optional: run <code>.\scripts\test-vision-api.ps1</code> for API-level proof</li>
+    </ol>
+  </div>
+
+  <h3>Demo images (ONT task — slot mapping)</h3>
+  <table>
+    <tr><th>Slot</th><th>Evidence group</th><th>File</th></tr>
+    <tr><td>1</td><td>ONT Serial Label</td><td><code>CPS or CX Battery details.jpeg</code> (serial 41444)</td></tr>
+    <tr><td>2</td><td>Mounted ONT</td><td><code>ONT-02-Mounted-ONT-PON-Connected.jpg</code></td></tr>
+    <tr><td>3</td><td>Power Meter</td><td><code>ONT-03-Fiber-Distribution-Internal.jpg</code></td></tr>
+    <tr><td>4</td><td>Activation Screen</td><td><code>ONT-04-Activation-Screen-Success.jpg</code></td></tr>
+  </table>
+
+  <div class="card warn">
+    <h3>What to say clearly in the demo</h3>
+    <ul>
+      <li><em>"The full workflow is real — upload, server storage, rules engine, PASS/FAIL per evidence group, completion gate."</em></li>
+      <li><em>"AI extraction is simulated — stubs return fixed facts from JSON regardless of image. Production swaps in Azure Vision."</em></li>
+      <li><em>"Rules are config-driven — 45 rules in JSON, same engine for Site Survey, Drop Fiber, and ONT Install."</em></li>
+      <li><em>"GPS and timestamp rules run when metadata is provided; next step is in-app capture with live GPS."</em></li>
+    </ul>
+  </div>
+
+  <!-- 14. TESTING -->
+  <h2 id="testing">14. What to Test &amp; How to Test</h2>
+
+  <div class="card info">
+    <strong>Prerequisites.</strong> Docker running with Postgres + backend, or local Spring Boot on port 8080. After pulling vision code, <strong>rebuild the backend image</strong> — an old container will return 500 on <code>/evaluate</code>.
+  </div>
+
+  <h3>A. Environment setup</h3>
+  <pre># From repo root
+docker compose up postgres -d
+docker compose up -d --build wfmbackend
+
+# Verify health (no auth)
+curl http://localhost:8080/api/v1/vision/health
+
+# Sync config only (if running Spring Boot locally)
+cd WFMBackend && ./gradlew copyVisionAssets</pre>
+
+  <h3>B. Automated API smoke test (recommended first)</h3>
+  <pre># From repo root (PowerShell)
+.\scripts\test-vision-api.ps1</pre>
+  <p>Covers: health → login → validation profile → inventory → upload all 4 slots → list → download → validate each → evaluate. Smoke test uses GPS matching seeded task location (<code>41.944, -87.694</code> Chicago) or <code>META_GPS_GEOFENCE</code> may fail.</p>
+
+  <h3>C. Unit tests (backend)</h3>
+  <pre>cd WFMBackend
+./gradlew test --tests "com.wfm.integrated.vision.*"</pre>
+
+  <h3>D. Manual API checks (Postman or curl)</h3>
+  <table>
+    <tr><th>#</th><th>Test</th><th>How</th><th>Expected</th></tr>
+    <tr><td>1</td><td>Health</td><td><code>GET /api/v1/vision/health</code></td><td><code>status: healthy</code>, <code>validationTasks: 3</code></td></tr>
+    <tr><td>2</td><td>Login</td><td><code>POST /auth/login</code> body <code>jordan.hayes@wfm.local</code> / <code>tech123</code></td><td>JWT <code>access_token</code></td></tr>
+    <tr><td>3</td><td>Profile — 3 tasks</td><td><code>GET .../tasks/{id}/validation-profile</code> with Bearer token</td><td>Task 1: 3 photos / 15 rules; Task 2: 3 / 21; Task 3: 4 / 23</td></tr>
+    <tr><td>4</td><td>Inventory</td><td><code>GET .../tasks/7ff4f6e53261782ba341ff25/assigned-inventory</code></td><td>ONT serial <code>41444</code></td></tr>
+    <tr><td>5</td><td>Upload</td><td><code>POST .../photos</code> multipart: file, photoSlot, photoType, gpsLat, gpsLng</td><td>201-style JSON with <code>id</code>, <code>status: uploaded</code></td></tr>
+    <tr><td>6</td><td>Validate</td><td><code>POST .../photos/{id}/validate</code></td><td><code>pass: true/false</code>, <code>message</code>, <code>facts</code></td></tr>
+    <tr><td>7</td><td>Evaluate</td><td><code>POST .../tasks/{id}/evaluate</code></td><td><code>slots[]</code> per group, <code>canComplete</code>, <code>taskRules[]</code></td></tr>
+    <tr><td>8</td><td>Wrong process</td><td>Profile for non-fiber task</td><td>Business rule error — vision not enabled</td></tr>
+  </table>
+
+  <p><strong>Task instance IDs</strong> (work order WFM-FIBR-2025-0008):</p>
+  <ul class="compact">
+    <li>Step 1 Site Survey: <code>5dfff63611e7a5390b75a50f</code></li>
+    <li>Step 2 Drop Fiber: <code>21d8e9246765f02cfb02c525</code></li>
+    <li>Step 3 ONT Install: <code>7ff4f6e53261782ba341ff25</code></li>
+  </ul>
+
+  <h3>E. Database verification (PostgreSQL)</h3>
+  <pre>docker exec wfm-integrated-postgres psql -U wfm -d wfm -c \
+  "SELECT version, description, success FROM flyway_schema_history WHERE version IN ('5','6');"
+
+docker exec wfm-integrated-postgres psql -U wfm -d wfm -c \
+  "SELECT id, capture_step, photo_type, status, gps_lat, gps_lng FROM task_photos
+   WHERE task_instance_id = '7ff4f6e53261782ba341ff25' ORDER BY uploaded_at;"</pre>
+  <p>Expect: V5 + V6 applied; rows in <code>task_photos</code> after upload. <code>photo_analyses</code>, <code>evidence</code>, <code>evaluation_results</code> remain empty until persistence is implemented.</p>
+
+  <h3>F. Full ONT end-to-end (API)</h3>
+  <p>Upload and validate one photo per slot (1–4) with demo images, then evaluate. All four slots should show <code>pass: true</code>. <code>canComplete: true</code> only if no duplicate-hash fraud rule failure (see gotchas).</p>
+
+  <h3>G. Mobile app test</h3>
+  <ol class="compact">
+    <li>Copy <code>WFMMobile/.env.example</code> → <code>.env</code>; set <code>EXPO_PUBLIC_WFM_BACKEND_URL=http://localhost:8080</code> (emulator uses <code>10.0.2.2</code> automatically on Android).</li>
+    <li>Start Expo: <code>cd WFMMobile && npx expo start</code></li>
+    <li>Login Jordan Hayes → open ONT task → <strong>Start</strong></li>
+    <li>Copy demo images to device gallery (<code>Pictures/WFM-Demo/</code>)</li>
+    <li>Upload each slot → confirm PASS badge</li>
+    <li>Tap <strong>Complete</strong> — should fail until evaluate passes</li>
+    <li>Re-open completed tasks (Emily Foster step 1) — upload disabled</li>
+  </ol>
+
+  <h3>H. Negative / edge-case tests</h3>
+  <table>
+    <tr><th>Scenario</th><th>How</th><th>Expected</th></tr>
+    <tr><td>GPS outside job site</td><td>Upload with <code>gpsLat=12.97</code> (Bangalore)</td><td>Validate FAIL — <code>META_GPS_GEOFENCE</code></td></tr>
+    <tr><td>Duplicate image hash</td><td>Upload same file multiple times to slot 1, then evaluate</td><td><code>FRAUD_DUPLICATE_IN_JOB</code> fails; <code>canComplete: false</code></td></tr>
+    <tr><td>Complete without photos</td><td>Evaluate with empty task</td><td>Slots incomplete; <code>canComplete: false</code></td></tr>
+    <tr><td>Upload on completed task</td><td>Emily Foster step 1 (completed)</td><td>Mobile capture disabled</td></tr>
+    <tr><td>Stale Docker image</td><td>POST evaluate on old backend</td><td>500 — rebuild with <code>docker compose build wfmbackend</code></td></tr>
+  </table>
+
+  <h3>I. Test checklist (sign-off)</h3>
+  <table>
+    <tr><th>Area</th><th>Pass criteria</th></tr>
+    <tr><td>Infrastructure</td><td>Postgres healthy; Flyway V28/V29; backend <code>/health</code> + <code>/vision/health</code></td></tr>
+    <tr><td>Config</td><td>3 tasks return profiles; rules count matches JSON</td></tr>
+    <tr><td>Upload</td><td>Photos in <code>task_photos</code>; downloadable via content API</td></tr>
+    <tr><td>Validate</td><td>All 4 ONT types return PASS with demo images + correct GPS</td></tr>
+    <tr><td>Evaluate</td><td>Per-slot rules listed; <code>canComplete</code> reflects completeness</td></tr>
+    <tr><td>Mobile</td><td>PASS/FAIL badges; Complete blocked until evaluate OK</td></tr>
+    <tr><td>Unit tests</td><td><code>com.wfm.integrated.vision.*</code> green in Gradle</td></tr>
+  </table>
+
+  <!-- 15. ROADMAP -->
+  <h2 id="roadmap">15. Implementation Roadmap</h2>
+
+  <table>
+    <tr><th>Phase</th><th>Deliverable</th><th>Status</th></tr>
+    <tr>
+      <td><strong>Phase 0 — Design</strong></td>
+      <td>Workflow, tasks, evidence groups, rules JSON, architecture</td>
+      <td><span class="badge done">✅ Done</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 1 — POC Slice 1</strong></td>
+      <td>ONT Serial Label: upload → validate → PASS/FAIL</td>
+      <td><span class="badge done">✅ Done</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 2 — POC Slices 2–4</strong></td>
+      <td>Mounted ONT, Power Meter, Activation Screen validation (stubs)</td>
+      <td><span class="badge done">✅ Done</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 3 — Task gate</strong></td>
+      <td><code>POST /tasks/{id}/evaluate</code>, block Complete on mobile</td>
+      <td><span class="badge done">✅ Done</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 4 — Metadata &amp; capture</strong></td>
+      <td>In-app camera, live GPS/time, offline queue, evidence persistence</td>
+      <td><span class="badge pending">🔜 Next</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 5 — Rule engine</strong></td>
+      <td>Execute rules from JSON; metadata, cross-evidence, hash engines</td>
+      <td><span class="badge done">✅ Done</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 6 — Production AI</strong></td>
+      <td>Azure Vision/OCR, live UIM inventory, accuracy tuning</td>
+      <td><span class="badge pending">Future</span></td>
+    </tr>
+    <tr>
+      <td><strong>Phase 7 — Platform</strong></td>
+      <td>Guided capture, video, supervisor dashboard, multi-task rollout</td>
+      <td><span class="badge pending">Future</span></td>
+    </tr>
+  </table>
+
+  <h3>Recommended TDS expansions (70–100 page spec over time)</h3>
+  <ul class="compact">
+    <li>Database ER diagrams (tables and relationships)</li>
+    <li>API contracts (request/response payloads for all endpoints)</li>
+    <li>Validation Profiles per task in JSON (with <code>captureType</code>)</li>
+    <li>Metadata schemas (photo-level and evidence-group-level)</li>
+    <li>Rules Engine execution flow with sequence diagrams</li>
+    <li>Mobile workflow and offline synchronization</li>
+    <li>Integration contracts with WFM and Oracle UIM</li>
+    <li>State transitions for work orders, tasks, evidence groups, validation results</li>
+  </ul>
+
+  <div class="card info" style="margin-top:2rem">
+    <strong>Related documents in this repo</strong>
+    <ul class="compact">
+      <li><code>AIVision/docs/POC-SO-FAR-EXPLAINER.md</code> — stakeholder-friendly POC summary</li>
+      <li><code>AIVision/docs/BUILD-STATUS-AND-NEXT-STEPS.md</code> — technical build status</li>
+      <li><code>AIVision/docs/TASK-VALIDATION-RULES.html</code> — per-task rule specification</li>
+      <li><code>AIVision/docs/VISION-ARCHITECTURE-EXPLAINED.html</code> — architecture rationale</li>
+      <li><code>AIVision/assets/validation/validation-rules.json</code> — source of truth for profiles</li>
+    </ul>
+  </div>
+
+  <p style="color:var(--muted); font-size:.85rem; margin-top:3rem; text-align:center">
+    WFM Integrated · AI Vision Validation · Project Design &amp; Progress · 8 July 2026
+  </p>
+</div>
+</body>
+</html>

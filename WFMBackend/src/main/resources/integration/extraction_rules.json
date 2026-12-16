@@ -1,0 +1,39 @@
+{
+  "description": "Configurable extraction rules for identifying processes and tasks from order payloads",
+  "version": "1.0",
+  "rules": [
+    {
+      "id": "dynamic_process_from_category",
+      "description": "Extract dynamic process name from the top-level category field",
+      "type": "process",
+      "enabled": true,
+      "extraction": {
+        "source_field": "category",
+        "process_name_template": "{category}",
+        "execution_mode": "DYNAMIC",
+        "default_priority": "medium"
+      },
+      "conditions": {
+        "field_must_exist": ["category"],
+        "field_must_not_be_empty": ["category"]
+      }
+    },
+    {
+      "id": "tasks_from_service_order_items",
+      "description": "Extract tasks from serviceOrderItem nodes",
+      "type": "task",
+      "enabled": true,
+      "extraction": {
+        "source_field": "serviceOrderItem",
+        "task_name_template": "{service.category}-{service.serviceType}",
+        "task_type": "user_task",
+        "default_priority": "medium",
+        "estimated_duration_minutes": 60
+      },
+      "conditions": {
+        "field_must_exist": ["serviceOrderItem"],
+        "item_fields_must_exist": ["service.category", "service.serviceType"]
+      }
+    }
+  ]
+}

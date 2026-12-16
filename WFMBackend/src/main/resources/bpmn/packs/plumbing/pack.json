@@ -1,0 +1,14 @@
+{
+  "id": "plumbing",
+  "name": "Plumbing",
+  "description": "Starter pack for emergency, scheduled install, and inspection. Coming soon.",
+  "industry": "plumbing",
+  "version": "0.1",
+  "available": false,
+  "roles": [
+    { "id": "dispatcher", "label": "Dispatcher" },
+    { "id": "plumber", "label": "Plumber" },
+    { "id": "inspector", "label": "Inspector" }
+  ],
+  "processes": []
+}

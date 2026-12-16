@@ -1,0 +1,1311 @@
+{
+  "version": "4.1",
+  "generatedAt": "2026-06-26",
+  "description": "Reusable validation profiles keyed by enterprise task definition ID (TASK-xxxx). Process step keys (e.g. feasibility-step-3) resolve via processStepAliases until BPMN emits TASK ids directly.",
+  "scope": "task_definition_catalog",
+  "mockInventoryFile": "mock-inventory.json",
+  "ruleLoadingPolicy": "task_definition",
+  "bulkUploadEnabled": false,
+  "guidedCaptureEnabled": false,
+  "engines": {
+    "metadata": {
+      "requiresAi": false,
+      "description": "GPS, timestamp \u2014 from photo EXIF / device"
+    },
+    "opencv": {
+      "requiresAi": false,
+      "description": "Blur, brightness, glare \u2014 local image quality"
+    },
+    "hash": {
+      "requiresAi": false,
+      "description": "Duplicate detection via content hash"
+    },
+    "inventory": {
+      "requiresAi": false,
+      "description": "String/numeric compare after OCR or UIM lookup"
+    },
+    "ocr": {
+      "requiresAi": true,
+      "description": "Text extraction from labels, meters, screens"
+    },
+    "vision": {
+      "requiresAi": true,
+      "description": "Object/scene detection, installation quality"
+    },
+    "fraud_ai": {
+      "requiresAi": true,
+      "description": "Printed photo, tampering, replay, AI-generated image"
+    },
+    "cross_evidence": {
+      "requiresAi": false,
+      "description": "Compare evidence fields across photos (inputs may be AI-derived)"
+    }
+  },
+  "workOrder": {
+    "orderId": "4cd3008cbdd8cce598194b19",
+    "externalId": "WFM-FIBR-2025-0008",
+    "category": "Fiber Installation",
+    "processId": "fiber_feasibility_check",
+    "processName": "Fiber Feasibility Check"
+  },
+  "globalRules": {
+    "metadata": [
+      {
+        "ruleId": "META_GPS_GEOFENCE",
+        "name": "GPS within job boundary",
+        "scope": "photo",
+        "engine": "metadata",
+        "requiresAi": false,
+        "enabledInM1": true,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001",
+          "TASK-ROOF-MINOR-REPAIR",
+          "TASK-ROOF-LEAK-MITIGATION"
+        ],
+        "expression": {
+          "operator": "GPS_WITHIN",
+          "left": "metadata.gps",
+          "right": "workOrder.location",
+          "params": {
+            "radiusMeters": 500
+          }
+        },
+        "decisionMessages": {
+          "pass": "GPS within job boundary",
+          "fail": "GPS outside job boundary"
+        }
+      },
+      {
+        "ruleId": "META_TIMESTAMP_IN_JOB",
+        "name": "Timestamp within work order duration",
+        "scope": "photo",
+        "engine": "metadata",
+        "requiresAi": false,
+        "enabledInM1": true,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ],
+        "expression": {
+          "operator": "TIMESTAMP_WITHIN",
+          "left": "metadata.capturedAt",
+          "right": "workOrder.scheduledWindow"
+        },
+        "decisionMessages": {
+          "pass": "Timestamp within work order window.",
+          "fail": "Timestamp outside scheduled window."
+        }
+      }
+    ],
+    "fraud": [
+      {
+        "ruleId": "FRAUD_DUPLICATE_IN_JOB",
+        "name": "Duplicate image within job",
+        "scope": "work_order",
+        "engine": "hash",
+        "requiresAi": false,
+        "enabledInM1": true,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ],
+        "expression": {
+          "operator": "UNIQUE_HASH",
+          "left": "photos"
+        },
+        "decisionMessages": {
+          "pass": "No duplicate images.",
+          "fail": "Duplicate image detected within this job."
+        }
+      },
+      {
+        "ruleId": "FRAUD_DUPLICATE_ACROSS_JOBS",
+        "name": "Duplicate image across jobs",
+        "scope": "tenant",
+        "engine": "hash",
+        "requiresAi": false,
+        "enabledInM1": false,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ],
+        "expression": {
+          "operator": "UNIQUE_HASH_GLOBAL",
+          "left": "photos"
+        }
+      },
+      {
+        "ruleId": "FRAUD_PRINTED_PHOTO",
+        "name": "Printed photo detection",
+        "scope": "photo",
+        "engine": "fraud_ai",
+        "requiresAi": true,
+        "enabledInM1": false,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ]
+      },
+      {
+        "ruleId": "FRAUD_EDITED_IMAGE",
+        "name": "Edited or manipulated image",
+        "scope": "photo",
+        "engine": "fraud_ai",
+        "requiresAi": true,
+        "enabledInM1": false,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ]
+      },
+      {
+        "ruleId": "FRAUD_SCREEN_REPLAY",
+        "name": "Screen replay attack",
+        "scope": "photo",
+        "engine": "fraud_ai",
+        "requiresAi": true,
+        "enabledInM1": false,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ]
+      },
+      {
+        "ruleId": "FRAUD_AI_GENERATED",
+        "name": "AI-generated image detection",
+        "scope": "photo",
+        "engine": "fraud_ai",
+        "requiresAi": true,
+        "enabledInM1": false,
+        "appliesToTasks": [
+          "TASK-1003",
+          "TASK-1002",
+          "TASK-1001"
+        ]
+      }
+    ]
+  },
+  "processStepAliases": {
+    "feasibility-step-1": "TASK-1003",
+    "feasibility-step-2": "TASK-1002",
+    "feasibility-step-3": "TASK-1001",
+    "capture_evidence": "TASK-EQ-REPLACE",
+    "verify_equipment": "TASK-EQ-VERIFY",
+    "roofing-minor-repair": "TASK-ROOF-MINOR-REPAIR",
+    "Task_MinorRepair": "TASK-ROOF-MINOR-REPAIR",
+    "roofing-temporary-mitigation": "TASK-ROOF-LEAK-MITIGATION",
+    "Task_LeakMitigation": "TASK-ROOF-LEAK-MITIGATION"
+  },
+  "taskDefinitions": {
+    "TASK-1003": {
+      "name": "Feasibility & Site Survey",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "FIBER_CABINET",
+          "label": "Fiber Cabinet",
+          "sampleImage": "Circle Manhole - Airtel.jpeg"
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "PREMISE",
+          "label": "Customer Premise",
+          "sampleImage": "Customer Switch(CX) or (CPE) Outer Photo.jpeg"
+        },
+        {
+          "photoSlot": 3,
+          "photoType": "DROP_FIBER",
+          "label": "Drop Fiber Route",
+          "sampleImage": "ADSS - Overhead fibercable.jpeg"
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "T1_IMG_QUALITY",
+          "name": "Image quality (blur, brightness, glare)",
+          "scope": "photo",
+          "photoSlot": null,
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          }
+        },
+        {
+          "ruleId": "T1_CABINET_DETECTED",
+          "name": "Cabinet or manhole detected",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "FIBER_CABINET",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.cabinetOrManholeDetected",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T1_OPERATOR_BRANDING",
+          "name": "Operator branding readable",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "FIBER_CABINET",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "severity": "WARNING",
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.operatorBranding"
+          }
+        },
+        {
+          "ruleId": "T1_PREMISE_DETECTED",
+          "name": "Building or enclosure detected",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "PREMISE",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.enclosureDetected",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T1_ENTRY_VISIBLE",
+          "name": "Entry point or cables entering visible",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "PREMISE",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.cablesEntering",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T1_CABLE_VISIBLE",
+          "name": "Cable visible in route context",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "DROP_FIBER",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.cableDetected",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T1_SUPPORT_VISIBLE",
+          "name": "Pole or support visible",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "DROP_FIBER",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "severity": "WARNING",
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.supportType"
+          }
+        },
+        {
+          "ruleId": "T1_ROUTE_VISIBLE",
+          "name": "Fiber route context visible",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "DROP_FIBER",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.routingContext"
+          }
+        }
+      ],
+      "excludedCategories": [
+        "power_meter",
+        "ont_serial",
+        "activation_screen",
+        "pon_lan",
+        "ont_inventory",
+        "cross_evidence"
+      ]
+    },
+    "TASK-1002": {
+      "name": "Drop Fiber & Splice",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "DROP_FIBER",
+          "label": "Cable Specification",
+          "sampleImage": "ADSS - Overhead fibercable.jpeg"
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "DROP_FIBER",
+          "label": "Manufacturer Label",
+          "sampleImage": "Cable Manufacture.jpeg"
+        },
+        {
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "label": "Cable Routing",
+          "sampleImage": "Aerial Loop on Tree.jpeg",
+          "sampleNote": "FAIL example \u2014 use demo stub for PASS"
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "T2_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          }
+        },
+        {
+          "ruleId": "T2_OCR_CABLE_TYPE",
+          "name": "OCR cable type",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "DROP_FIBER",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.cableType"
+          }
+        },
+        {
+          "ruleId": "T2_OCR_FIBER_COUNT",
+          "name": "OCR fiber count",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "DROP_FIBER",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.fiberCount"
+          }
+        },
+        {
+          "ruleId": "T2_OCR_MANUFACTURER_LABEL",
+          "name": "OCR manufacturer on specification label",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "DROP_FIBER",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "severity": "WARNING",
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.manufacturer"
+          }
+        },
+        {
+          "ruleId": "T2_INV_CABLE_TYPE_MATCH",
+          "name": "Cable type matches assigned inventory expectation",
+          "scope": "task",
+          "photoSlot": 1,
+          "engine": "inventory",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.bySlot.1.cableType",
+            "right": "inventory.assignedResources[0].expectedFromLabel.cableType"
+          },
+          "failMessage": "OCR cable type does not match expected ADSS"
+        },
+        {
+          "ruleId": "T2_INV_MANUFACTURER_MATCH",
+          "name": "Manufacturer matches assigned inventory expectation",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "DROP_FIBER",
+          "engine": "inventory",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "CONTAINS",
+            "left": "evidence.manufacturer",
+            "right": "inventory.assignedResources[0].expectedFromLabel.manufacturer"
+          },
+          "failMessage": "Manufacturer OCR does not match expected FINOLEX"
+        },
+        {
+          "ruleId": "T2_OCR_MANUFACTURER_READABLE",
+          "name": "Manufacturer embossing readable",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "DROP_FIBER",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.manufacturer"
+          }
+        },
+        {
+          "ruleId": "T2_INV_PART_NUMBER",
+          "name": "UIM part number FBR-CABLE-100 assigned",
+          "scope": "task",
+          "engine": "inventory",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "severity": "WARNING",
+          "expression": {
+            "operator": "EQUALS",
+            "left": "inventory.assignedResources[0].partNumber",
+            "right": "FBR-CABLE-100"
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_CABLE_VISIBLE",
+          "name": "Cable clearly visible end-to-end",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.cableDetected",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_NO_SHARP_BENDS",
+          "name": "No sharp bends",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.sharpBendsDetected",
+            "right": false
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_NO_IMPROPER_SUPPORT",
+          "name": "No unsafe placement (tree loop, improvised support)",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.improperSupportDetected",
+            "right": false
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_NO_LOOSE_CONNECTIONS",
+          "name": "No loose connections",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": false,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.looseConnectionsDetected",
+            "right": false
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_NO_CABLE_STRESS",
+          "name": "Cable not under stress",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": false,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.cableUnderStress",
+            "right": false
+          }
+        },
+        {
+          "ruleId": "T2_ROUTE_STRAIGHT_ALIGNMENT",
+          "name": "Straight alignment where applicable",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "CABLING_WIRING",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": false,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.straightAlignment",
+            "right": true
+          }
+        }
+      ],
+      "excludedCategories": [
+        "power_meter",
+        "ont_serial",
+        "activation_screen",
+        "pon_lan",
+        "ont_mount_quality"
+      ]
+    },
+    "TASK-1001": {
+      "name": "ONT Install & Activation",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "ONT_SERIAL_LABEL",
+          "label": "ONT Serial Label",
+          "sampleImage": "CPS-or-CX-Battery-details.jpeg",
+          "sampleNote": "Upload: CPS or CX Battery details.jpeg (serial 41444 \u2014 demo PASS)",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "label": "Mounted ONT",
+          "sampleImage": "ONT-02-Mounted-ONT-PON-Connected.jpg",
+          "sampleNote": "White GX ONT on grill, PON light on, fiber connected",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 3,
+          "photoType": "POWER_METER",
+          "label": "Power Meter",
+          "sampleImage": "ONT-03-Fiber-Distribution-Internal.jpg",
+          "sampleNote": "Placeholder \u2014 no meter photo; use internal fiber view or any clear photo for stub demo (-18.5 dBm)",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 4,
+          "photoType": "ACTIVATION_SCREEN",
+          "label": "Activation Screen",
+          "sampleImage": "ONT-04-Activation-Screen-Success.jpg",
+          "sampleNote": "Mobile screenshot: ONT STATUS UP, Fiber Power -21.024 dBm",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "T3_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          },
+          "decisionMessages": {
+            "pass": "Image quality passed.",
+            "fail": "Image quality check failed."
+          }
+        },
+        {
+          "ruleId": "T3_OCR_SERIAL",
+          "name": "OCR serial number from label",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "ONT_SERIAL_LABEL",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.serialNumber"
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "Serial number read from label.",
+            "fail": "Serial number could not be read.",
+            "warning": "Serial read with low OCR confidence."
+          }
+        },
+        {
+          "ruleId": "T3_OCR_SERIAL_READABLE",
+          "name": "Serial label readable",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "ONT_SERIAL_LABEL",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.labelDetected",
+            "right": true
+          },
+          "minimumConfidence": 0.8,
+          "decisionMessages": {
+            "pass": "Serial label readable.",
+            "fail": "Serial label not readable.",
+            "warning": "Serial label readable with low confidence."
+          }
+        },
+        {
+          "ruleId": "T3_INV_SERIAL_MATCH",
+          "name": "OCR serial matches UIM assigned device",
+          "scope": "task",
+          "photoSlot": 1,
+          "engine": "inventory",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.bySlot.1.serialNumber",
+            "right": "inventory.assignedResources[0].serialNumber"
+          },
+          "failMessage": "Serial does not match UIM device 4-1650008 (expected 41444)",
+          "decisionMessages": {
+            "pass": "Serial matched inventory.",
+            "fail": "Serial mismatch."
+          }
+        },
+        {
+          "ruleId": "T3_MOUNT_DEVICE_DETECTED",
+          "name": "ONT device detected as mounted",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.deviceDetected",
+            "right": true
+          },
+          "minimumConfidence": 0.9,
+          "decisionMessages": {
+            "pass": "ONT detected successfully.",
+            "fail": "ONT could not be detected.",
+            "warning": "ONT detected with low confidence."
+          }
+        },
+        {
+          "ruleId": "T3_MOUNT_SECURE",
+          "name": "Secure mounting",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": false,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.secureMounting",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T3_MOUNT_CABLES_CONNECTED",
+          "name": "Power and fiber cables connected",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "ALL",
+            "conditions": [
+              {
+                "operator": "EQUALS",
+                "left": "evidence.powerCableConnected",
+                "right": true
+              },
+              {
+                "operator": "EQUALS",
+                "left": "evidence.fiberCableConnected",
+                "right": true
+              }
+            ]
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "Power and fiber cables connected.",
+            "fail": "Cables not fully connected.",
+            "warning": "Cable connection detected with low confidence."
+          }
+        },
+        {
+          "ruleId": "T3_PON_NOT_LAN",
+          "name": "Fiber on PON port not LAN",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.ponPortUsed",
+            "right": true
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "Fiber on PON port (not LAN).",
+            "fail": "Fiber not on PON port.",
+            "warning": "PON port usage uncertain."
+          }
+        },
+        {
+          "ruleId": "T3_METER_DETECTED",
+          "name": "Power meter detected",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "POWER_METER",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.meterDetected",
+            "right": true
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "Power meter detected.",
+            "fail": "Power meter not detected.",
+            "warning": "Power meter detected with low confidence."
+          }
+        },
+        {
+          "ruleId": "T3_OCR_DBM",
+          "name": "OCR dBm reading",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "POWER_METER",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.readingValue"
+          },
+          "minimumConfidence": 0.8,
+          "decisionMessages": {
+            "pass": "dBm reading extracted.",
+            "fail": "dBm reading not found.",
+            "warning": "dBm reading extracted with low confidence."
+          }
+        },
+        {
+          "ruleId": "T3_POWER_IN_RANGE",
+          "name": "Power reading in GPON range (-27 to -8 dBm)",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "POWER_METER",
+          "engine": "inventory",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "BETWEEN",
+            "left": "evidence.readingValue",
+            "right": [
+              -27,
+              -8
+            ]
+          },
+          "decisionMessages": {
+            "pass": "Power reading within GPON range.",
+            "fail": "Power reading outside GPON range (-27 to -8 dBm)."
+          }
+        },
+        {
+          "ruleId": "T3_METER_SCREEN_READABLE",
+          "name": "Meter screen readable, no glare",
+          "scope": "photo",
+          "photoSlot": 3,
+          "photoType": "POWER_METER",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.screenReadable",
+            "right": true
+          }
+        },
+        {
+          "ruleId": "T3_ACTIVATION_SUCCESS",
+          "name": "Activation successful",
+          "scope": "photo",
+          "photoSlot": 4,
+          "photoType": "ACTIVATION_SCREEN",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "MATCH_CONTEXT",
+            "left": "evidence.activationStatus",
+            "right": [
+              "SUCCESS",
+              "ACTIVATED",
+              "ONLINE"
+            ]
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "Activation successful.",
+            "fail": "Activation not confirmed.",
+            "warning": "Activation status uncertain."
+          }
+        },
+        {
+          "ruleId": "T3_CROSS_SERIAL_ACTIVATION",
+          "name": "Serial label matches activation screen",
+          "scope": "task",
+          "engine": "cross_evidence",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.bySlot.1.serialNumber",
+            "right": "evidence.bySlot.4.serialNumberOnScreen"
+          },
+          "decisionMessages": {
+            "pass": "Serial label matches activation screen.",
+            "fail": "Serial label does not match activation screen."
+          }
+        },
+        {
+          "ruleId": "T3_CROSS_POWER_ACTIVATION",
+          "name": "Power reading consistent with activation success",
+          "scope": "task",
+          "engine": "cross_evidence",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "severity": "WARNING",
+          "expression": {
+            "operator": "ALL",
+            "conditions": [
+              {
+                "operator": "MATCH_CONTEXT",
+                "left": "evidence.bySlot.4.activationStatus",
+                "right": [
+                  "SUCCESS"
+                ]
+              },
+              {
+                "operator": "BETWEEN",
+                "left": "evidence.bySlot.3.readingValue",
+                "right": [
+                  -27,
+                  -8
+                ]
+              }
+            ]
+          },
+          "decisionMessages": {
+            "pass": "Power reading consistent with activation.",
+            "fail": "Power reading inconsistent with activation.",
+            "warning": "Power vs activation consistency uncertain."
+          }
+        }
+      ]
+    },
+    "TASK-EQ-VERIFY": {
+      "name": "Verify Equipment (Before)",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "FAULTY_SERIAL_LABEL",
+          "label": "Faulty Equipment Serial",
+          "sampleImage": "CPS-or-CX-Battery-details.jpeg",
+          "sampleNote": "Capture serial of installed faulty CPE/ONT",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "ONT_MOUNTED",
+          "label": "Equipment Before Replacement",
+          "sampleImage": "ONT-02-Mounted-ONT-PON-Connected.jpg",
+          "sampleNote": "Before photo of equipment in situ",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "EQV_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          },
+          "decisionMessages": {
+            "pass": "Image quality passed.",
+            "fail": "Image quality check failed."
+          }
+        },
+        {
+          "ruleId": "EQV_OCR_SERIAL",
+          "name": "OCR faulty serial",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "FAULTY_SERIAL_LABEL",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.serialNumber"
+          },
+          "minimumConfidence": 0.8,
+          "decisionMessages": {
+            "pass": "Faulty serial read from label.",
+            "fail": "Faulty serial could not be read."
+          }
+        }
+      ]
+    },
+    "TASK-EQ-REPLACE": {
+      "name": "ONT/CPE Replacement Evidence",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "FAULTY_SERIAL_LABEL",
+          "label": "Faulty Serial (Returned)",
+          "sampleImage": "CPS-or-CX-Battery-details.jpeg",
+          "sampleNote": "Serial of removed faulty unit",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "NEW_ONT_SERIAL_LABEL",
+          "label": "New ONT Serial Label",
+          "sampleImage": "CPS-or-CX-Battery-details.jpeg",
+          "sampleNote": "Serial of newly installed ONT (demo PASS serial 41444)",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 3,
+          "photoType": "ONT_MOUNTED",
+          "label": "New Equipment Mounted",
+          "sampleImage": "ONT-02-Mounted-ONT-PON-Connected.jpg",
+          "sampleNote": "Mounted replacement ONT",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 4,
+          "photoType": "SERVICE_TEST_SCREEN",
+          "label": "Service Test Screen",
+          "sampleImage": "ONT-04-Activation-Screen-Success.jpg",
+          "sampleNote": "Service restored confirmation screen",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "EQR_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          },
+          "decisionMessages": {
+            "pass": "Image quality passed.",
+            "fail": "Image quality check failed."
+          }
+        },
+        {
+          "ruleId": "EQR_OCR_NEW_SERIAL",
+          "name": "OCR new serial number",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "NEW_ONT_SERIAL_LABEL",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.serialNumber"
+          },
+          "minimumConfidence": 0.85,
+          "decisionMessages": {
+            "pass": "New serial number read from label.",
+            "fail": "New serial number could not be read."
+          }
+        },
+        {
+          "ruleId": "EQR_OCR_FAULTY_SERIAL",
+          "name": "OCR faulty serial number",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "FAULTY_SERIAL_LABEL",
+          "engine": "ocr",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "NOT_EMPTY",
+            "left": "evidence.serialNumber"
+          },
+          "minimumConfidence": 0.8,
+          "decisionMessages": {
+            "pass": "Faulty serial number read.",
+            "fail": "Faulty serial number could not be read."
+          }
+        }
+      ]
+    },
+    "TASK-ROOF-MINOR-REPAIR": {
+      "name": "Complete Minor Repair",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "REPAIR_DAMAGE_BEFORE",
+          "label": "Before Repair \u2013 Damage Evidence",
+          "sampleImage": "REPAIR-01-Damage-Evidence-Before.jpg",
+          "sampleNote": "Damaged area before work starts \u2014 missing/lifted shingles and torn flashing visible",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "REPAIR_COMPLETED_AFTER",
+          "label": "After Repair \u2013 Completed Work",
+          "sampleImage": "REPAIR-02-Completed-Work-After.jpg",
+          "sampleNote": "Same area after repair \u2014 new shingles aligned, flashing sealed, debris cleared",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "MR_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          },
+          "decisionMessages": {
+            "pass": "Image quality passed.",
+            "fail": "Image quality check failed."
+          }
+        },
+        {
+          "ruleId": "MR_DAMAGE_DETECTED",
+          "name": "Damage visible before repair",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "REPAIR_DAMAGE_BEFORE",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.damageDetected",
+            "right": true
+          },
+          "minimumConfidence": 0.8,
+          "failMessage": "Damage evidence not detected \u2014 capture the damaged area before starting the repair",
+          "decisionMessages": {
+            "pass": "Damage evidence detected.",
+            "fail": "Damage evidence not detected.",
+            "warning": "Damage detected with low confidence."
+          }
+        },
+        {
+          "ruleId": "MR_REPAIR_COMPLETED",
+          "name": "Repair completed, no damage remaining",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "REPAIR_COMPLETED_AFTER",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "ALL",
+            "conditions": [
+              {
+                "operator": "EQUALS",
+                "left": "evidence.repairCompleted",
+                "right": true
+              },
+              {
+                "operator": "EQUALS",
+                "left": "evidence.damageDetected",
+                "right": false
+              }
+            ]
+          },
+          "minimumConfidence": 0.8,
+          "failMessage": "Completed work not confirmed \u2014 damage still visible in the after-repair photo",
+          "decisionMessages": {
+            "pass": "Completed repair confirmed.",
+            "fail": "Completed repair not confirmed.",
+            "warning": "Completed repair detected with low confidence."
+          }
+        }
+      ]
+    },
+    "TASK-ROOF-LEAK-MITIGATION": {
+      "name": "Temporary Leak Mitigation",
+      "evidenceGroups": [
+        {
+          "photoSlot": 1,
+          "photoType": "LEAK_DAMAGE_BEFORE",
+          "label": "Before Repair \u2013 Leak/Damage Evidence",
+          "sampleImage": "LEAK-01-Damage-Evidence-Before.jpg",
+          "sampleNote": "Leaking area before work starts \u2014 missing shingles, exposed decking or water staining visible",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        },
+        {
+          "photoSlot": 2,
+          "photoType": "LEAK_MITIGATION_COMPLETED",
+          "label": "After Repair \u2013 Completed Mitigation",
+          "sampleImage": "LEAK-04-Mitigation-Completed-After.jpg",
+          "sampleNote": "Same area after mitigation \u2014 leak source sealed, no exposed decking, debris cleared",
+          "minPhotos": 1,
+          "maxPhotos": 5
+        }
+      ],
+      "validationRules": [
+        {
+          "ruleId": "LM_IMG_QUALITY",
+          "name": "Image quality",
+          "scope": "photo",
+          "engine": "opencv",
+          "requiresAi": false,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "OPENCV_QUALITY_PASS",
+            "left": "metadata.opencv"
+          },
+          "decisionMessages": {
+            "pass": "Image quality passed.",
+            "fail": "Image quality check failed."
+          }
+        },
+        {
+          "ruleId": "LM_DAMAGE_DETECTED",
+          "name": "Leak or damage visible before repair",
+          "scope": "photo",
+          "photoSlot": 1,
+          "photoType": "LEAK_DAMAGE_BEFORE",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "EQUALS",
+            "left": "evidence.damageDetected",
+            "right": true
+          },
+          "minimumConfidence": 0.8,
+          "failMessage": "Leak/damage evidence not detected \u2014 capture the leaking area before starting mitigation",
+          "decisionMessages": {
+            "pass": "Leak/damage evidence detected.",
+            "fail": "Leak/damage evidence not detected.",
+            "warning": "Leak/damage detected with low confidence."
+          }
+        },
+        {
+          "ruleId": "LM_MITIGATION_COMPLETED",
+          "name": "Mitigation completed, leak sealed",
+          "scope": "photo",
+          "photoSlot": 2,
+          "photoType": "LEAK_MITIGATION_COMPLETED",
+          "engine": "vision",
+          "requiresAi": true,
+          "enabledInM1": true,
+          "expression": {
+            "operator": "ALL",
+            "conditions": [
+              {
+                "operator": "EQUALS",
+                "left": "evidence.mitigationCompleted",
+                "right": true
+              },
+              {
+                "operator": "EQUALS",
+                "left": "evidence.leakSealed",
+                "right": true
+              }
+            ]
+          },
+          "minimumConfidence": 0.8,
+          "failMessage": "Completed mitigation not confirmed \u2014 leak source still exposed in the after-repair photo",
+          "decisionMessages": {
+            "pass": "Completed mitigation confirmed.",
+            "fail": "Completed mitigation not confirmed.",
+            "warning": "Completed mitigation detected with low confidence."
+          }
+        }
+      ]
+    }
+  },
+  "decisionPolicy": {
+    "autoApproveThreshold": 95,
+    "supervisorReviewThreshold": 80,
+    "rejectThreshold": 0,
+    "allowCompletionWithWarnings": true,
+    "taskPassCondition": "ALL_BLOCKING_RULES_PASS"
+  }
+}

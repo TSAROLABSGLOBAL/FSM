@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Concept 01 — Command Center · Planning & Analytics</title>
+  <link rel="stylesheet" href="_ux-shared.css" />
+  <script src="_ux-theme-picker.js"></script>
+  <script src="_ux-animations.js" defer></script>
+</head>
+<body>
+  <header class="hero">
+    <p class="eyebrow">UX Concept 01 · WFMApp</p>
+    <h1>Command Center — Planning, scheduling & analytics</h1>
+    <p>Predict staffing needs, optimize routes, and act on SLA risk from one operations surface.</p>
+    <nav class="concept-nav">
+      <a href="ux-deliverables-index.html">Full spec</a>
+      <a href="concept-01-command-center.html" class="active">01 Command Center</a>
+      <a href="concept-02-field-technician.html">02 Field Technician</a>
+      <a href="concept-03-customer-integrations.html">03 Customer & Integrations</a>
+    </nav>
+  </header>
+
+  <div class="wrap split">
+    <aside class="doc-panel">
+      <h2>Focus</h2>
+      <p>Work planning & scheduling · Reporting & analytics · Multi-service dispatch (plumbing, HVAC, electrical, roofing, vet, auto, fiber).</p>
+      <h2>Primary user</h2>
+      <p>Dispatcher / operations manager — desktop-first, power-user shortcuts.</p>
+      <h2>Key screens</h2>
+      <ul>
+        <li>Dashboard KPIs + exception feed</li>
+        <li>Dispatch map with skill filters</li>
+        <li>Capacity forecast (7-day)</li>
+        <li>Route optimizer drawer</li>
+      </ul>
+      <h2>Wireframe — dashboard</h2>
+      <pre class="ascii" style="font-size:0.68rem">┌──────────────────────────────────────┐
+│ [⌘K] Search    Alerts(3)  [Optimize]   │
+├────────┬─────────────────────────────┤
+│ Nav    │ KPI row (4)                 │
+│        ├──────────────┬──────────────┤
+│        │ Map 60%      │ Capacity 40% │
+│        ├──────────────┴──────────────┤
+│        │ Orders table (nested)       │
+└────────┴─────────────────────────────┘</pre>
+      <h2>CTA placement</h2>
+      <p>Primary: <strong>Optimize routes</strong> top-right. Secondary: Assign on row hover. Contextual: AI suggest panel in right sheet.</p>
+      <h2>Empty state</h2>
+      <p>“No jobs today” illustration + Import orders / Create manual order.</p>
+    </aside>
+
+    <div class="mock-frame">
+      <div class="mock-chrome">
+        <span class="mock-dot r"></span><span class="mock-dot y"></span><span class="mock-dot g"></span>
+        <span class="mock-url">localhost:3000/dashboard</span>
+      </div>
+      <div class="app-layout">
+        <aside class="sidebar">
+          <div class="logo">⚡ WFM Control</div>
+          <nav>
+            <a href="#" class="active">Dashboard</a>
+            <a href="#">Orders</a>
+            <a href="#">Dispatch map</a>
+            <a href="#">Scheduling</a>
+            <a href="#">Capacity</a>
+            <a href="#">Analytics</a>
+            <a href="#">Technicians</a>
+            <a href="#">Integrations</a>
+          </nav>
+        </aside>
+        <div class="main">
+          <header class="topbar">
+            <input class="search" type="text" placeholder="⌘K Search orders, techs, WFM-PLMB…" readonly />
+            <button class="btn btn-ghost">Alerts · 3</button>
+            <button class="btn btn-primary">Optimize routes</button>
+          </header>
+          <div class="content">
+            <div class="kpi-row">
+              <div class="kpi"><div class="label">Utilization</div><div class="value">87%</div><div class="delta up">↑ 4% vs last week</div></div>
+              <div class="kpi"><div class="label">SLA at risk</div><div class="value">6</div><div class="delta down">2 plumbing · 2 HVAC</div></div>
+              <div class="kpi"><div class="label">First-time fix</div><div class="value">94%</div><div class="delta up">↑ 1.2%</div></div>
+              <div class="kpi"><div class="label">Cost / job</div><div class="value">$142</div><div class="delta up">↓ $8 optimized</div></div>
+            </div>
+            <div class="grid-2">
+              <div class="panel">
+                <h3>Live dispatch · Chicago</h3>
+                <div class="map-placeholder">
+                  <span class="map-pin" style="left:25%;top:40%;background:var(--plumbing)"></span>
+                  <span class="map-pin" style="left:55%;top:30%;background:var(--hvac)"></span>
+                  <span class="map-pin" style="left:70%;top:55%;background:var(--auto)"></span>
+                  <span class="map-pin" style="left:40%;top:65%;background:var(--roofing)"></span>
+                </div>
+              </div>
+              <div class="panel">
+                <h3>Staffing forecast — next 7 days</h3>
+                <div style="display:flex;align-items:flex-end;gap:6px;height:160px;margin-top:0.5rem">
+                  <div style="flex:1;background:var(--accent);height:45%;border-radius:4px 4px 0 0;opacity:0.5"></div>
+                  <div style="flex:1;background:var(--accent);height:70%;border-radius:4px 4px 0 0"></div>
+                  <div style="flex:1;background:var(--warn);height:95%;border-radius:4px 4px 0 0"></div>
+                  <div style="flex:1;background:var(--accent);height:60%;border-radius:4px 4px 0 0"></div>
+                  <div style="flex:1;background:var(--accent);height:55%;border-radius:4px 4px 0 0;opacity:0.5"></div>
+                  <div style="flex:1;background:var(--ok);height:40%;border-radius:4px 4px 0 0;opacity:0.5"></div>
+                  <div style="flex:1;background:var(--ok);height:35%;border-radius:4px 4px 0 0;opacity:0.4"></div>
+                </div>
+                <p style="font-size:0.75rem;color:var(--warn);margin-top:0.75rem">Wed: +3 HVAC techs recommended</p>
+              </div>
+            </div>
+            <div class="panel" style="margin-top:1rem">
+              <h3>Orders needing action</h3>
+              <table class="data">
+                <thead><tr><th>Order</th><th>Service</th><th>Status</th><th>Assignee</th><th></th></tr></thead>
+                <tbody>
+                  <tr>
+                    <td><strong>WFM-PLMB-2025-0004</strong><br><span style="color:var(--muted);font-size:0.72rem">Pressure test pending</span></td>
+                    <td><span class="chip chip-plumbing">Plumbing</span></td>
+                    <td style="color:var(--warn)">In progress</td>
+                    <td>Mei Lin</td>
+                    <td><button class="btn btn-ghost" style="padding:0.25rem 0.5rem">View</button></td>
+                  </tr>
+                  <tr>
+                    <td><strong>WFM-AUTO-2025-0003</strong></td>
+                    <td><span class="chip chip-auto">Collision</span></td>
+                    <td>Unassigned</td>
+                    <td style="color:var(--muted)">—</td>
+                    <td><button class="btn btn-primary" style="padding:0.25rem 0.5rem">Assign</button></td>
+                  </tr>
+                  <tr>
+                    <td><strong>WFM-ROOF-2025-0002</strong></td>
+                    <td><span class="chip chip-roof">Roofing</span></td>
+                    <td style="color:var(--err)">SLA risk</td>
+                    <td>Jordan Hayes</td>
+                    <td><button class="btn btn-ghost" style="padding:0.25rem 0.5rem">Escalate</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

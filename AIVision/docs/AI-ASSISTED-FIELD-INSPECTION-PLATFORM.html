@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Assisted Field Inspection &amp; Validation Platform — Project Requirements</title>
+  <style>
+    :root {
+      --bg: #f4f6f9; --card: #fff; --border: #d0d7de; --text: #1f2328; --muted: #656d76;
+      --accent: #0969da; --green: #1a7f37; --green-bg: #dafbe1; --amber: #9a6700;
+      --amber-bg: #fff8c5; --purple: #8250df; --blue-bg: #ddf4ff;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text);
+      line-height: 1.65; margin: 0; padding: 2rem 1rem 4rem; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 1.7rem; margin-bottom: .25rem; line-height: 1.25; }
+    .subtitle { color: var(--muted); margin-bottom: 1.5rem; }
+    h2 { font-size: 1.2rem; margin: 2.25rem 0 .9rem; padding-bottom: .35rem;
+      border-bottom: 2px solid var(--border); color: var(--accent); }
+    h3 { font-size: 1.02rem; margin: 1.35rem 0 .5rem; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 1.1rem 1.35rem; margin: 1rem 0; }
+    .card.good { border-left: 4px solid var(--green); background: #f0fff4; }
+    .card.warn { border-left: 4px solid var(--amber); background: var(--amber-bg); }
+    .card.info { border-left: 4px solid var(--accent); background: var(--blue-bg); }
+    .card.demo { border-left: 4px solid var(--purple); background: #fbefff; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; margin: .8rem 0; }
+    th, td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; vertical-align: top; }
+    th { background: #f6f8fa; color: var(--muted); font-weight: 600; }
+    code { background: #f6f8fa; padding: .1em .35em; border-radius: 4px; font-size: .86em; }
+    .flow { background: #f6f8fa; border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.2rem;
+      font-family: Consolas, "Courier New", monospace; font-size: .8rem; line-height: 1.65;
+      white-space: pre; overflow-x: auto; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .toc li { margin: .3rem 0; }
+    ul.compact li { margin: .2rem 0; }
+    .badge { display: inline-block; padding: .12em .5em; border-radius: 12px; font-size: .72rem; font-weight: 600; }
+    .badge.now { background: var(--green-bg); color: var(--green); }
+    .badge.later { background: #f6f8fa; color: var(--muted); }
+    .badge.demo { background: #fbefff; color: var(--purple); }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI-Assisted Field Inspection &amp; Validation Platform</h1>
+  <p class="subtitle">
+    Official project positioning &amp; requirements for Telecom Field Operations<br>
+    <strong>Domain:</strong> WFM Integrated &nbsp;|&nbsp;
+    <strong>Last updated:</strong> 9 July 2026 &nbsp;|&nbsp;
+    <strong>Audience:</strong> Sankar, Haripriya, product &amp; engineering
+  </p>
+
+  <div class="card good">
+    <strong>How we position this project.</strong>
+    “AI Vision” or “AI Photo Validation” describes only one component.
+    What we are building is an
+    <em>AI-Assisted Field Inspection &amp; Validation Platform</em>.
+    AI Vision / OCR / LLM prompting are <strong>services inside</strong> that platform — not the product itself.
+  </div>
+
+  <h2>Table of Contents</h2>
+  <div class="card toc">
+    <ol class="compact">
+      <li><a href="#name">Project name &amp; objective</a></li>
+      <li><a href="#problem">Business problem</a></li>
+      <li><a href="#solution">Proposed solution</a></li>
+      <li><a href="#principles">Core principles</a></li>
+      <li><a href="#architecture">Platform architecture</a></li>
+      <li><a href="#not-this">What this is not</a></li>
+      <li><a href="#mocked">Real vs mocked (M1)</a></li>
+      <li><a href="#focus">Current focus vs later</a></li>
+      <li><a href="#demo">Demo representation</a></li>
+      <li><a href="#related">Related documents</a></li>
+    </ol>
+  </div>
+
+  <h2 id="name">1. Project Name &amp; Objective</h2>
+  <table>
+    <tr>
+      <th>Formal name</th>
+      <td><strong>AI-Assisted Field Inspection &amp; Validation Platform for Telecom Field Operations</strong></td>
+    </tr>
+    <tr>
+      <th>Short name</th>
+      <td>Field Inspection Platform (internal: vision module under WFM)</td>
+    </tr>
+    <tr>
+      <th>Objective</th>
+      <td>Reduce dependency on manual quality assurance by automatically validating field technician work
+        using AI-assisted evidence analysis and configurable business rules.</td>
+    </tr>
+  </table>
+
+  <h2 id="problem">2. Business Problem</h2>
+  <p>Today, technicians perform work such as: Install ONT, Drop Fiber, Splice Fiber, Install Rack, Install Server, Pole Inspection.</p>
+  <div class="flow">Technician
+      │
+Uploads Photos
+      │
+      ▼
+Manager
+      │
+Manually Reviews
+      │
+Approves / Rejects
+      │
+Task Closed</div>
+
+  <h3>Problems this creates</h3>
+  <ul class="compact">
+    <li>Slow approvals</li>
+    <li>Human errors and inconsistent manager judgment</li>
+    <li>Technicians waiting for approvals</li>
+    <li>Managers spending hours reviewing photos</li>
+    <li>Poor scalability as field volume grows</li>
+  </ul>
+
+  <h2 id="solution">3. Proposed Solution</h2>
+  <div class="flow">Technician
+      ↓
+Evidence Collection
+      ↓
+AI extracts facts
+      ↓
+Rules Engine validates
+      ↓
+Immediate PASS / FAIL
+      ↓
+Technician fixes issues on site
+      ↓
+Task Completed
+      ↓
+Manager reviews only exceptions</div>
+
+  <div class="card info">
+    <strong>Important:</strong> AI does <em>not</em> replace the manager.
+    It replaces <em>repetitive inspection work</em>.
+    Managers handle exceptions, low-confidence cases, overrides, and audits.
+  </div>
+
+  <h2 id="principles">4. Core Principles</h2>
+  <ol>
+    <li><strong>Evidence-driven inspection</strong> — not manual photo browsing.</li>
+    <li><strong>AI extracts structured facts</strong> from evidence (photos, screenshots, meter readings, later video/QR/etc.).</li>
+    <li><strong>Business rules determine compliance</strong> (PASS / FAIL).</li>
+    <li><strong>Immediate feedback</strong> to the technician at the work site.</li>
+    <li><strong>Managers review exceptions only</strong> — faster turnaround, more consistency.</li>
+    <li><strong>Configurable Validation Profiles</strong> — reusable across task types without rebuilding the app.</li>
+  </ol>
+
+  <h2 id="architecture">5. Platform Architecture</h2>
+  <div class="flow">        AI-Assisted Field Inspection &amp; Validation Platform
+
+        Work Orders
+              │
+              ▼
+        Task Execution
+              │
+              ▼
+     Validation Profile
+         ├── Task Context
+         ├── Evidence Groups
+         └── Completion Criteria
+              │
+              ▼
+     Evidence Collection (+ Metadata)
+              │
+              ▼
+          AI Services
+      ┌───────┼────────┐
+      │       │        │
+      ▼       ▼        ▼
+     OCR   Vision   LLM Prompting
+              │
+              ▼
+     Structured Evidence (facts)
+              │
+              ▼
+         Rules Engine
+              │
+              ▼
+          PASS / FAIL
+              │
+              ▼
+   Task Completion Decision
+              │
+      ┌───────┴────────┐
+      ▼                ▼
+ Auto proceed      Manual Review
+ (when canComplete)  (exceptions)</div>
+
+  <h3>Evidence is broader than photos</h3>
+  <p>Tomorrow, Evidence can be: Photo, Video, QR, Barcode, Screenshot, GPS, Sensor reading, PDF, Audio, Signature.
+  The platform stays the same; only the Validation Profile / Evidence Group capture type changes.</p>
+
+  <h3>AI providers are swappable</h3>
+  <table>
+    <tr><th>Today (POC)</th><th>Tomorrow</th><th>Unchanged</th></tr>
+    <tr>
+      <td>DemoVisionProvider (stub)</td>
+      <td>Azure Vision, GPT Vision, Gemini, YOLO, …</td>
+      <td><strong>Rules Engine</strong> + Validation Profiles</td>
+    </tr>
+  </table>
+
+  <h2 id="not-this">6. What This Is Not</h2>
+  <table>
+    <tr><th>Not this</th><th>This instead</th></tr>
+    <tr>
+      <td>Photo → AI → PASS</td>
+      <td>Field Task → Evidence → Metadata → AI facts → Rules → Decision</td>
+    </tr>
+    <tr>
+      <td>“An ONT photo validator”</td>
+      <td>A reusable inspection platform (ONT = one Validation Profile)</td>
+    </tr>
+    <tr>
+      <td>AI replaces managers</td>
+      <td>AI handles repetitive checks; managers handle exceptions</td>
+    </tr>
+    <tr>
+      <td>PASS/FAIL decided inside the prompt</td>
+      <td>AI extracts facts; Rules Engine decides PASS/FAIL</td>
+    </tr>
+  </table>
+
+  <h2 id="mocked">7a. What is real vs mocked (M1 demo)</h2>
+  <table>
+    <tr><th>Real today</th><th>Mocked / stubbed</th></tr>
+    <tr>
+      <td>
+        Tasks &amp; work orders (PostgreSQL)<br>
+        Evidence groups from <code>validation-rules.json</code><br>
+        Photo upload &amp; storage<br>
+        Rules engine → PASS/FAIL<br>
+        Task evaluate + mobile Complete gate<br>
+        Work order GPS/schedule from DB (<code>WorkOrderContextService</code>)
+      </td>
+      <td>
+        AI facts — <code>demo-analysis-stubs.json</code> (<code>DemoVisionProvider</code>)<br>
+        Inventory — <code>mock-inventory.json</code><br>
+        Fraud rules (<code>enabledInM1: false</code>)<br>
+        Server-side Complete enforcement (mobile only today)
+      </td>
+    </tr>
+  </table>
+
+  <h2 id="focus">7b. Current Focus vs Later</h2>
+  <table>
+    <tr>
+      <th>Now <span class="badge now">POC / Demo</span></th>
+      <th>Later <span class="badge later">Product</span></th>
+    </tr>
+    <tr>
+      <td>
+        Validation Profile concept<br>
+        Evidence Groups<br>
+        Validation Rules (JSON)<br>
+        Rules Engine<br>
+        Stub AI facts<br>
+        PASS/FAIL + completion gate<br>
+        Demo workflows: ONT Install (+ Drop Fiber as secondary)
+      </td>
+      <td>
+        Real AI Vision + prompting<br>
+        Live UIM inventory<br>
+        In-app camera + capture GPS<br>
+        Offline sync<br>
+        Video / QR / more evidence types<br>
+        Image lifecycle / thumbnails<br>
+        On-device guidance<br>
+        Manager exception dashboard<br>
+        More task profiles (Rack, Server, Pole, …)
+      </td>
+    </tr>
+  </table>
+
+  <div class="card warn">
+    <strong>Balance:</strong> Keep demo implementation focused on one or two representative workflows
+    (ONT Install &amp; Activation, Drop Fiber &amp; Splice) while the architecture supports many more inspection scenarios later.
+    Convincing demo today + scalable platform tomorrow.
+  </div>
+
+  <h2 id="demo">8. Demo Representation</h2>
+  <div class="card demo">
+    <p>For stakeholders, narrate the <strong>platform</strong>, then show one profile:</p>
+    <ol class="compact">
+      <li>“This is an AI-Assisted Field Inspection Platform for WFM.”</li>
+      <li>“AI Vision is one service — rules and evidence groups are the core.”</li>
+      <li>“Today we demo ONT Install — 4 evidence groups, Demo button, all PASS.”</li>
+      <li>“AI facts are stubbed; rules engine and completion gate are real.”</li>
+      <li>“Later we swap in Vision + prompting; same profiles and rules.”</li>
+    </ol>
+  </div>
+
+  <h2 id="related">9. Related Documents</h2>
+  <ul class="compact">
+    <li><code>AI-VISION-DEMO-CLARITY-AND-DISCUSSION.html</code> — demo vs production, Sankar Q&amp;A</li>
+    <li><code>AI-VISION-PROJECT-DESIGN-AND-PROGRESS.html</code> — design progress &amp; testing guide</li>
+    <li><code>BUILD-STATUS-AND-NEXT-STEPS.md</code> — technical status, post-demo task backlog</li>
+    <li><code>POC-SO-FAR-EXPLAINER.md</code> — plain-language real vs mock summary</li>
+    <li><code>AIVision/assets/validation/validation-rules.json</code> — Validation Profiles &amp; rules (source of truth)</li>
+  </ul>
+
+  <p style="color:var(--muted); font-size:.85rem; margin-top:2.5rem; text-align:center">
+    WFM Integrated · AI-Assisted Field Inspection &amp; Validation Platform · Requirements · 9 July 2026
+  </p>
+</div>
+</body>
+</html>

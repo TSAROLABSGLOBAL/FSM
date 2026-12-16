@@ -1,0 +1,571 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "WFM Backend — Order API",
+    "description": "Postman collection for `OrderController` endpoints in WFMBackend.\n\n**Base URL:** `{{baseUrl}}` (default `http://localhost:8080`)\n\n**Auth:** `POST /orders` is configured to require a JWT Bearer token. Run **Auth → Login** first; the test script stores `access_token` in `{{accessToken}}`.\n\n**Order lookup:** `GET /orders/{orderId}` accepts either the internal Mongo-style ID or `external_id`.\n\n**Process kickoff:** Create-order samples include `category`, `serviceType`, and `serviceSubtype` in the payload so `OrderService.triggerProcessIdentification()` can match a direct process rule and spawn BPMN tasks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "orderId",
+      "value": ""
+    },
+    {
+      "key": "externalId",
+      "value": "EXT-POSTMAN-001"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    if (body.access_token) {",
+                  "        pm.collectionVariables.set('accessToken', body.access_token);",
+                  "        pm.test('access_token saved to collection variable', () => {",
+                  "            pm.expect(body.access_token).to.be.a('string').and.not.empty;",
+                  "        });",
+                  "    }",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin@2026!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Obtain JWT for `POST /orders`. Default seeded admin credentials from `AuthService`."
+          },
+          "response": []
+        },
+        {
+          "name": "Verify Token",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/verify",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "verify"]
+            },
+            "description": "Validates the Bearer token stored in `{{accessToken}}`."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Create Order — Fiber Feasibility",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const extId = 'EXT-FIBER-' + Date.now();",
+                  "pm.collectionVariables.set('externalId', extId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    pm.collectionVariables.set('orderId', body.id);",
+                  "    pm.test('Order id captured', () => pm.expect(body.id).to.be.a('string').and.not.empty);",
+                  "    pm.test('external_id echoed', () => pm.expect(body.external_id).to.eql(pm.collectionVariables.get('externalId')));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"source\": \"POSTMAN\",\n  \"payload_type\": \"ServiceFeasibilityRequest\",\n  \"priority\": \"high\",\n  \"description\": \"Fiber feasibility check — Postman sample\",\n  \"customer_id\": \"CUST-POSTMAN-001\",\n  \"tenant_id\": \"default\",\n  \"payload\": {\n    \"ServiceFeasibilityRequest\": {\n      \"id\": \"{{externalId}}\",\n      \"externalId\": \"{{externalId}}\",\n      \"priority\": \"high\",\n      \"category\": \"Broadband\",\n      \"state\": \"acknowledged\",\n      \"description\": \"FTTH feasibility and installation prep\",\n      \"serviceOrderItem\": {\n        \"item\": {\n          \"id\": \"item-postman-001\",\n          \"action\": \"add\",\n          \"service\": {\n            \"id\": \"service-postman-001\",\n            \"category\": \"Broadband\",\n            \"serviceType\": \"Fiber\",\n            \"serviceSubtype\": \"feasibility\",\n            \"place\": {\n              \"item\": {\n                \"id\": \"loc-postman-001\",\n                \"role\": \"InstallationSite\",\n                \"street\": \"100 Main St\",\n                \"city\": \"Chicago\",\n                \"postalCode\": \"60601\",\n                \"country\": \"USA\",\n                \"geographicLocation\": {\n                  \"SiteA\": {\n                    \"latitude\": 41.8781,\n                    \"longitude\": -87.6298\n                  }\n                }\n              }\n            }\n          }\n        }\n      },\n      \"relatedParty\": {\n        \"item\": {\n          \"id\": \"CUST-POSTMAN-001\",\n          \"role\": \"Customer\",\n          \"name\": \"Postman Test Customer\"\n        }\n      }\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Creates an order that matches the `fiber:feasibility` direct process rule (`category=Broadband`, `serviceType=Fiber`, `serviceSubtype=feasibility`). Triggers BPMN process instantiation via `triggerProcessIdentification()`."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order — Roofing Inspection",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const extId = 'EXT-ROOF-' + Date.now();",
+                  "pm.collectionVariables.set('externalId', extId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    const body = pm.response.json();",
+                  "    pm.collectionVariables.set('orderId', body.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"source\": \"POSTMAN\",\n  \"payload_type\": \"ServiceOrder\",\n  \"priority\": \"medium\",\n  \"description\": \"Roofing inspection and minor repair — Postman sample\",\n  \"customer_id\": \"CUST-POSTMAN-002\",\n  \"tenant_id\": \"default\",\n  \"payload\": {\n    \"category\": \"Roofing\",\n    \"serviceType\": \"Roofing\",\n    \"serviceSubtype\": \"inspection_repair\",\n    \"serviceOrderItem\": {\n      \"item\": {\n        \"service\": {\n          \"category\": \"Roofing\",\n          \"serviceType\": \"Roofing\",\n          \"serviceSubtype\": \"inspection_repair\",\n          \"place\": {\n            \"item\": {\n              \"street\": \"250 Oak Ave\",\n              \"city\": \"Denver\",\n              \"postalCode\": \"80202\",\n              \"geographicLocation\": {\n                \"SiteA\": { \"latitude\": 39.7392, \"longitude\": -104.9903 }\n              }\n            }\n          }\n        }\n      }\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Matches `roofing:inspection_repair` direct process rule."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Order — Minimal",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const extId = 'EXT-MIN-' + Date.now();",
+                  "pm.collectionVariables.set('externalId', extId);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('orderId', pm.response.json().id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"{{externalId}}\",\n  \"source\": \"POSTMAN\",\n  \"priority\": \"low\",\n  \"description\": \"Minimal order — no process rule match expected\",\n  \"tenant_id\": \"default\",\n  \"payload\": {\n    \"note\": \"No category/serviceType/serviceSubtype — order stays pending until processes are added manually\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"]
+            },
+            "description": "Minimum required fields (`external_id`, `source`). No direct-rule match; order remains `pending` with zero tasks."
+          },
+          "response": []
+        },
+        {
+          "name": "List Orders",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?skip=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "skip", "value": "0", "description": "Offset (default 0, min 0)" },
+                { "key": "limit", "value": "10", "description": "Page size (default 10, max 1000)" }
+              ]
+            },
+            "description": "`GET /orders` — paginated list. No auth required."
+          },
+          "response": []
+        },
+        {
+          "name": "List Orders — Filter by Status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?status=pending&skip=0&limit=25",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "status", "value": "pending", "description": "pending | in_progress | completed | failed | cancelled" },
+                { "key": "skip", "value": "0" },
+                { "key": "limit", "value": "25" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Orders — Search",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders?search=fiber&status=in_progress&skip=0&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "search", "value": "fiber", "description": "Free-text search on external_id, description, etc." },
+                { "key": "status", "value": "in_progress" },
+                { "key": "skip", "value": "0" },
+                { "key": "limit", "value": "10" }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Has id and status', () => {",
+                  "        pm.expect(body).to.have.property('id');",
+                  "        pm.expect(body).to.have.property('status');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
+            },
+            "description": "Uses internal `orderId` captured from a create response. Set manually if needed."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order by External ID",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{externalId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{externalId}}"]
+            },
+            "description": "`OrderRepository.findById` resolves both internal IDs and `external_id`."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Order Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Includes process_instances', () => {",
+                  "        pm.expect(body).to.have.property('process_instances');",
+                  "    });",
+                  "    pm.test('Includes task counters', () => {",
+                  "        pm.expect(body).to.have.property('total_tasks');",
+                  "        pm.expect(body).to.have.property('completed_tasks');",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/details",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}", "details"]
+            },
+            "description": "Returns order plus nested `process_instances` and their `tasks`. Updates `total_tasks` / `completed_tasks` on the order document."
+          },
+          "response": []
+        },
+        {
+          "name": "Refresh Order Progress",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const body = pm.response.json();",
+                  "    pm.test('Status derived from task counts', () => {",
+                  "        pm.expect(['pending', 'in_progress', 'completed']).to.include(body.status);",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}/refresh-progress",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}", "refresh-progress"]
+            },
+            "description": "Recomputes order status from task completion counts: `pending` (0 tasks), `in_progress` (partial), `completed` (all done). Does not set `failed`."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Order — Status",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\",\n  \"priority\": \"high\",\n  \"description\": \"Updated via Postman — manual status override\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
+            },
+            "description": "Partial update. No server-side transition validation — any status string is accepted."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Order — Payload & Task Counters",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payload\": {\n    \"updatedBy\": \"postman\",\n    \"notes\": \"Payload patch from Postman\",\n    \"dispatchPriority\": \"urgent\"\n  },\n  \"total_tasks\": 3,\n  \"completed_tasks\": 1\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders", "{{orderId}}"]
+            },
+            "description": "Updates `payload`, `total_tasks`, and `completed_tasks` without changing status."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Workflow (suggested run order)",
+      "item": [
+        {
+          "name": "1. Login",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"Admin@2026!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "    pm.collectionVariables.set('accessToken', pm.response.json().access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "2. Create Order — Fiber Feasibility",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"external_id\": \"EXT-WORKFLOW-{{$timestamp}}\",\n  \"source\": \"POSTMAN\",\n  \"tenant_id\": \"default\",\n  \"payload\": {\n    \"category\": \"Broadband\",\n    \"serviceType\": \"Fiber\",\n    \"serviceSubtype\": \"feasibility\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/orders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    const b = pm.response.json();",
+                  "    pm.collectionVariables.set('orderId', b.id);",
+                  "    pm.collectionVariables.set('externalId', b.external_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "3. Get Order Details",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{orderId}}/details"
+          },
+          "response": []
+        },
+        {
+          "name": "4. Refresh Order Progress",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/orders/{{orderId}}/refresh-progress"
+          },
+          "response": []
+        }
+      ],
+      "description": "Run this folder top-to-bottom with the Collection Runner to exercise the full create → inspect → refresh flow."
+    }
+  ]
+}

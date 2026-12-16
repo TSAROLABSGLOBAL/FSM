@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_fiber_install_full"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <bpmn:process id="fiber_install_full" name="Fiber install (full)" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="true"/>
+        <camunda:property name="wfm.evidenceAudit" value="true"/>
+        <camunda:property name="wfm.inventorySync" value="true"/>
+        <camunda:property name="wfm.closure" value="true"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+
+    <bpmn:startEvent id="start" name="CRM work order"/>
+    <bpmn:serviceTask id="auto_assign" name="Auto Assign" camunda:topic="wfm.autoAssign"/>
+    <bpmn:userTask id="install_ont" name="Install ONT"/>
+    <bpmn:userTask id="activate_service" name="Activate service"/>
+    <bpmn:exclusiveGateway id="gw_audit_required" name="Audit required?" default="flow_skip_audit"/>
+    <bpmn:serviceTask id="vision_gate" name="Vision Gate" camunda:topic="wfm.vision"/>
+    <bpmn:serviceTask id="evidence_audit" name="AI Evidence Audit" camunda:topic="wfm.evidenceAudit"/>
+    <bpmn:exclusiveGateway id="gw_audit_decision" name="Audit decision" default="flow_manual_audit"/>
+    <bpmn:userTask id="manual_audit" name="Manual audit"/>
+    <bpmn:serviceTask id="inventory_sync" name="Inventory Sync" camunda:topic="wfm.inventory"/>
+    <bpmn:serviceTask id="closure_check" name="Closure Check" camunda:topic="wfm.closure"/>
+    <bpmn:serviceTask id="crm_callback" name="CRM Callback" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end" name="Order closed"/>
+
+    <bpmn:sequenceFlow id="f_start" sourceRef="start" targetRef="auto_assign"/>
+    <bpmn:sequenceFlow id="f_assign" sourceRef="auto_assign" targetRef="install_ont"/>
+    <bpmn:sequenceFlow id="f_install" sourceRef="install_ont" targetRef="activate_service"/>
+    <bpmn:sequenceFlow id="f_activate" sourceRef="activate_service" targetRef="gw_audit_required"/>
+    <bpmn:sequenceFlow id="flow_do_audit" sourceRef="gw_audit_required" targetRef="vision_gate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${auditRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_skip_audit" sourceRef="gw_audit_required" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_vision" sourceRef="vision_gate" targetRef="evidence_audit"/>
+    <bpmn:sequenceFlow id="f_audit" sourceRef="evidence_audit" targetRef="gw_audit_decision"/>
+    <bpmn:sequenceFlow id="flow_pass" sourceRef="gw_audit_decision" targetRef="inventory_sync">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${evidenceAuditDecision == 'PASS'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_manual_audit" sourceRef="gw_audit_decision" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_manual" sourceRef="manual_audit" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_inventory" sourceRef="inventory_sync" targetRef="closure_check"/>
+    <bpmn:sequenceFlow id="f_closure" sourceRef="closure_check" targetRef="crm_callback"/>
+    <bpmn:sequenceFlow id="f_crm" sourceRef="crm_callback" targetRef="end"/>
+  </bpmn:process>
+</bpmn:definitions>

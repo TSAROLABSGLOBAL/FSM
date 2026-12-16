@@ -1,0 +1,47 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/appointments"
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "jsonBody": {
+          "crmOrderId": "{{jsonPath request.body '$.crmOrderId'}}",
+          "status": "bookingAccepted",
+          "customerName": "{{jsonPath request.body '$.customerName'}}"
+        },
+        "transformers": ["response-template"]
+      },
+      "postServeActions": [
+        {
+          "name": "webhook",
+          "parameters": {
+            "method": "POST",
+            "url": "http://host.docker.internal:8080/integration/crm/appointments?auto_assign=true",
+            "headers": {
+              "Content-Type": "application/json",
+              "X-Correlation-Id": "{{jsonPath originalRequest.body '$.correlationId'}}"
+            },
+            "body": "{ \"eventType\": \"appointmentBooked\", \"crmOrderId\": \"{{jsonPath originalRequest.body '$.crmOrderId'}}\", \"product\": \"BroadbandInstallation\", \"customerName\": \"{{jsonPath originalRequest.body '$.customerName'}}\", \"customerId\": \"{{jsonPath originalRequest.body '$.customerId'}}\", \"address\": \"{{jsonPath originalRequest.body '$.address'}}\", \"latitude\": {{jsonPath originalRequest.body '$.latitude'}}, \"longitude\": {{jsonPath originalRequest.body '$.longitude'}}, \"startDateTime\": \"{{jsonPath originalRequest.body '$.startDateTime'}}\", \"endDateTime\": \"{{jsonPath originalRequest.body '$.endDateTime'}}\", \"correlationId\": \"{{jsonPath originalRequest.body '$.correlationId'}}\" }"
+          }
+        }
+      ]
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/crm/api/v1/appointments/.*"
+      },
+      "response": {
+        "proxyBaseUrl": "http://host.docker.internal:8080/integration/crm/appointments",
+        "proxyUrlPrefixToRemove": "/crm/api/v1/appointments"
+      }
+    }
+  ]
+}

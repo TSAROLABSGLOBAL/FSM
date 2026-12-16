@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WFM AI Vision — Platform Roadmap &amp; Architecture</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --border: #2d3a4f;
+      --text: #e6edf3;
+      --muted: #8b9cb3;
+      --accent: #3b82f6;
+      --accent2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --ai: #a78bfa;
+      --noai: #34d399;
+      --phone-bg: #111827;
+      --phone-screen: #f8fafc;
+      --phone-text: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 0;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f1419 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 3rem 2rem;
+    }
+    .hero h1 { font-size: 2rem; margin: 0 0 .5rem; font-weight: 700; }
+    .hero .subtitle { color: var(--muted); font-size: 1.05rem; max-width: 720px; }
+    .hero .badge-row { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+    .badge {
+      font-size: .75rem;
+      padding: .25rem .65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .badge.done { border-color: var(--accent2); color: var(--accent2); }
+    .badge.next { border-color: var(--accent); color: var(--accent); }
+    .badge.later { border-color: var(--muted); color: var(--muted); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+    h2 {
+      font-size: 1.35rem;
+      margin: 2.5rem 0 1rem;
+      padding-bottom: .4rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+    }
+    h3 { font-size: 1.05rem; color: var(--accent); margin: 1.5rem 0 .75rem; }
+    p, li { color: #c9d4e3; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin: 1rem 0;
+    }
+    .card.highlight { border-left: 4px solid var(--accent); }
+    .card.success { border-left: 4px solid var(--accent2); }
+    .card.warn { border-left: 4px solid var(--warn); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .85rem;
+      margin: 1rem 0;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: .55rem .75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: var(--surface2); color: var(--muted); font-weight: 600; }
+    td code, th code { font-size: .8em; }
+    code {
+      background: var(--surface2);
+      padding: .12em .4em;
+      border-radius: 4px;
+      font-size: .88em;
+      color: #93c5fd;
+    }
+    pre {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: .78rem;
+      line-height: 1.45;
+      color: #b8c9dc;
+    }
+    .mermaid { background: var(--surface); border-radius: 10px; padding: 1rem; margin: 1rem 0; }
+    .progress-bar {
+      display: flex;
+      gap: 4px;
+      margin: 1rem 0;
+      height: 8px;
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--surface2);
+    }
+    .progress-bar span { background: var(--accent2); }
+    .progress-bar span.pending { background: var(--border); flex: 1; }
+    .phase {
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      padding: 1rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .phase-num {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: .9rem;
+    }
+    .phase-num.done { background: var(--accent2); color: #052e16; }
+    .phase-num.current { background: var(--accent); color: #fff; }
+    .phase-num.future { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+    .tag-ai { color: var(--ai); font-weight: 600; }
+    .tag-noai { color: var(--noai); font-weight: 600; }
+    .tag-pass { color: var(--accent2); }
+    .tag-fail { color: var(--danger); }
+    .tag-planned { color: var(--warn); }
+
+    /* Mobile screen mockups */
+    .phones { display: flex; flex-wrap: wrap; gap: 1.5rem; justify-content: center; margin: 1.5rem 0; }
+    .phone {
+      width: 220px;
+      background: var(--phone-bg);
+      border-radius: 28px;
+      padding: 10px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+      border: 2px solid #374151;
+    }
+    .phone-notch {
+      width: 60px; height: 6px; background: #374151;
+      border-radius: 3px; margin: 4px auto 8px;
+    }
+    .phone-screen {
+      background: var(--phone-screen);
+      border-radius: 20px;
+      min-height: 380px;
+      padding: 14px 12px;
+      color: var(--phone-text);
+      font-size: 11px;
+    }
+    .phone-screen .header {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+    .phone-screen .sub { color: #64748b; font-size: 10px; margin-bottom: 10px; }
+    .phone-screen .slot {
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 8px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .phone-screen .slot.done { border-style: solid; border-color: #22c55e; background: #f0fdf4; }
+    .phone-screen .slot.fail { border-color: #ef4444; background: #fef2f2; }
+    .phone-screen .slot .icon {
+      width: 32px; height: 32px; background: #e2e8f0;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .phone-screen .btn {
+      background: #2563eb; color: #fff; text-align: center;
+      padding: 8px; border-radius: 8px; font-weight: 600; margin-top: 8px; font-size: 11px;
+    }
+    .phone-screen .btn.disabled { background: #94a3b8; }
+    .phone-screen .btn.success { background: #16a34a; }
+    .phone-screen .result-row {
+      display: flex; justify-content: space-between; padding: 4px 0;
+      border-bottom: 1px solid #e2e8f0; font-size: 10px;
+    }
+    .phone-label {
+      text-align: center;
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: .5rem;
+    }
+    .toc { background: var(--surface); border-radius: 10px; padding: 1rem 1.5rem; margin-bottom: 2rem; }
+    .toc a { color: var(--accent); text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .toc ol { margin: .5rem 0; padding-left: 1.25rem; }
+    .toc li { margin: .25rem 0; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: .8rem;
+      padding: 2rem;
+      border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wrap" style="padding:0">
+    <h1>WFM AI Vision — Platform Roadmap</h1>
+    <p class="subtitle">
+      A <strong>config-driven field photo validation platform</strong> for telecom work orders.
+      We are not building an AI model — we are building a rules engine that uses AI only when configuration says so.
+    </p>
+    <div class="badge-row">
+      <span class="badge done">Phase 1–2 Complete</span>
+      <span class="badge next">Domain refactor next</span>
+      <span class="badge">M1: WFM-FIBR-2025-0008</span>
+      <span class="badge">fiber_feasibility_check</span>
+      <span class="badge later">Guided capture deferred</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<nav class="toc">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#goal">Goal &amp; principles</a></li>
+    <li><a href="#scope">M1 demo scope</a></li>
+    <li><a href="#progress">Progress so far</a></li>
+    <li><a href="#architecture">Architecture</a></li>
+    <li><a href="#services">Service responsibilities</a></li>
+    <li><a href="#pipeline">Data pipeline</a></li>
+    <li><a href="#mobile">Mobile screens (planned)</a></li>
+    <li><a href="#sequences">Sequence flows</a></li>
+    <li><a href="#apis">APIs &amp; endpoints</a></li>
+    <li><a href="#phases">Implementation phases</a></li>
+    <li><a href="#roadmap">Roadmap timeline</a></li>
+    <li><a href="#clarity">Open questions &amp; clarity needed</a></li>
+    <li><a href="#files">Repository layout</a></li>
+  </ol>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="goal">1. Goal &amp; Core Principles</h2>
+
+<div class="card highlight">
+  <strong>What we are building</strong>
+  <p style="margin:.75rem 0 0">
+    When a field technician completes a WFM task, they upload photos. The backend validates those photos
+    against <em>task-scoped rules</em> (image quality, correct object visible, serial matches inventory,
+    power meter in range, activation success, etc.). Task completion is <strong>gated</strong> on validation PASS.
+  </p>
+</div>
+
+<div class="grid-2">
+  <div class="card success">
+    <strong>We ARE building</strong>
+    <ul>
+      <li>JSON-driven validation rules per task</li>
+      <li>Pluggable engines (metadata, opencv, OCR, vision, inventory, cross-evidence)</li>
+      <li>Evidence pipeline: Photos → Evidence → Rule Results → Evaluation</li>
+      <li>Mobile contract via <code>ValidationProfile</code></li>
+      <li>Demo path with stub AI (<code>DemoVisionProvider</code>)</li>
+    </ul>
+  </div>
+  <div class="card warn">
+    <strong>We are NOT building (M1)</strong>
+    <ul>
+      <li>Custom AI / ML models</li>
+      <li>Guided capture UI (deferred)</li>
+      <li>Bulk photo upload</li>
+      <li>UIM search / reserve / assign APIs (Haripriya)</li>
+      <li>Multi-work-order / multi-process scale-out yet</li>
+      <li>Most fraud AI rules (<code>enabledInM1: false</code>)</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Golden rules</h3>
+<table>
+  <tr><th>Rule</th><th>Detail</th></tr>
+  <tr><td>Config over code</td><td>New process (Roofing, HVAC) = new JSON, not new Java <code>if</code> branches</td></tr>
+  <tr><td>Task-scoped rules</td><td>Task 2 never sees ONT serial / power meter rules</td></tr>
+  <tr><td>AI on demand</td><td>Call AI only when a rule has <code>requiresAi: true</code> and <code>enabledInM1: true</code></td></tr>
+  <tr><td>Rules engine ≠ AI</td><td>Analysis produces evidence; engines compare evidence to rules</td></tr>
+  <tr><td>Mobile ignorance</td><td>App consumes <code>ValidationProfile</code> — doesn't know if inventory came from JSON or UIM</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="scope">2. M1 Demo Scope</h2>
+
+<table>
+  <tr><th>Field</th><th>Value</th></tr>
+  <tr><td>Category</td><td>Fiber Installation</td></tr>
+  <tr><td>Work order</td><td><code>WFM-FIBR-2025-0008</code></td></tr>
+  <tr><td>orderId</td><td><code>4cd3008cbdd8cce598194b19</code></td></tr>
+  <tr><td>Process</td><td><code>fiber_feasibility_check</code></td></tr>
+  <tr><td>Rule loading</td><td><code>task_instance_only</code></td></tr>
+  <tr><td>Inventory source</td><td><code>mock-inventory.json</code> → live UIM later</td></tr>
+</table>
+
+<h3>Task instances</h3>
+<table>
+  <tr><th>#</th><th>Task</th><th>taskDefinitionId</th><th>taskInstanceId</th><th>Status</th><th>Photos</th><th>Inventory</th></tr>
+  <tr>
+    <td>1</td><td>Feasibility &amp; Site Survey</td>
+    <td><code>feasibility-step-1</code></td>
+    <td><code>5dfff63611e7a5390b75a50f</code></td>
+    <td>completed</td>
+    <td>3 — cabinet, premise, drop route</td>
+    <td>None</td>
+  </tr>
+  <tr>
+    <td>2</td><td>Drop Fiber &amp; Splice</td>
+    <td><code>feasibility-step-2</code></td>
+    <td><code>21d8e9246765f02cfb02c525</code></td>
+    <td>completed</td>
+    <td>3 — cable spec, manufacturer, routing</td>
+    <td><code>4-1650220</code> FBR-CABLE-100</td>
+  </tr>
+  <tr>
+    <td>3</td><td>ONT Install &amp; Activation</td>
+    <td><code>feasibility-step-3</code></td>
+    <td><code>7ff4f6e53261782ba341ff25</code></td>
+    <td><strong>pending</strong> ← demo target</td>
+    <td>4 — serial, mounted, power meter, activation</td>
+    <td><code>4-1650008</code> serial <code>41444</code></td>
+  </tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="progress">3. Progress So Far</h2>
+
+<div class="progress-bar" title="~25% of M1 pipeline">
+  <span style="flex:2"></span>
+  <span class="pending" style="flex:6"></span>
+</div>
+
+<table>
+  <tr><th>Area</th><th>Status</th><th>Notes</th></tr>
+  <tr>
+    <td>Configuration JSON (v3)</td>
+    <td class="tag-pass">✅ Done</td>
+    <td><code>validation-rules.json</code>, <code>mock-inventory.json</code>, <code>demo-analysis-stubs.json</code></td>
+  </tr>
+  <tr>
+    <td>Flyway schema V5</td>
+    <td class="tag-planned">⚠️ Ready, not applied</td>
+    <td>6 tables defined; needs Docker rebuild</td>
+  </tr>
+  <tr>
+    <td>Vision module (read APIs)</td>
+    <td class="tag-pass">✅ Done</td>
+    <td><code>VisionController</code>, <code>VisionService</code>, <code>VisionConfigService</code>, <code>MockAssignedInventoryService</code></td>
+  </tr>
+  <tr>
+    <td>Unit tests</td>
+    <td class="tag-pass">✅ Done</td>
+    <td><code>VisionConfigServiceTest</code>, <code>VisionServiceTest</code> (7 tests)</td>
+  </tr>
+  <tr>
+    <td>Gradle asset sync</td>
+    <td class="tag-pass">✅ Done</td>
+    <td><code>copyVisionAssets</code> → <code>WFMBackend/src/main/resources/vision/</code></td>
+  </tr>
+  <tr>
+    <td>Domain model (DTOs)</td>
+    <td class="tag-planned">⬜ Next</td>
+    <td><code>ValidationProfileService</code>, typed DTOs — refactor before Phase 3</td>
+  </tr>
+  <tr>
+    <td>Photo upload</td>
+    <td class="tag-fail">⬜ Not started</td>
+    <td>Phase 3</td>
+  </tr>
+  <tr>
+    <td>Analysis / VisionProvider</td>
+    <td class="tag-fail">⬜ Not started</td>
+    <td>Phase 4</td>
+  </tr>
+  <tr>
+    <td>Rules engine</td>
+    <td class="tag-fail">⬜ Not started</td>
+    <td>Phase 5</td>
+  </tr>
+  <tr>
+    <td>Evaluate + task gate</td>
+    <td class="tag-fail">⬜ Not started</td>
+    <td>Phase 6</td>
+  </tr>
+  <tr>
+    <td>WFMMobile vision UI</td>
+    <td class="tag-fail">⬜ Not started</td>
+    <td>Phase 7 — existing <code>TaskDetailScreen</code> has generic photo upload only</td>
+  </tr>
+  <tr>
+    <td>Live UIM integration</td>
+    <td class="tag-fail">⬜ Haripriya</td>
+    <td>Swap <code>MockAssignedInventoryService</code></td>
+  </tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="architecture">4. System Architecture</h2>
+
+<div class="mermaid">
+flowchart TB
+    subgraph Mobile["WFMMobile (Technician)"]
+        M1[Task Detail]
+        M2[Photo Capture]
+        M3[Validation Results]
+        M4[Complete Task]
+    end
+
+    subgraph Backend["WFMBackend — vision module"]
+        VC[VisionController]
+        VPS[ValidationProfileService]
+        PS[PhotoService]
+        VP[VisionProvider]
+        ES[EvidenceService]
+        VO[ValidationOrchestrator]
+        RE[Rule Engines Registry]
+        EVS[EvaluationService]
+    end
+
+    subgraph Data["Data sources"]
+        PG[(PostgreSQL — tasks, photos, evidence)]
+        JSON[JSON configs — rules, inventory]
+        UIM[UIM / mock-inventory]
+        AI[DemoVisionProvider / Azure future]
+    end
+
+    M1 --> VC
+    M2 --> PS
+    M3 --> VC
+    M4 --> EVS
+
+    VC --> VPS
+    VPS --> PG
+    VPS --> JSON
+    VPS --> UIM
+
+    PS --> PG
+    PS --> VP
+    VP --> AI
+    VP --> ES
+    ES --> PG
+
+    VO --> RE
+    VO --> ES
+    RE --> EVS
+    EVS --> PG
+</div>
+
+<h3>High-level validation flow</h3>
+<div class="mermaid">
+flowchart TD
+    WO[WFM Work Order] --> PI[Process Instance]
+    PI --> TI[Task Instance]
+    TI --> VP[Load ValidationProfile]
+    VP --> RP[Required Photos]
+    VP --> VR[Validation Rules]
+    VP --> INV[Assigned Inventory]
+    RP --> UP[Upload Photos]
+    VR --> UP
+    UP --> AP[Analysis Pipeline]
+    AP --> OCV[OpenCV / Metadata / Hash]
+    AP --> AI[OCR / Vision via VisionProvider]
+    OCV --> EV[Evidence]
+    AI --> EV
+    EV --> RE[Rules Engine]
+    INV --> RE
+    RE --> RR[Rule Results]
+    RR --> EVA[Evaluation PASS / FAIL]
+    EVA --> TC[Allow Task Completion]
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="services">5. Service Responsibilities</h2>
+
+<h3>Current (Phase 2) vs Target</h3>
+<table>
+  <tr><th>Service</th><th>Responsibility</th><th>Status</th></tr>
+  <tr>
+    <td><code>VisionController</code></td>
+    <td>REST boundary — thin, returns DTOs</td>
+    <td class="tag-pass">✅ Exists (returns Map today)</td>
+  </tr>
+  <tr>
+    <td><code>ValidationProfileService</code></td>
+    <td>Assemble profile from DB + config + inventory</td>
+    <td class="tag-planned">⬜ Replace profile logic in VisionService</td>
+  </tr>
+  <tr>
+    <td><code>VisionConfigService</code></td>
+    <td>Load JSON configs only — no assembly</td>
+    <td class="tag-pass">✅ Exists</td>
+  </tr>
+  <tr>
+    <td><code>AssignedInventoryService</code></td>
+    <td>Inventory lookup (mock → UIM)</td>
+    <td class="tag-pass">✅ Interface + mock impl</td>
+  </tr>
+  <tr>
+    <td><code>PhotoService</code></td>
+    <td>Upload, store image + metadata + GPS</td>
+    <td class="tag-fail">⬜ Phase 3</td>
+  </tr>
+  <tr>
+    <td><code>VisionProvider</code></td>
+    <td>AI analysis — Demo / Azure</td>
+    <td class="tag-fail">⬜ Phase 4 (interface first)</td>
+  </tr>
+  <tr>
+    <td><code>EvidenceService</code></td>
+    <td>Persist &amp; query EvidenceContext</td>
+    <td class="tag-fail">⬜ Phase 4</td>
+  </tr>
+  <tr>
+    <td><code>ValidationOrchestrator</code></td>
+    <td>Dispatch rules to engine registry</td>
+    <td class="tag-fail">⬜ Phase 5</td>
+  </tr>
+  <tr>
+    <td><code>RuleEngine</code> (×7)</td>
+    <td>metadata, opencv, hash, inventory, cross_evidence, ocr*, vision*</td>
+    <td class="tag-fail">⬜ Phase 5 (* compare evidence, not call AI)</td>
+  </tr>
+  <tr>
+    <td><code>EvaluationService</code></td>
+    <td>Aggregate rule results → PASS/FAIL → gate complete</td>
+    <td class="tag-fail">⬜ Phase 6</td>
+  </tr>
+</table>
+
+<h3>ValidationProfile assembly</h3>
+<div class="mermaid">
+flowchart LR
+    TI[TaskInstance from DB] --> VPS[ValidationProfileService]
+    VPS --> WOC[Work Order Context]
+    VPS --> PROC[Process Definition]
+    VPS --> TD[Task Definition]
+    VPS --> RULES[Validation Rules JSON]
+    VPS --> PHOTOS[Required Photos]
+    VPS --> INV[Assigned Inventory]
+    WOC --> PROFILE[ValidationProfile DTO]
+    PROC --> PROFILE
+    TD --> PROFILE
+    RULES --> PROFILE
+    PHOTOS --> PROFILE
+    INV --> PROFILE
+    PROFILE --> MOBILE[Mobile App]
+</div>
+
+<h3>Target ValidationProfile DTO</h3>
+<pre>{
+  "taskInstanceId": "7ff4f6e53261782ba341ff25",
+  "taskDefinitionId": "feasibility-step-3",
+  "taskName": "ONT Install &amp; Activation",
+  "taskStatus": "pending",
+  "processId": "fiber_feasibility_check",
+  "demoMode": true,
+
+  "requiredPhotos": [
+    { "photoSlot": 1, "photoType": "ONT_SERIAL_LABEL", "label": "ONT Serial Label" },
+    { "photoSlot": 2, "photoType": "ONT_MOUNTED", "label": "Mounted ONT" },
+    { "photoSlot": 3, "photoType": "POWER_METER", "label": "Power Meter" },
+    { "photoSlot": 4, "photoType": "ACTIVATION_SCREEN", "label": "Activation Screen" }
+  ],
+
+  "validationRules": [
+    { "ruleId": "T3_OCR_SERIAL", "engine": "ocr", "requiresAi": true, "enabledInM1": true, ... },
+    { "ruleId": "META_GPS_GEOFENCE", "engine": "metadata", "requiresAi": false, ... }
+  ],
+
+  "assignedInventory": {
+    "requiresInventory": true,
+    "assignedResources": [{ "resourceId": "4-1650008", "serialNumber": "41444", ... }]
+  }
+}</pre>
+
+<h3>Terminology normalization</h3>
+<table>
+  <tr><th>Internal / JSON key</th><th>Mobile API field</th></tr>
+  <tr><td><code>photos</code></td><td><code>requiredPhotos</code></td></tr>
+  <tr><td><code>rules</code> + <code>globalRules</code></td><td><code>validationRules</code> (merged)</td></tr>
+  <tr><td><code>inventory</code></td><td><code>assignedInventory</code></td></tr>
+  <tr><td><code>source: mock-inventory.json</code></td><td><em>omit from profile</em> — internal only</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="pipeline">6. Data Pipeline</h2>
+
+<p>The core pipeline is about <strong>data transformation</strong>, not services:</p>
+
+<div class="mermaid">
+flowchart LR
+    P[Photos] --> E[Evidence]
+    E --> RR[Rule Results]
+    RR --> TR[Task Result PASS/FAIL]
+</div>
+
+<h3>Stage 1 — Photo → Evidence</h3>
+<pre>{
+  "photoSlot": 1,
+  "photoType": "ONT_SERIAL_LABEL",
+  "blurScore": 145,
+  "serialNumberNormalized": "41444",
+  "manufacturer": "FINOLEX",
+  "gps": { "lat": 12.9716, "lng": 77.5946 },
+  "capturedAt": "2026-06-26T10:30:00Z",
+  "contentHash": "sha256:abc..."
+}</pre>
+
+<h3>Stage 2 — Evidence + Rules → Rule Results</h3>
+<pre>[
+  { "ruleId": "T3_OCR_SERIAL", "status": "PASS", "expected": "41444", "actual": "41444" },
+  { "ruleId": "T3_INV_SERIAL_MATCH", "status": "PASS" },
+  { "ruleId": "META_GPS_GEOFENCE", "status": "PASS" },
+  { "ruleId": "T3_POWER_RANGE", "status": "PASS", "actual": "-18.5 dBm" }
+]</pre>
+
+<h3>Stage 3 — Rule Results → Evaluation</h3>
+<pre>{
+  "taskInstanceId": "7ff4f6e53261782ba341ff25",
+  "status": "PASS",
+  "canCompleteTask": true,
+  "score": 1.0,
+  "evaluatedAt": "2026-06-26T10:35:00Z"
+}</pre>
+
+<h3>Validation engines</h3>
+<table>
+  <tr><th>Engine</th><th>requiresAi</th><th>M1 enabled</th><th>Produces / consumes</th></tr>
+  <tr><td><code>metadata</code></td><td class="tag-noai">No</td><td>✓</td><td>GPS, timestamp from EXIF</td></tr>
+  <tr><td><code>opencv</code></td><td class="tag-noai">No</td><td>✓</td><td>blurScore, brightness, glare</td></tr>
+  <tr><td><code>hash</code></td><td class="tag-noai">No</td><td>✓</td><td>duplicate detection</td></tr>
+  <tr><td><code>inventory</code></td><td class="tag-noai">No</td><td>✓</td><td>serial/cable/dBm vs UIM mock</td></tr>
+  <tr><td><code>cross_evidence</code></td><td class="tag-noai">No</td><td>✓</td><td>serial label == activation screen</td></tr>
+  <tr><td><code>ocr</code></td><td class="tag-ai">Yes</td><td>✓</td><td>VisionProvider → serial, dBm, activation text</td></tr>
+  <tr><td><code>vision</code></td><td class="tag-ai">Yes</td><td>✓</td><td>VisionProvider → cabinet, PON, routing quality</td></tr>
+  <tr><td><code>fraud_ai</code></td><td class="tag-ai">Yes</td><td>✗ mostly</td><td>printed photo, replay, tampering</td></tr>
+</table>
+
+<h3>RuleEngine registry pattern</h3>
+<pre>RuleEngine engine = registry.get(rule.engine());
+RuleResult result = engine.evaluate(rule, evidenceContext);
+
+// Implementations: MetadataEngine, OpenCvEngine, HashEngine,
+// InventoryEngine, CrossEvidenceEngine, OcrRuleEngine, VisionRuleEngine
+// No engine calls another engine — all read EvidenceContext</pre>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="mobile">7. Mobile Screens (Planned)</h2>
+
+<p>WFMMobile has <code>TaskPhotoValidationSection</code> on task detail: dynamic evidence groups, Camera/Gallery/Demo upload, PASS/FAIL badges, and Complete blocked until <code>evaluateTask</code> returns <code>canComplete: true</code>.</p>
+
+<div class="phones">
+  <div>
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="header">ONT Install &amp; Activation</div>
+        <div class="sub">WFM-FIBR-2025-0008 · Step 3 of 3</div>
+        <div class="slot done"><div class="icon">✓</div><div><strong>Serial Label</strong><br/>Uploaded · Analyzed</div></div>
+        <div class="slot done"><div class="icon">✓</div><div><strong>Mounted ONT</strong><br/>Uploaded · Analyzed</div></div>
+        <div class="slot"><div class="icon">📷</div><div><strong>Power Meter</strong><br/>Tap to capture</div></div>
+        <div class="slot"><div class="icon">📷</div><div><strong>Activation Screen</strong><br/>Tap to capture</div></div>
+        <div class="btn disabled">Validate &amp; Complete</div>
+      </div>
+    </div>
+    <div class="phone-label">Screen 1 — Photo checklist</div>
+  </div>
+
+  <div>
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="header">Capture Photo</div>
+        <div class="sub">Slot 3 · Power Meter</div>
+        <div style="background:#e2e8f0;height:140px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:12px 0">📸</div>
+        <div style="font-size:10px;color:#64748b;text-align:center">Point camera at power meter display.<br/>Ensure reading is readable.</div>
+        <div class="btn">Take Photo</div>
+        <div style="text-align:center;margin-top:8px;color:#64748b;font-size:10px">Gallery</div>
+      </div>
+    </div>
+    <div class="phone-label">Screen 2 — Capture (no guided overlay M1)</div>
+  </div>
+
+  <div>
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="header">Validation Results</div>
+        <div class="sub">Analyzing… then evaluate</div>
+        <div class="result-row"><span>Serial OCR</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>Serial vs Inventory</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>Power meter range</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>Activation status</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>Cross: serial == screen</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>GPS geofence</span><span style="color:#16a34a">PASS</span></div>
+        <div style="background:#f0fdf4;border:1px solid #22c55e;border-radius:8px;padding:10px;margin-top:12px;text-align:center">
+          <strong style="color:#16a34a">ALL PASSED</strong><br/><span style="font-size:10px">Ready to complete task</span>
+        </div>
+        <div class="btn success">Complete Task</div>
+      </div>
+    </div>
+    <div class="phone-label">Screen 3 — Rule results</div>
+  </div>
+
+  <div>
+    <div class="phone">
+      <div class="phone-notch"></div>
+      <div class="phone-screen">
+        <div class="header">Validation Failed</div>
+        <div class="sub">Fix issues and re-upload</div>
+        <div class="result-row"><span>Cable routing quality</span><span style="color:#dc2626">FAIL</span></div>
+        <div style="font-size:10px;color:#64748b;margin:8px 0">Sharp bends detected in slot 3</div>
+        <div class="result-row"><span>Cable type vs inventory</span><span style="color:#16a34a">PASS</span></div>
+        <div class="result-row"><span>Manufacturer OCR</span><span style="color:#16a34a">PASS</span></div>
+        <div style="background:#fef2f2;border:1px solid #ef4444;border-radius:8px;padding:10px;margin-top:12px;text-align:center">
+          <strong style="color:#dc2626">VALIDATION FAILED</strong><br/><span style="font-size:10px">Re-capture routing photo</span>
+        </div>
+        <div class="btn">Re-upload Photo</div>
+      </div>
+    </div>
+    <div class="phone-label">Screen 4 — Failure state (Task 2 example)</div>
+  </div>
+</div>
+
+<h3>Mobile integration points</h3>
+<table>
+  <tr><th>Step</th><th>API</th><th>UI action</th></tr>
+  <tr><td>Open task</td><td><code>GET /validation-profile</code></td><td>Render photo checklist from <code>requiredPhotos</code></td></tr>
+  <tr><td>Show inventory hint</td><td>(in profile)</td><td>Display expected serial / cable type from <code>assignedInventory</code></td></tr>
+  <tr><td>Capture photo</td><td><code>POST /photos</code></td><td>Upload image + GPS + timestamp + photoSlot</td></tr>
+  <tr><td>After each upload</td><td><code>POST /photos/{id}/analyze</code></td><td>Show per-photo analysis status</td></tr>
+  <tr><td>All photos done</td><td><code>POST /tasks/{id}/evaluate</code></td><td>Show rule results list</td></tr>
+  <tr><td>PASS</td><td>Existing task complete API</td><td>Enable "Complete Task" button</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="sequences">8. End-to-End Sequence Flows</h2>
+
+<h3>Flow A — Load validation profile (implemented)</h3>
+<div class="mermaid">
+sequenceDiagram
+    participant M as WFMMobile
+    participant API as VisionController
+    participant VS as VisionService
+    participant DB as PostgreSQL
+    participant CFG as VisionConfigService
+    participant INV as AssignedInventoryService
+
+    M->>API: GET /tasks/{id}/validation-profile
+    API->>VS: getValidationProfile(taskId, tenant)
+    VS->>DB: findById(taskInstanceId)
+    DB-->>VS: TaskInstanceDocument
+    VS->>CFG: getTaskValidationProfile(taskDefinitionId)
+    CFG-->>VS: photos, rules, globalRules
+    VS->>INV: getAssignment(taskInstanceId)
+    INV-->>VS: assignedResources (if required)
+    VS-->>API: profile Map
+    API-->>M: 200 JSON profile
+</div>
+
+<h3>Flow B — Upload &amp; analyze photo (planned)</h3>
+<div class="mermaid">
+sequenceDiagram
+    participant M as WFMMobile
+    participant PS as PhotoService
+    participant VP as VisionProvider
+    participant ES as EvidenceService
+    participant DB as PostgreSQL
+
+    M->>PS: POST /tasks/{id}/photos (multipart)
+    PS->>DB: INSERT task_photos
+    PS->>PS: Extract EXIF metadata, compute hash
+    PS->>VP: analyze(photo, enginesNeeded)
+    Note over VP: DemoVisionProvider reads demo-analysis-stubs.json by photoType
+    VP-->>PS: analysis result
+    PS->>ES: persist evidence
+    ES->>DB: INSERT evidence rows
+    PS-->>M: 201 photo + analysis summary
+</div>
+
+<h3>Flow C — Evaluate &amp; complete (planned)</h3>
+<div class="mermaid">
+sequenceDiagram
+    participant M as WFMMobile
+    participant EV as EvaluationService
+    participant VO as ValidationOrchestrator
+    participant RE as RuleEngine Registry
+    participant DB as PostgreSQL
+    participant PROC as ProcessService
+
+    M->>EV: POST /tasks/{id}/evaluate
+    EV->>DB: Load evidence + photos
+    EV->>VO: runRules(taskId, evidenceContext)
+    loop each enabled rule
+        VO->>RE: engine.evaluate(rule, context)
+        RE-->>VO: RuleResult PASS/FAIL
+    end
+    VO-->>EV: all rule results
+    EV->>DB: INSERT evaluation_results, rule_results
+    EV-->>M: PASS/FAIL + canCompleteTask
+    alt PASS
+        M->>PROC: Complete task (existing API)
+    else FAIL
+        M->>M: Show failures, allow re-upload
+    end
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="apis">9. APIs &amp; Endpoints</h2>
+
+<h3>Implemented today</h3>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Auth</th><th>Description</th></tr>
+  <tr>
+    <td><code>GET</code></td>
+    <td><code>/api/v1/vision/health</code></td>
+    <td>Public</td>
+    <td>Service health, demoMode, work order summary</td>
+  </tr>
+  <tr>
+    <td><code>GET</code></td>
+    <td><code>/api/v1/vision/tasks/{taskInstanceId}/validation-profile</code></td>
+    <td>JWT</td>
+    <td>Required photos + rules for current task only</td>
+  </tr>
+  <tr>
+    <td><code>GET</code></td>
+    <td><code>/api/v1/vision/tasks/{taskInstanceId}/assigned-inventory</code></td>
+    <td>JWT</td>
+    <td>UIM mock assignment (debug / optional separate call)</td>
+  </tr>
+</table>
+
+<h3>Planned</h3>
+<table>
+  <tr><th>Method</th><th>Endpoint</th><th>Phase</th><th>Description</th></tr>
+  <tr><td><code>POST</code></td><td><code>/api/v1/vision/tasks/{id}/photos</code></td><td>3</td><td>Upload photo (multipart): photoSlot, photoType, GPS, timestamp</td></tr>
+  <tr><td><code>GET</code></td><td><code>/api/v1/vision/tasks/{id}/photos</code></td><td>3</td><td>List uploaded photos + status</td></tr>
+  <tr><td><code>POST</code></td><td><code>/api/v1/vision/photos/{photoId}/analyze</code></td><td>4</td><td>Run analysis pipeline, produce evidence</td></tr>
+  <tr><td><code>GET</code></td><td><code>/api/v1/vision/tasks/{id}/evidence</code></td><td>4</td><td>Current evidence for task</td></tr>
+  <tr><td><code>POST</code></td><td><code>/api/v1/vision/tasks/{id}/evaluate</code></td><td>6</td><td>Run all rules → PASS/FAIL</td></tr>
+  <tr><td><code>GET</code></td><td><code>/api/v1/vision/tasks/{id}/evaluation</code></td><td>6</td><td>Latest evaluation result + rule breakdown</td></tr>
+</table>
+
+<h3>Example: validation-profile response (current shape)</h3>
+<pre>GET /api/v1/vision/tasks/7ff4f6e53261782ba341ff25/validation-profile
+
+{
+  "taskDefinitionId": "feasibility-step-3",
+  "taskName": "ONT Install &amp; Activation",
+  "taskInstanceId": "7ff4f6e53261782ba341ff25",
+  "taskStatus": "pending",
+  "processId": "fiber_feasibility_check",
+  "demoMode": true,
+  "photos": [ ... ],           // → will become requiredPhotos
+  "rules": [ ... ],             // → will become validationRules
+  "globalRules": [ ... ],       // → merged into validationRules
+  "inventory": { ... }          // → will become assignedInventory
+}</pre>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="phases">10. Implementation Phases</h2>
+
+<div class="phase">
+  <div class="phase-num done">0</div>
+  <div>
+    <strong>Phase 0 — Domain refactor (pause before more code)</strong>
+    <p>Extract <code>ValidationProfileService</code>, introduce typed DTOs, normalize API field names, stub <code>VisionProvider</code> + <code>RuleEngine</code> interfaces. Remove profile assembly from <code>VisionService</code>.</p>
+    <span class="badge next">Do next</span>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num done">1</div>
+  <div>
+    <strong>Phase 1 — Configuration ✅</strong>
+    <p><code>validation-rules.json</code> v3, <code>mock-inventory.json</code>, <code>demo-analysis-stubs.json</code>, Flyway <code>V28__vision_demo.sql</code>, Gradle <code>copyVisionAssets</code>. Work order context from DB via <code>WorkOrderContextService</code>.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num done">2</div>
+  <div>
+    <strong>Phase 2 — Read APIs ✅</strong>
+    <p><code>GET /health</code>, <code>GET /validation-profile</code>, <code>GET /assigned-inventory</code>. Unit tests. Security permit for health.</p>
+    <p><em>Pending ops:</em> Docker rebuild to apply Flyway V5 and deploy vision code.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num current">3</div>
+  <div>
+    <strong>Phase 3 — Photo upload</strong>
+    <p>JPA entities for <code>task_photos</code>. <code>PhotoService</code>. File storage (local/S3). <code>POST /photos</code> with metadata extraction (GPS, timestamp, hash). Wire to existing task instance.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num future">4</div>
+  <div>
+    <strong>Phase 4 — Analysis</strong>
+    <p><code>VisionProvider</code> interface. <code>DemoVisionProvider</code> reads <code>demo-analysis-stubs.json</code> by <code>photoType</code>. <code>EvidenceService</code> persists to <code>evidence</code> table. Non-AI checks (opencv, metadata, hash) run here too.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num future">5</div>
+  <div>
+    <strong>Phase 5 — Rules engine</strong>
+    <p><code>RuleEngine</code> interface + registry. <code>ValidationOrchestrator</code> loads task-scoped rules, dispatches to engines via <code>EvidenceContext</code>. Per-rule PASS/FAIL stored in <code>rule_results</code>.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num future">6</div>
+  <div>
+    <strong>Phase 6 — Evaluate &amp; task gate</strong>
+    <p><code>EvaluationService</code> aggregates results. <code>POST /evaluate</code> returns PASS/FAIL. Hook into task completion — block complete unless <code>canCompleteTask: true</code>.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num future">7</div>
+  <div>
+    <strong>Phase 7 — Mobile UI</strong>
+    <p>Vision-aware screens on <code>TaskDetailScreen</code>: checklist, upload per slot, validation results, complete gate. Guided capture overlays deferred.</p>
+  </div>
+</div>
+
+<div class="phase">
+  <div class="phase-num future">8</div>
+  <div>
+    <strong>Phase 8 — Live integrations</strong>
+    <p><code>UimAssignedInventoryService</code> (Haripriya). <code>AzureVisionProvider</code> when ready. Enable fraud rules. Multi-work-order config loading.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="roadmap">11. Implementation Roadmap</h2>
+
+<table>
+  <tr><th>Week / Sprint</th><th>Deliverable</th><th>Exit criteria</th></tr>
+  <tr>
+    <td><strong>Now</strong></td>
+    <td>Phase 0 refactor + Docker deploy</td>
+    <td>Typed <code>ValidationProfileResponse</code>; V5 tables in DB; <code>GET /health</code> returns 200 in Docker</td>
+  </tr>
+  <tr>
+    <td>Sprint 1</td>
+    <td>Phase 3 — Photo upload</td>
+    <td>Upload 4 photos for Task 3 via API; rows in <code>task_photos</code></td>
+  </tr>
+  <tr>
+    <td>Sprint 2</td>
+    <td>Phase 4 — Analysis</td>
+    <td><code>DemoVisionProvider</code> produces evidence; serial <code>41444</code> for ONT label</td>
+  </tr>
+  <tr>
+    <td>Sprint 3</td>
+    <td>Phase 5 — Rules engine</td>
+    <td>All Task 3 M1 rules evaluate; inventory serial match PASS</td>
+  </tr>
+  <tr>
+    <td>Sprint 4</td>
+    <td>Phase 6 — Evaluate</td>
+    <td>End-to-end API: upload → analyze → evaluate → PASS for demo photos</td>
+  </tr>
+  <tr>
+    <td>Sprint 5</td>
+    <td>Phase 7 — Mobile</td>
+    <td>Technician completes Task 3 from app with validation gate</td>
+  </tr>
+  <tr>
+    <td>Parallel</td>
+    <td>Haripriya — UIM live</td>
+    <td>Swap mock inventory service without mobile changes</td>
+  </tr>
+</table>
+
+<h3>Demo success criteria (M1 complete)</h3>
+<div class="card success">
+  <ol>
+    <li>Technician opens Task 3 (<code>7ff4f6e53261782ba341ff25</code>) on mobile</li>
+    <li>App loads validation profile — 4 required photos shown</li>
+    <li>Tech uploads photos (sample images or camera)</li>
+    <li>Backend analyzes with demo stubs — serial <code>41444</code>, power <code>-18.5 dBm</code>, activation SUCCESS</li>
+    <li>Rules engine PASS on all enabled M1 rules including inventory match to <code>4-1650008</code></li>
+    <li>Task completion allowed only after PASS</li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="clarity">12. Open Questions &amp; Clarity Needed</h2>
+
+<table>
+  <tr><th>Topic</th><th>Question</th><th>Impact</th><th>Suggested default</th></tr>
+  <tr>
+    <td>Photo storage</td>
+    <td>Local filesystem vs S3/blob for M1?</td>
+    <td>PhotoService implementation</td>
+    <td>Local dir via <code>wfm.vision.photo-storage-dir</code> for dev; S3 for prod</td>
+  </tr>
+  <tr>
+    <td>Task complete integration</td>
+    <td>Block in ProcessService or vision-only gate on mobile?</td>
+    <td>Phase 6 design</td>
+    <td>Backend enforcement in task complete API — mobile gate is UX only</td>
+  </tr>
+  <tr>
+    <td>GPS geofence</td>
+    <td>Where is <code>workOrder.location</code> defined for geofence rule?</td>
+    <td>META_GPS_GEOFENCE may always skip in demo</td>
+    <td>Add lat/lng to work order seed or relax rule in demo mode</td>
+  </tr>
+  <tr>
+    <td>OpenCV</td>
+    <td>Run server-side Java/OpenCV or skip in M1 demo?</td>
+    <td>Phase 4 scope</td>
+    <td>Stub blurScore in demo; real OpenCV later</td>
+  </tr>
+  <tr>
+    <td>Re-upload policy</td>
+    <td>Replace photo in same slot or version photos?</td>
+    <td>DB schema + mobile UX</td>
+    <td>Replace in slot (unique index on task + slot exists)</td>
+  </tr>
+  <tr>
+    <td>Manager review</td>
+    <td>When FAIL — auto-reject or queue for <code>manager_reviews</code>?</td>
+    <td>Phase 6+</td>
+    <td>M1: FAIL blocks complete; manager review table ready but unused</td>
+  </tr>
+  <tr>
+    <td>Config source of truth</td>
+    <td>JSON files forever or move rules to DB/CMS?</td>
+    <td>Long-term architecture</td>
+    <td>JSON for M1; VisionConfigService abstraction allows DB swap</td>
+  </tr>
+  <tr>
+    <td>Azure Vision</td>
+    <td>Which Azure service (Custom Vision, Document Intelligence, OpenAI vision)?</td>
+    <td>Phase 8</td>
+    <td>Decide when demo path proven; interface ready</td>
+  </tr>
+  <tr>
+    <td>Task 1 &amp; 2 demo</td>
+    <td>Demo only Task 3 or all three tasks?</td>
+    <td>Test scope</td>
+    <td>Task 3 primary; Task 2 for inventory/OCR path; Task 1 simplest</td>
+  </tr>
+  <tr>
+    <td>Auth on vision APIs</td>
+    <td>Technician JWT only or service account for batch?</td>
+    <td>Security</td>
+    <td>Technician JWT; health public</td>
+  </tr>
+</table>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2 id="files">13. Repository Layout</h2>
+
+<pre>AIVision/
+├── README.md
+├── assets/
+│   ├── Images/                          # 7 sample photos
+│   ├── postman/                         # UIM stub API reference
+│   └── validation/
+│       ├── validation-rules.json        # v3 — task-scoped rules
+│       ├── validation-rules.json        # Evidence groups + rules
+│       ├── mock-inventory.json          # UIM assignments only
+│       ├── demo-analysis-stubs.json     # Mock AI facts
+│       └── demo-analysis-stubs.json     # DemoVisionProvider stubs by photoType
+└── docs/
+    ├── TASK-VALIDATION-RULES.html       # Rule spec per task
+    └── VISION-PLATFORM-ROADMAP.html     # This document
+
+WFMBackend/src/main/java/com/wfm/integrated/vision/
+├── config/VisionProperties.java
+├── web/VisionController.java
+├── service/VisionService.java           # → split into ValidationProfileService
+├── service/VisionConfigService.java
+└── inventory/
+    ├── AssignedInventoryService.java
+    └── MockAssignedInventoryService.java</pre>
+
+</div>
+
+<footer>
+  WFM AI Vision Platform Roadmap · Generated 2026-06-26 ·
+  Work order WFM-FIBR-2025-0008 · Process fiber_feasibility_check
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1a2332',
+      primaryTextColor: '#e6edf3',
+      primaryBorderColor: '#2d3a4f',
+      lineColor: '#8b9cb3',
+      secondaryColor: '#243044',
+      tertiaryColor: '#0f1419'
+    }
+  });
+</script>
+</body>
+</html>

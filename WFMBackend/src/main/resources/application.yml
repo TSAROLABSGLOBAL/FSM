@@ -1,0 +1,214 @@
+spring:
+  application:
+    name: wfm-backend
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY:dummy}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+          temperature: 0.2
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5432/wfm}
+    username: ${DATABASE_USERNAME:wfm}
+    password: ${DATABASE_PASSWORD:wfm}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: false
+  servlet:
+    multipart:
+      max-file-size: ${MAX_UPLOAD_FILE_SIZE:10MB}
+      max-request-size: ${MAX_UPLOAD_REQUEST_SIZE:12MB}
+
+server:
+  port: ${SERVER_PORT:8080}
+  tomcat:
+    # Read a bounded remainder of an oversized upload so the 413 response reaches the
+    # client instead of the connection being reset mid-request.
+    max-swallow-size: ${MAX_UPLOAD_SWALLOW_SIZE:20MB}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+wfm:
+  jwt:
+    secret-key: ${JWT_SECRET_KEY:wfmv4-super-secret-jwt-key-change-in-production}
+    algorithm: HS256
+    access-token-expire-minutes: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:1440}
+  integration:
+    bpmn:
+      engine-type: ${BPMN_ENGINE_TYPE:spiff}
+      base-url: ${BPMN_ENGINE_URL:http://localhost:8100}
+      orchestration-mode: ${BPMN_ORCHESTRATION_MODE:hybrid} # blueprint | hybrid | full
+    vendor:
+      base-url: ${VENDOR_SERVICE_URL:http://localhost:8080}
+    order:
+      base-url: ${ORDER_SERVICE_URL:http://localhost:8080}
+    inventory:
+      base-url: ${INVENTORY_STUB_URL:http://localhost:7001/Inventory/RSOpenAPI/resourceInventoryManagement/v4}
+      provider: ${WFM_INVENTORY_PROVIDER:noop} # noop | stub | uim
+      retry-enabled: ${WFM_INVENTORY_RETRY_ENABLED:true}
+      retry-interval-ms: ${WFM_INVENTORY_RETRY_INTERVAL_MS:300000}
+      uim:
+        base-url: ${UIM_BASE_URL:}
+        username: ${UIM_USERNAME:}
+        password: ${UIM_PASSWORD:}
+        api-path: /Inventory/RSOpenAPI/resourceInventoryManagement/v4
+    auto-assign:
+      max-distance-km: ${AUTO_ASSIGN_MAX_DISTANCE_KM:12}
+      reject-max-retries: ${AUTO_ASSIGN_REJECT_MAX_RETRIES:2}
+      escalation-recipient-ids: ${AUTO_ASSIGN_ESCALATION_RECIPIENTS:admin-user-id}
+    ingest:
+      api-key: ${INTEGRATION_API_KEY:}
+      api-key-header: ${INTEGRATION_API_KEY_HEADER:X-API-Key}
+    crm:
+      callback-url: ${CRM_CALLBACK_URL:http://localhost:9090/crm/api/v1/workOrderStatusCallback}
+      enabled: ${CRM_CALLBACK_ENABLED:true}
+      callback-api-key: ${CRM_CALLBACK_API_KEY:}
+      appointment-callback-url: ${CRM_APPOINTMENT_CALLBACK_URL:http://localhost:9090/crm/api/v1/appointmentStatusCallback}
+      trouble-ticket-callback-url: ${CRM_TROUBLE_TICKET_CALLBACK_URL:http://localhost:9090/crm/api/v1/troubleTicketStatusCallback}
+      enrichment-enabled: ${CRM_CALLBACK_ENRICHMENT_ENABLED:true}
+      vendor: ${CRM_VENDOR:generic} # generic | siebel (alias only)
+    planning:
+      provider: ${WFM_PLANNING_PROVIDER:noop} # noop | http
+      enabled-activity-types:
+        - NETWORK_PLAN
+      notify-email-recipients: ${WFM_PLANNING_NOTIFY_EMAIL:nalini@tsarolabs.com}
+      # Per-territory planner inboxes (regionCode preferred; also stateCode / branchCode)
+      territory-notify-emails:
+        US-IL: ${WFM_PLANNING_EMAIL_US_IL:nalini@tsarolabs.com}
+        US-TX: ${WFM_PLANNING_EMAIL_US_TX:planner.texas@tsarolabs.com}
+        US-CA: ${WFM_PLANNING_EMAIL_US_CA:planner.california@tsarolabs.com}
+      auto-advance-on-approved-document: ${WFM_PLANNING_AUTO_ADVANCE:true}
+      sharepoint-ingest:
+        enabled: ${WFM_PLANNING_SHAREPOINT_INGEST:true}
+        poll-interval-ms: ${WFM_PLANNING_SHAREPOINT_POLL_MS:30000}
+      http:
+        notify-url: ${WFM_PLANNING_NOTIFY_URL:}
+        callback-path: /integration/planner/plan-ready
+        email-subject-template: ${WFM_PLANNING_EMAIL_SUBJECT:WFM Planning Request — {workOrderId}/{taskId}}
+    documents:
+      provider: ${WFM_DOCUMENTS_PROVIDER:local} # local | sharepoint
+      local-path: ${WFM_DOCUMENTS_LOCAL_PATH:} # provider=local storage root (tmpdir default)
+      nomenclature:
+        enabled: ${WFM_DOC_NOMENCLATURE_ENABLED:true}
+        # Must end with _approved — only those names are app-visible as planning docs
+        pattern: "{workOrderId}_{taskId}_{docType}_v{n}_approved"
+      sharepoint:
+        base-url: ${WFM_SHAREPOINT_BASE_URL:}
+        site-path: ${WFM_SHAREPOINT_SITE_PATH:}
+        drive-id: ${WFM_SHAREPOINT_DRIVE_ID:}
+        notify-path: ${WFM_SHAREPOINT_NOTIFY_PATH:/sharepoint/documents}
+        # Demo stand-in: folder on disk; files browsable at /api/v1/planning-docs/{filename}
+        local-path: ${WFM_SHAREPOINT_LOCAL_PATH:}
+    evidence-audit:
+      enabled: ${WFM_EVIDENCE_AUDIT_ENABLED:false}
+      provider: ${WFM_EVIDENCE_AUDIT_PROVIDER:local} # local | http
+      http:
+        base-url: ${WFM_EVIDENCE_AUDIT_URL:}
+        audit-path: /api/v1/evidence-audit/tasks/{taskId}
+  notification:
+    internal-api-key: ${NOTIFICATION_INTERNAL_API_KEY:}
+    expo-push-mock: ${EXPO_PUSH_MOCK:false}
+    expo-push-url: ${EXPO_PUSH_URL:https://exp.host/--/api/v2/push/send}
+  paperless:
+    base-url: ${PAPERLESS_SERVICE_URL:}
+    request-timeout-seconds: 60
+    upload-timeout-seconds: 300
+  fsm:
+    evidence:
+      validation-enabled: ${WFM_EVIDENCE_VALIDATION_ENABLED:false}
+      required-activity-types: []
+      require-photos: ${WFM_EVIDENCE_REQUIRE_PHOTOS:false}
+      require-serials: ${WFM_EVIDENCE_REQUIRE_SERIALS:true}
+      require-materials: ${WFM_EVIDENCE_REQUIRE_MATERIALS:false}
+      require-test-results: ${WFM_EVIDENCE_REQUIRE_TEST_RESULTS:false}
+      require-customer-ack: ${WFM_EVIDENCE_REQUIRE_CUSTOMER_ACK:true}
+    closure:
+      enabled: ${WFM_CLOSURE_ENABLED:false}
+      require-evidence: ${WFM_CLOSURE_REQUIRE_EVIDENCE:true}
+      require-audit-clearance: ${WFM_CLOSURE_REQUIRE_AUDIT:true}
+      require-assets-reconciled: ${WFM_CLOSURE_REQUIRE_ASSETS:false}
+      require-inventory-sync: ${WFM_CLOSURE_REQUIRE_INVENTORY:true}
+      require-sibling-tasks-terminal: ${WFM_CLOSURE_REQUIRE_SIBLINGS:true}
+      allow-waived-tasks: ${WFM_CLOSURE_ALLOW_WAIVED:true}
+  seed:
+    force: ${SEED_FORCE:false}
+    skip-if-populated: ${SKIP_SEED_IF_POPULATED:true}
+    run-on-startup: false
+    technician-password: ${SEEDED_TECHNICIAN_PASSWORD:tech123}
+    credentials-csv-path: ${SEED_CREDENTIALS_CSV:docs/seeded-technician-credentials.csv}
+  azure:
+    client-id: ${AZURE_CLIENT_ID:}
+    tenant-id: ${AZURE_TENANT_ID:}
+  vision: 
+    demo-mode: ${WFM_VISION_DEMO_MODE:true}
+    config-dir: classpath:vision/
+    # Required when demo-mode is false. Empty is not /tmp — startup fails if unset outside demo.
+    photo-storage-dir: ${WFM_VISION_PHOTO_DIR:build/wfm-vision-photos}
+    # Delete task_photos (DB + stored file) older than retention-days. Runs daily at 03:00 by default.
+    retention:
+      enabled: ${WFM_VISION_RETENTION_ENABLED:true}
+      retention-days: ${WFM_VISION_RETENTION_DAYS:90}
+      cron: ${WFM_VISION_RETENTION_CRON:0 0 3 * * *}
+    # OpenCV quality gate for uploaded validation photos. Blur, sharpness, contrast and noise are
+    # measured after scaling the longest edge to working-max-dimension, so these thresholds hold
+    # regardless of the phone's sensor resolution.
+    quality:
+      enabled: ${WFM_VISION_QUALITY_ENABLED:true}
+      block-on-failure: ${WFM_VISION_QUALITY_BLOCKING:true}
+      working-max-dimension: ${WFM_VISION_QUALITY_WORKING_PX:1024}
+      min-width: ${WFM_VISION_QUALITY_MIN_WIDTH:640}
+      min-height: ${WFM_VISION_QUALITY_MIN_HEIGHT:480}
+      min-megapixels: ${WFM_VISION_QUALITY_MIN_MP:0.3}
+      min-blur-variance: ${WFM_VISION_QUALITY_MIN_BLUR_VARIANCE:45}
+      min-sharpness: ${WFM_VISION_QUALITY_MIN_SHARPNESS:8}
+      min-brightness: ${WFM_VISION_QUALITY_MIN_BRIGHTNESS:40}
+      max-brightness: ${WFM_VISION_QUALITY_MAX_BRIGHTNESS:220}
+      min-contrast: ${WFM_VISION_QUALITY_MIN_CONTRAST:20}
+      max-noise-sigma: ${WFM_VISION_QUALITY_MAX_NOISE:9}
+      min-channel-std-dev: ${WFM_VISION_QUALITY_MIN_CHANNEL_STDDEV:6}
+      max-channel-deviation: ${WFM_VISION_QUALITY_MAX_COLOR_CAST:0.6}
+      min-saturation: ${WFM_VISION_QUALITY_MIN_SATURATION:8}
+      require-color: ${WFM_VISION_QUALITY_REQUIRE_COLOR:false}
+      max-shadow-clip-percent: ${WFM_VISION_QUALITY_MAX_SHADOW_CLIP:35}
+      max-highlight-clip-percent: ${WFM_VISION_QUALITY_MAX_HIGHLIGHT_CLIP:30}
+  ai:
+    enabled: ${WFM_AI_ENABLED:true}
+    mode: ${WFM_AI_MODE:RECOMMEND}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: ${OPENAI_MODEL:gpt-4o-mini}
+    scheduling-agent:
+      max-candidates: ${WFM_AI_MAX_CANDIDATES:10}
+      confidence-threshold: ${WFM_AI_CONFIDENCE_THRESHOLD:0.65}
+    shadow:
+      log-heuristic-delta: ${WFM_AI_SHADOW_LOG_DELTA:true}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+logging:
+  level:
+    root: INFO
+    com.wfm.integrated: INFO

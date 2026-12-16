@@ -1,0 +1,90 @@
+{
+  "description": "Single POC requirement: CRM customer order → TMF697 work order → FSM field-service work order. Both payloads below are the same broadband installation flow at different integration boundaries.",
+  "flow": "CRM POST /crm/api/v1/customerOrders → webhook POST /integration/crm/orders → internal TMF697 create → FSM orders + tasks → CRM callbacks (workOrderCreateEvent, workOrderStateChangeEvent)",
+  "crmOrder": {
+    "endpoint": "POST /crm/api/v1/customerOrders",
+    "note": "Mock CRM (WireMock) receives this; auto-webhooks WFMBackend /integration/crm/orders",
+    "body": {
+      "crmOrderId": "CRM-ORD-10042",
+      "product": "BroadbandInstallation",
+      "customerName": "Jane Doe",
+      "customerId": "CUST-DEMO-001",
+      "address": "233 S Wacker Dr, Chicago",
+      "latitude": 41.878876,
+      "longitude": -87.635915,
+      "priority": "2",
+      "correlationId": "corr-abc"
+    }
+  },
+  "tmf697WorkOrder": {
+    "endpoint": "POST /tmf-api/workOrderManagement/v4/workOrder",
+    "note": "Equivalent TMF697 contract; produced automatically by CrmToTmf697Translator from crmOrder, or callable directly by a real CRM/orchestrator",
+    "body": {
+      "description": "FTTH broadband installation",
+      "externalId": "CRM-ORD-10042",
+      "priority": "2",
+      "requestedCompletionDate": "2026-07-15T12:00:00Z",
+      "workOrderItem": [
+        {
+          "id": "1",
+          "action": "add",
+          "work": {
+            "description": "Install ONT and activate fiber",
+            "workSpecification": {
+              "id": "bb-install-001",
+              "name": "BroadbandInstallation"
+            },
+            "place": [
+              {
+                "role": "InstallationPlace",
+                "name": "233 S Wacker Dr, Chicago",
+                "geographicLocation": {
+                  "latitude": 41.878876,
+                  "longitude": -87.635915
+                }
+              }
+            ],
+            "relatedParty": [
+              {
+                "id": "CUST-DEMO-001",
+                "name": "Jane Doe",
+                "role": "Customer"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "fsmResult": {
+    "note": "After ingest, FSM stores external_id = crmOrderId, creates BroadbandInstallation process with Install + Activate tasks",
+    "lookup": "GET /orders/CRM-ORD-10042",
+    "tmf697Lookup": "GET /tmf-api/workOrderManagement/v4/workOrder/{workOrderId}"
+  },
+  "crmCallbacks": {
+    "endpoint": "POST /crm/api/v1/workOrderStatusCallback",
+    "events": [
+      {
+        "eventType": "workOrderCreateEvent",
+        "event": {
+          "workOrder": {
+            "id": "{fsm-order-id}",
+            "href": "/tmf-api/workOrderManagement/v4/workOrder/{fsm-order-id}",
+            "externalId": "CRM-ORD-10042",
+            "state": "acknowledged"
+          }
+        }
+      },
+      {
+        "eventType": "workOrderStateChangeEvent",
+        "event": {
+          "workOrder": {
+            "id": "{fsm-order-id}",
+            "externalId": "CRM-ORD-10042",
+            "state": "completed"
+          }
+        }
+      }
+    ]
+  }
+}

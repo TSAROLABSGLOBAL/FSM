@@ -1,0 +1,74 @@
+{
+  "order_id": "ade8cc5accf09e8aa8609ddc",
+  "external_id": "fsm-walkthrough-1787835834",
+  "process_instance_id": "fd26c6e82883cc5693b86f44",
+  "definition_id": "72af35bf511fb87bb83de6e1",
+  "admin_url": "http://localhost:3000/orders/ade8cc5accf09e8aa8609ddc",
+  "bpmn_url": "http://localhost:3100/modelling/definitions",
+  "mobile_url": "http://localhost:8081",
+  "tech_login": "mei.lin@wfm.local / tech123",
+  "tasks_now": [],
+  "final_tasks": [
+    {
+      "name": "Review / Override assignment",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Accept task (technician)",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Reserve / block asset",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Manual audit",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Feasibility analysis",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Suggest alternate location / ETA",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Design and network plan",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Fetch / review plan (mobile)",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Collect asset (scan / confirm)",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Capture photos and job details",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Generate BOM",
+      "status": "completed",
+      "technician": "Mei Lin"
+    },
+    {
+      "name": "Execute work / installation",
+      "status": "completed",
+      "technician": "Mei Lin"
+    }
+  ],
+  "process_status": "completed"
+}

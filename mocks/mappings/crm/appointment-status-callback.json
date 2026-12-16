@@ -1,0 +1,55 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/appointmentStatusCallback",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.eventType",
+            "equalTo": "appointmentCreateEvent"
+          }
+        ]
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "X-CRM-Event-Accepted": "appointmentCreateEvent"
+        }
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/appointmentStatusCallback",
+        "bodyPatterns": [
+          {
+            "matchesJsonPath": "$.eventType",
+            "equalTo": "appointmentStateChangeEvent"
+          }
+        ]
+      },
+      "response": {
+        "status": 204,
+        "headers": {
+          "X-CRM-Event-Accepted": "appointmentStateChangeEvent"
+        }
+      }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "POST",
+        "urlPath": "/crm/api/v1/appointmentStatusCallback"
+      },
+      "response": {
+        "status": 400,
+        "jsonBody": {
+          "error": "Unknown callback eventType; expected appointmentCreateEvent or appointmentStateChangeEvent"
+        }
+      }
+    }
+  ]
+}

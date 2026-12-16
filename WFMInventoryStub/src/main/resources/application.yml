@@ -1,0 +1,85 @@
+server:
+  port: ${SERVER_PORT:7001}
+  error:
+    # Surface the reason of 400/404/409 failures (e.g. "Resource not found: 4-1650004") to callers.
+    include-message: always
+
+spring:
+  application:
+    name: wfm-inventory-stub
+  # Default profile uses an in-memory H2 database.
+  # Switch to a real database (e.g. PostgreSQL) by activating the "postgres" profile:
+  #   SPRING_PROFILES_ACTIVE=postgres
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:postgres}
+
+# Base path of the Oracle UIM 8.0 Resource Inventory Management REST API (v4) that this app emulates.
+uim:
+  api:
+    base-path: /Inventory/RSOpenAPI/resourceInventoryManagement/v4
+  seed:
+    enabled: ${UIM_SEED_ENABLED:true}
+
+# Material Inventory. Tables are created by db/migration/V2__material_inventory.sql.
+# Catalog quantities are inserted on startup when the material id is not already stored.
+material-inventory:
+  api:
+    base-path: ${uim.api.base-path}/material-stock
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    display-request-duration: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+---
+# ---------------------------------------------------------------------------
+# Profile: h2 (default) — in-memory database, fresh on every restart
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:wfminventory;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+    open-in-view: false
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+---
+# ---------------------------------------------------------------------------
+# Profile: postgres — point at any external PostgreSQL instance
+# Provide DB_URL / DB_USERNAME / DB_PASSWORD env vars (or edit defaults below)
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/wfminventory}
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USERNAME:wfminventory}
+    password: ${DB_PASSWORD:wfminventory}
+  jpa:
+    hibernate:
+      ddl-auto: ${DB_DDL_AUTO:update}
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false

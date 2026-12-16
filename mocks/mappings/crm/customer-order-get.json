@@ -1,0 +1,15 @@
+{
+  "mappings": [
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/crm/api/v1/customerOrders/.*"
+      },
+      "response": {
+        "proxyBaseUrl": "http://host.docker.internal:8080/integration/crm/orders",
+        "proxyUrlPrefixToRemove": "/crm/api/v1/customerOrders"
+      }
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;background:#f8fafc;color:#0f172a}
+.app{display:flex;min-height:100vh}
+.sidebar{width:248px;background:#0f172a;color:#e2e8f0;padding:16px 12px;flex-shrink:0}
+.brand{display:flex;gap:10px;align-items:center;padding:8px 10px 18px;border-bottom:1px solid #1e293b;margin-bottom:14px}
+.brand .logo{width:34px;height:34px;border-radius:8px;background:#f97316;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;font-size:14px}
+.brand h1{font-size:13px;line-height:1.25;font-weight:700;color:#fff}
+.brand small{display:block;color:#94a3b8;font-weight:500;font-size:11px;margin-top:2px}
+.navsec{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;padding:10px 10px 6px;font-weight:700}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#cbd5e1;text-decoration:none;font-size:13px;margin-bottom:2px}
+.nav a.active{background:#1e293b;color:#fff;font-weight:600}
+.nav a .dot{width:8px;height:8px;border-radius:50%;background:#64748b}
+.nav a.active .dot{background:#f97316}
+.main{flex:1;padding:22px 28px;position:relative}
+.hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.hdr h2{font-size:22px;font-weight:700}
+.hdr p{color:#64748b;font-size:13px;margin-top:4px}
+.badge{background:#fff7ed;border:2px solid #fb923c;color:#c2410c;font-weight:700;font-size:13px;padding:10px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(249,115,22,.25)}
+.filters{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin-bottom:14px}
+.filters label{font-size:12px;font-weight:600;color:#475569;display:block;margin-bottom:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.inp{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;min-width:220px;background:#fff}
+.inp.hl{border:2px solid #f97316;box-shadow:0 0 0 3px rgba(249,115,22,.15)}
+.select{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;font-size:13px;background:#fff;color:#64748b}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.card h3{padding:14px 16px;font-size:15px;border-bottom:1px solid #f1f5f9}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:10px 14px;background:#f8fafc;color:#64748b;font-size:11px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #e2e8f0}
+td{padding:12px 14px;border-bottom:1px solid #f1f5f9;vertical-align:top}
+.taskname{font-weight:600}
+.taskname.hl{outline:2px solid #f97316;outline-offset:4px;border-radius:4px;display:inline-block;padding:2px 4px}
+.proc{color:#0f172a;font-weight:600}
+.oid{color:#94a3b8;font-size:11px;margin-top:3px;font-family:ui-monospace,Menlo,monospace}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid #e2e8f0;background:#fff}
+.pill.done{background:#fff7ed;border-color:#fdba74;color:#c2410c}
+.pill.active{background:#ecfdf5;border-color:#6ee7b7;color:#047857}
+.pill.wait{background:#f8fafc;color:#64748b}
+.prio{color:#64748b;font-size:12px}
+.eye{width:32px;height:28px;border:1px solid #e2e8f0;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#64748b}
+.refresh{position:absolute;top:70px;right:28px;background:#f97316;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px}
+</style></head>
+<body><div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="logo">W</div><div><h1>Field Service Management</h1><small>Admin Control Center</small></div></div>
+  <div class="navsec">Main</div>
+  <nav class="nav">
+    <a href="#"><span class="dot"></span>Dashboard</a>
+    <a href="#"><span class="dot"></span>Work Orders</a>
+    <a class="active" href="#"><span class="dot"></span>Tasks</a>
+    <a href="#"><span class="dot"></span>Calendar</a>
+  </nav>
+  <div class="navsec">Operations</div>
+  <nav class="nav">
+    <a href="#"><span class="dot"></span>Dispatch Console</a>
+    <a href="#"><span class="dot"></span>Inventory</a>
+  </nav>
+</aside>
+<main class="main">
+  <div class="hdr">
+    <div>
+      <h2>Task Management</h2>
+      <p>Manage and track task assignments and progress</p>
+    </div>
+    <div class="badge">Current BPMN task: Repair equipment</div>
+  </div>
+  <button class="refresh">Refresh</button>
+  <div class="filters">
+    <label>Filters</label>
+    <div class="row">
+      <input class="inp hl" value="Repair equipment" />
+      <div class="select">All Statuses</div>
+      <div class="select">All Priorities</div>
+      <div class="select">All Tasks</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Tasks (5) · fiber_equipment_replacement · repair branch</h3>
+    <table>
+      <thead><tr><th>Task</th><th>Process</th><th>Status</th><th>Priority</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="taskname">Verify equipment</span></td>
+          <td><div class="proc">Fiber equipment replacement</div><div class="oid">Order: 344e82778b935d45fe6ffa1c</div></td>
+          <td><span class="pill done">✓ completed</span></td>
+          <td class="prio">high</td>
+          <td><span class="eye">👁</span></td>
+        </tr>
+        <tr>
+          <td><span class="taskname">Fault diagnosis</span></td>
+          <td><div class="proc">Fiber equipment replacement</div><div class="oid">Order: 344e82778b935d45fe6ffa1c</div></td>
+          <td><span class="pill done">✓ completed</span></td>
+          <td class="prio">high</td>
+          <td><span class="eye">👁</span></td>
+        </tr>
+        <tr>
+          <td><span class="taskname hl">Repair equipment</span></td>
+          <td><div class="proc">Fiber equipment replacement</div><div class="oid">Order: 344e82778b935d45fe6ffa1c</div></td>
+          <td><span class="pill active">● in_progress</span></td>
+          <td class="prio">high</td>
+          <td><span class="eye">👁</span></td>
+        </tr>
+        <tr>
+          <td><span class="taskname">Test after repair</span></td>
+          <td><div class="proc">Fiber equipment replacement</div><div class="oid">Order: 344e82778b935d45fe6ffa1c</div></td>
+          <td><span class="pill wait">○ pending</span></td>
+          <td class="prio">high</td>
+          <td><span class="eye">👁</span></td>
+        </tr>
+        <tr>
+          <td><span class="taskname">Capture after evidence</span></td>
+          <td><div class="proc">Fiber equipment replacement</div><div class="oid">Order: 344e82778b935d45fe6ffa1c</div></td>
+          <td><span class="pill wait">○ pending</span></td>
+          <td class="prio">high</td>
+          <td><span class="eye">👁</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</div></body></html>

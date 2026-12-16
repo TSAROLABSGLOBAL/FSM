@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Equipment Replacement — Dev walkthrough</title>
+  <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/diagram-js.css" />
+  <link rel="stylesheet" href="https://unpkg.com/bpmn-js@17.11.1/dist/assets/bpmn-js.css" />
+  <style>
+    :root {
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --blue: #0284c7;
+      --green: #059669;
+      --amber: #d97706;
+      --red: #b91c1c;
+      --violet: #7c3aed;
+      --dark: #0f172a;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.45;
+    }
+    a { color: var(--blue); }
+    .topnav {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--dark); color: #e2e8f0;
+      display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+      padding: 10px 20px; font-size: 13px;
+    }
+    .topnav strong { color: #fff; margin-right: 8px; }
+    .topnav a { color: #94a3b8; text-decoration: none; }
+    .topnav a:hover { color: #fff; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 18px 64px; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #0c4a6e 70%);
+      color: #f8fafc; border-radius: 16px; padding: 32px 28px; margin-bottom: 24px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 1.85rem; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #cbd5e1; max-width: 720px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600;
+      background: rgba(56,189,248,.15); border: 1px solid rgba(56,189,248,.35); color: #7dd3fc;
+    }
+    .pill.green { background: rgba(34,197,94,.15); border-color: rgba(34,197,94,.35); color: #86efac; }
+    .pill.amber { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.35); color: #fcd34d; }
+    section.card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+      padding: 20px 22px; margin-bottom: 16px;
+    }
+    section.card > h2 {
+      margin: 0 0 6px; font-size: 1.2rem; display: flex; align-items: baseline; gap: 10px;
+    }
+    section.card > h2 .n {
+      background: var(--dark); color: #fff; width: 1.6rem; height: 1.6rem;
+      border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 700; flex: 0 0 auto;
+    }
+    .sub { color: var(--muted); font-size: 0.92rem; margin: 0 0 14px; }
+    h3 { margin: 16px 0 8px; font-size: 1rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 0.8rem; text-transform: uppercase; letter-spacing: .03em; color: #475569; }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84em; }
+    pre {
+      background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 12px 14px;
+      overflow: auto; font-size: 12px; line-height: 1.45; margin: 8px 0 0;
+    }
+    .note {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.88rem; color: #92400e; margin-top: 10px;
+    }
+    .ok {
+      background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.88rem; color: #065f46; margin-top: 10px;
+    }
+    .defer {
+      background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 8px;
+      padding: 10px 12px; font-size: 0.88rem; color: #475569; margin-top: 10px;
+    }
+    .req-img {
+      width: 100%; border-radius: 10px; border: 1px solid var(--line);
+      background: #fff; display: block;
+    }
+    .bpmn-wrap {
+      height: 580px; border: 1px solid var(--line); border-radius: 12px;
+      overflow: hidden; background: #f8fafc; position: relative;
+    }
+    #bpmn-canvas { height: 100%; }
+    .bpmn-actions {
+      position: absolute; top: 10px; right: 10px; z-index: 2; display: flex; gap: 8px;
+    }
+    .bpmn-actions a, .btn {
+      background: var(--dark); color: #fff; border: 0; border-radius: 8px;
+      padding: 6px 10px; font-size: 12px; font-weight: 600; text-decoration: none; cursor: pointer;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+    .lane {
+      display: grid; grid-template-columns: 110px 1fr; gap: 10px; margin: 8px 0;
+      align-items: start;
+    }
+    .lane-tag {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      padding: 8px 10px; border-radius: 8px; color: #fff; text-align: center;
+    }
+    .lane-tag.cust { background: #1d4ed8; }
+    .lane-tag.fsm { background: #047857; }
+    .lane-tag.disp { background: #b45309; }
+    .lane-tag.tech { background: #0369a1; }
+    .lane-tag.inv { background: #7c3aed; }
+    .lane-tag.qa { background: #be185d; }
+    .lane-body {
+      background: #f8fafc; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; font-size: 0.88rem;
+    }
+    .flow-strip {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0;
+    }
+    .flow-chip {
+      background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
+      border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600;
+    }
+    .flow-chip.svc { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .flow-chip.gw { background: #fff7ed; border-color: #fed7aa; color: #9a3412; }
+    .arrow { color: var(--muted); font-weight: 700; }
+    /* phone mock */
+    .phones { display: flex; flex-wrap: wrap; gap: 18px; justify-content: flex-start; }
+    .phone {
+      width: 260px; background: #111827; border-radius: 28px; padding: 12px 10px 16px;
+      box-shadow: 0 12px 40px rgba(15,23,42,.25); color: #111;
+    }
+    .phone .notch {
+      width: 88px; height: 8px; background: #374151; border-radius: 999px; margin: 0 auto 10px;
+    }
+    .phone .screen {
+      background: #f3f4f6; border-radius: 18px; overflow: hidden; min-height: 420px;
+      display: flex; flex-direction: column;
+    }
+    .phone .appbar {
+      background: #0f172a; color: #fff; padding: 12px 12px 10px; font-size: 13px; font-weight: 700;
+    }
+    .phone .appbar small { display: block; font-weight: 500; color: #94a3b8; margin-top: 2px; }
+    .phone .body { padding: 10px; flex: 1; font-size: 12px; }
+    .phone .cardx {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px; margin-bottom: 8px;
+    }
+    .phone .cardx h4 { margin: 0 0 6px; font-size: 12px; }
+    .phone .meta { color: #6b7280; font-size: 11px; margin-bottom: 6px; }
+    .phone .btnrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .phone .pbtn {
+      border: 0; border-radius: 8px; padding: 7px 10px; font-size: 11px; font-weight: 700; color: #fff;
+    }
+    .phone .pbtn.blue { background: #2563eb; }
+    .phone .pbtn.green { background: #059669; }
+    .phone .pbtn.amber { background: #b45309; }
+    .phone .pbtn.red { background: #991b1b; }
+    .phone .input {
+      border: 1px solid #d1d5db; border-radius: 8px; padding: 7px 8px; width: 100%;
+      font-size: 11px; margin-top: 6px; background: #fff;
+    }
+    .phone .slot {
+      border: 1px dashed #93c5fd; background: #eff6ff; border-radius: 8px;
+      padding: 8px; margin-bottom: 6px;
+    }
+    .phone .slot.ok { border-style: solid; border-color: #86efac; background: #ecfdf5; }
+    .phone .caption {
+      text-align: center; color: #94a3b8; font-size: 11px; margin-top: 8px; font-weight: 600;
+    }
+    .custody {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px;
+    }
+    .custody .step {
+      border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; font-size: 12px;
+    }
+    .custody .step strong { display: block; color: var(--violet); margin-bottom: 4px; font-size: 11px; text-transform: uppercase; }
+    .tag-impl { color: var(--green); font-weight: 700; font-size: 11px; }
+    .tag-def { color: var(--amber); font-weight: 700; font-size: 11px; }
+    .toc { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+    .toc a {
+      display: block; background: #f1f5f9; border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; text-decoration: none; color: var(--ink); font-size: 0.9rem;
+    }
+    .toc a:hover { border-color: #93c5fd; background: #eff6ff; }
+    .toc a span { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .shot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .shot-grid.phones3 { grid-template-columns: repeat(3, 1fr); }
+    @media (max-width: 900px) {
+      .shot-grid, .shot-grid.phones3 { grid-template-columns: 1fr; }
+    }
+    .shot-card {
+      background: #0f172a; border: 1px solid var(--line); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .shot-card .label {
+      padding: 8px 12px; font-size: 12px; font-weight: 700; color: #cbd5e1;
+      border-bottom: 1px solid #1e293b; background: #111827;
+    }
+    .shot-card .label small { display: block; font-weight: 500; color: #94a3b8; margin-top: 2px; }
+    .shot-card .frame {
+      background: #111827; min-height: 220px; display: flex; align-items: center; justify-content: center;
+      padding: 8px;
+    }
+    .shot-card img {
+      width: 100%; height: auto; max-height: 420px; object-fit: contain; border-radius: 6px;
+      background: #0f172a;
+    }
+    .shot-card.mobile .frame { background: #e2e8f0; }
+    .shot-card.mobile img { max-height: 520px; width: auto; max-width: 100%; }
+  </style>
+</head>
+<body>
+  <nav class="topnav">
+    <strong>Equipment Replacement demo</strong>
+    <a href="#req">Requirements</a>
+    <a href="#map">Mapping</a>
+    <a href="#bpmn">BPMN</a>
+    <a href="#wo">Work order</a>
+    <a href="#repair-shots">Repair screenshots</a>
+    <a href="#field">Field + mobile</a>
+    <a href="#custody">Custody</a>
+    <a href="#vision">Vision</a>
+    <a href="#close">Closure</a>
+    <a href="#run">How to run</a>
+  </nav>
+
+  <div class="wrap">
+    <header class="hero">
+      <h1>Telecom FSM — Equipment Replacement (Phase 1)</h1>
+      <p>
+        Dev walkthrough for the predefined process <code style="color:#7dd3fc">fiber_equipment_replacement</code>.
+        Aligns the requirement swimlane flow with the shipped BPMN (repair / replace / escalate L2),
+        OntCpeFailure routing, inventory custody, AI vision evidence, and technician mobile UX.
+      </p>
+      <div class="pills">
+        <span class="pill green">Process key: fiber_equipment_replacement</span>
+        <span class="pill">Branch: feature/equipment-replacement-bpmn</span>
+        <span class="pill amber">Repair / Replace / Escalate L2 after diagnosis</span>
+      </div>
+    </header>
+
+    <section class="card">
+      <h2><span class="n">0</span> Contents</h2>
+      <div class="toc">
+        <a href="#req">1. Requirement flow<span>Original Equipment Fault swimlanes</span></a>
+        <a href="#map">2. Requirement → implementation<span>What Phase 1 covers vs defers</span></a>
+        <a href="#bpmn">3. Implemented BPMN<span>Interactive bpmn-js viewer</span></a>
+        <a href="#wo">4. Work order creation<span>TMF621 OntCpeFailure → routing</span></a>
+        <a href="#repair-shots">5. Repair screenshots<span>WFMApp + WFMMobile repair branch</span></a>
+        <a href="#field">6. Replacement field + mobile<span>Reserve / replace / evidence mocks</span></a>
+        <a href="#custody">7. Asset custody<span>Spare consume + faulty return</span></a>
+        <a href="#vision">8. AI Vision<span>Before / after photo profiles</span></a>
+        <a href="#close">9. Closure + CRM<span>Gates and callback</span></a>
+        <a href="#run">10. How to run<span>Curl + test commands</span></a>
+      </div>
+    </section>
+
+    <!-- 1 REQUIREMENTS -->
+    <section class="card" id="req">
+      <h2><span class="n">1</span> Requirement flow (source of truth)</h2>
+      <p class="sub">
+        From <em>Telecom FSM – Equipment Fault (CPE/ONT) End-to-End Flow</em>. Phase 1 implements
+        <strong>repair, replacement, or L2 escalate</strong> after diagnosis
+        (Inventory / Asset lane for replace). Spare hold/reschedule BPMN loop remains deferred.
+      </p>
+      <img class="req-img" src="assets/requirement-flow.png" alt="Equipment Fault / Replacement requirement flow" />
+      <div class="note">
+        Swimlanes: Customer/NOC → FSM System → Dispatcher → Technician → Inventory/Asset → QA/Validation → Closure.
+        Key replacement steps: Check Spare → Reserve → Collect/Issue → Replace → Return Faulty → Test → After Photos → AI Vision → Closure Checks.
+      </div>
+    </section>
+
+    <!-- 2 MAPPING -->
+    <section class="card" id="map">
+      <h2><span class="n">2</span> Requirement → Phase 1 implementation map</h2>
+      <p class="sub">How each swimlane step lands in <code>fiber_equipment_replacement</code>.</p>
+
+      <div class="lane">
+        <div class="lane-tag cust">Customer / NOC</div>
+        <div class="lane-body">
+          <strong>Report fault / ticket</strong> → TMF621 trouble ticket <code>OntCpeFailure</code>
+          (or <code>POST /orders</code> with category <code>OntCpeFailure</code>).
+          <span class="tag-impl"> IMPLEMENTED</span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-tag fsm">FSM System</div>
+        <div class="lane-body">
+          Create WO → industry TELECOM / work type equipment fault →
+          <code>ProcessKeyResolver</code> → start <code>fiber_equipment_replacement</code>.
+          Equipment context (serial/asset) carried on order payload for verify.
+          <span class="tag-impl"> IMPLEMENTED</span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-tag disp">Dispatcher</div>
+        <div class="lane-body">
+          Assign / notify / map track → BPMN service task <code>auto_assign</code> (<code>wfm.autoAssign</code>)
+          + existing WFMApp dispatch override + mobile accept.
+          <span class="tag-impl"> REUSED</span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-tag tech">Technician</div>
+        <div class="lane-body">
+          Accept / travel / check-in / safety → existing task status machine on Task Detail.
+          Verify / diagnose / reserve / replace / test / after evidence → BPMN user tasks below.
+          <span class="tag-impl"> IMPLEMENTED (user tasks)</span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-tag inv">Inventory</div>
+        <div class="lane-body">
+          Spare reserve / collect / install + <strong>faulty_returned</strong> (not unused return).
+          Sync: consume new + <code>returnFaulty</code> stub/UIM no-op.
+          <span class="tag-impl"> IMPLEMENTED</span>
+        </div>
+      </div>
+      <div class="lane">
+        <div class="lane-tag qa">QA / Vision</div>
+        <div class="lane-body">
+          AI Vision gate + evidence audit + optional manual audit → same workers as fiber install.
+          Profiles <code>TASK-EQ-VERIFY</code> / <code>TASK-EQ-REPLACE</code>.
+          <span class="tag-impl"> IMPLEMENTED</span>
+        </div>
+      </div>
+
+      <h3>Drawio decision diamonds (Phase 1 stance)</h3>
+      <table>
+        <thead>
+          <tr><th>Decision</th><th>Phase 1 behavior</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Fault Identified?</td>
+            <td>Assumed <strong>Yes</strong> after <code>fault_diagnosis</code> (tech notes / fault code on task).</td>
+            <td><span class="tag-impl">Linear</span></td>
+          </tr>
+          <tr>
+            <td>Repair / Replace / Escalate?</td>
+            <td>Gateway <code>gw_repair_possible</code>. Diagnosis sets <code>repairPossible</code>, <code>escalateToL2</code>, or default replace (mobile: Repair / Escalate L2 / Replace).</td>
+            <td><span class="tag-impl">Implemented</span></td>
+          </tr>
+          <tr>
+            <td>Service Working? (after repair)</td>
+            <td>Gateway <code>gw_service_restored</code>. If not restored, fall through to replacement path.</td>
+            <td><span class="tag-impl">Implemented</span></td>
+          </tr>
+          <tr>
+            <td>Spare Available?</td>
+            <td>Handled via custody <code>unavailable</code> + reschedule suggestion (no BPMN loop yet).</td>
+            <td><span class="tag-def">Phase 1.1</span></td>
+          </tr>
+          <tr>
+            <td>Escalate / L2</td>
+            <td>User task <code>escalate_to_l2</code> → evidence / close (NOC handoff notes). No L2 round-trip loop yet.</td>
+            <td><span class="tag-impl">Implemented</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="defer">
+        Still deferred: L2 round-trip back to field, spare hold/reschedule BPMN gateway,
+        live UIM RMA API (stub <code>returnFaulty</code> is enough for demo).
+      </div>
+    </section>
+
+    <!-- 3 BPMN -->
+    <section class="card" id="bpmn">
+      <h2><span class="n">3</span> Implemented BPMN</h2>
+      <p class="sub">
+        File: <code>WFMBackend/src/main/resources/bpmn/fiber-equipment-replacement.bpmn</code>
+        · catalogue id <code>cat_fiber_equip_replace</code>
+        · telco pack entry
+      </p>
+
+      <div class="flow-strip">
+        <span class="flow-chip svc">auto_assign</span><span class="arrow">→</span>
+        <span class="flow-chip">verify</span><span class="arrow">→</span>
+        <span class="flow-chip">diagnose</span><span class="arrow">→</span>
+        <span class="flow-chip gw">repair / replace / escalate?</span>
+      </div>
+      <div class="flow-strip">
+        <span class="flow-chip">YES repair → repair → test_after_repair</span><span class="arrow">→</span>
+        <span class="flow-chip gw">restored?</span><span class="arrow">→</span>
+        <span class="flow-chip">capture_evidence</span>
+        <span style="margin-left:8px;color:#64748b;font-size:12px">(or fall through to replace)</span>
+      </div>
+      <div class="flow-strip">
+        <span class="flow-chip">Escalate L2 → escalate_to_l2 → capture_evidence</span>
+      </div>
+      <div class="flow-strip">
+        <span class="flow-chip">Default replace → reserve → replace → test_service → capture_evidence</span>
+      </div>
+      <div class="flow-strip">
+        <span class="flow-chip">capture_evidence</span><span class="arrow">→</span>
+        <span class="flow-chip gw">audit?</span><span class="arrow">→</span>
+        <span class="flow-chip svc">vision / audit</span><span class="arrow">→</span>
+        <span class="flow-chip svc">inventory</span><span class="arrow">→</span>
+        <span class="flow-chip svc">closure</span><span class="arrow">→</span>
+        <span class="flow-chip svc">crm</span>
+      </div>
+
+      <div class="bpmn-wrap">
+        <div class="bpmn-actions">
+          <button class="btn" type="button" id="bpmn-download">Download BPMN</button>
+          <button class="btn" type="button" id="bpmn-fit">Fit view</button>
+        </div>
+        <div id="bpmn-canvas"></div>
+      </div>
+      <!-- Embedded BPMN (file:// cannot fetch sibling .bpmn files) -->
+      <script type="text/plain" id="bpmn-xml"><?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+  xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  id="Definitions_fiber_equipment_replacement"
+  targetNamespace="http://wfm.integrated/bpmn">
+  <bpmn:process id="fiber_equipment_replacement" name="Fiber equipment replacement" isExecutable="true">
+    <bpmn:extensionElements>
+      <camunda:properties>
+        <camunda:property name="wfm.taskMaterialization" value="on_activation"/>
+        <camunda:property name="wfm.autoAssign" value="true"/>
+        <camunda:property name="wfm.vision" value="true"/>
+        <camunda:property name="wfm.evidenceAudit" value="true"/>
+        <camunda:property name="wfm.inventorySync" value="true"/>
+        <camunda:property name="wfm.closure" value="true"/>
+        <camunda:property name="wfm.enforceSequence" value="true"/>
+        <camunda:property name="wfm.evaluateGatewayConditions" value="true"/>
+      </camunda:properties>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start" name="CRM work order"/>
+    <bpmn:serviceTask id="auto_assign" name="Auto Assign" camunda:topic="wfm.autoAssign"/>
+    <bpmn:userTask id="verify_equipment" name="Verify equipment"/>
+    <bpmn:userTask id="fault_diagnosis" name="Fault diagnosis"/>
+    <bpmn:exclusiveGateway id="gw_repair_possible" name="Repair / Replace / Escalate?" default="flow_replacement"/>
+    <bpmn:userTask id="repair_equipment" name="Repair equipment"/>
+    <bpmn:userTask id="test_after_repair" name="Test after repair"/>
+    <bpmn:exclusiveGateway id="gw_service_restored" name="Service restored?" default="flow_repair_to_replace"/>
+    <bpmn:userTask id="escalate_to_l2" name="Escalate to L2"/>
+    <bpmn:userTask id="reserve_replacement" name="Reserve replacement asset"/>
+    <bpmn:userTask id="replace_equipment" name="Replace equipment"/>
+    <bpmn:userTask id="test_service" name="Test service"/>
+    <bpmn:userTask id="capture_evidence" name="Capture after evidence"/>
+    <bpmn:exclusiveGateway id="gw_audit_required" name="Audit required?" default="flow_skip_audit"/>
+    <bpmn:serviceTask id="vision_gate" name="Vision Gate" camunda:topic="wfm.vision"/>
+    <bpmn:serviceTask id="evidence_audit" name="AI Evidence Audit" camunda:topic="wfm.evidenceAudit"/>
+    <bpmn:exclusiveGateway id="gw_audit_decision" name="Audit decision" default="flow_manual_audit"/>
+    <bpmn:userTask id="manual_audit" name="Manual audit"/>
+    <bpmn:serviceTask id="inventory_sync" name="Inventory Sync" camunda:topic="wfm.inventory"/>
+    <bpmn:serviceTask id="closure_check" name="Closure Check" camunda:topic="wfm.closure"/>
+    <bpmn:serviceTask id="crm_callback" name="CRM Callback" camunda:topic="wfm.crm"/>
+    <bpmn:endEvent id="end" name="Order closed"/>
+    <bpmn:sequenceFlow id="f_start" sourceRef="start" targetRef="auto_assign"/>
+    <bpmn:sequenceFlow id="f_assign" sourceRef="auto_assign" targetRef="verify_equipment"/>
+    <bpmn:sequenceFlow id="f_verify" sourceRef="verify_equipment" targetRef="fault_diagnosis"/>
+    <bpmn:sequenceFlow id="f_diagnose" sourceRef="fault_diagnosis" targetRef="gw_repair_possible"/>
+    <bpmn:sequenceFlow id="flow_repair" sourceRef="gw_repair_possible" targetRef="repair_equipment">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${repairPossible == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_escalate" sourceRef="gw_repair_possible" targetRef="escalate_to_l2">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${escalateToL2 == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_replacement" sourceRef="gw_repair_possible" targetRef="reserve_replacement"/>
+    <bpmn:sequenceFlow id="f_repair" sourceRef="repair_equipment" targetRef="test_after_repair"/>
+    <bpmn:sequenceFlow id="f_test_repair" sourceRef="test_after_repair" targetRef="gw_service_restored"/>
+    <bpmn:sequenceFlow id="flow_repair_ok" sourceRef="gw_service_restored" targetRef="capture_evidence">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${serviceRestored == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_repair_to_replace" sourceRef="gw_service_restored" targetRef="reserve_replacement"/>
+    <bpmn:sequenceFlow id="f_escalate" sourceRef="escalate_to_l2" targetRef="capture_evidence"/>
+    <bpmn:sequenceFlow id="f_reserve" sourceRef="reserve_replacement" targetRef="replace_equipment"/>
+    <bpmn:sequenceFlow id="f_replace" sourceRef="replace_equipment" targetRef="test_service"/>
+    <bpmn:sequenceFlow id="f_test" sourceRef="test_service" targetRef="capture_evidence"/>
+    <bpmn:sequenceFlow id="f_evidence" sourceRef="capture_evidence" targetRef="gw_audit_required"/>
+    <bpmn:sequenceFlow id="flow_do_audit" sourceRef="gw_audit_required" targetRef="vision_gate">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${auditRequired == true}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_skip_audit" sourceRef="gw_audit_required" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_vision" sourceRef="vision_gate" targetRef="evidence_audit"/>
+    <bpmn:sequenceFlow id="f_audit" sourceRef="evidence_audit" targetRef="gw_audit_decision"/>
+    <bpmn:sequenceFlow id="flow_pass" sourceRef="gw_audit_decision" targetRef="inventory_sync">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${evidenceAuditDecision == 'PASS'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_manual_audit" sourceRef="gw_audit_decision" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_manual" sourceRef="manual_audit" targetRef="inventory_sync"/>
+    <bpmn:sequenceFlow id="f_inventory" sourceRef="inventory_sync" targetRef="closure_check"/>
+    <bpmn:sequenceFlow id="f_closure" sourceRef="closure_check" targetRef="crm_callback"/>
+    <bpmn:sequenceFlow id="f_crm" sourceRef="crm_callback" targetRef="end"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="BPMNDiagram_equip_replace">
+    <bpmndi:BPMNPlane id="BPMNPlane_equip_replace" bpmnElement="fiber_equipment_replacement">
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="40" y="122" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_auto" bpmnElement="auto_assign"><dc:Bounds x="110" y="100" width="100" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_verify" bpmnElement="verify_equipment"><dc:Bounds x="250" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_diag" bpmnElement="fault_diagnosis"><dc:Bounds x="400" y="100" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_repair" bpmnElement="gw_repair_possible" isMarkerVisible="true"><dc:Bounds x="555" y="115" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_repair" bpmnElement="repair_equipment"><dc:Bounds x="650" y="40" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_test_r" bpmnElement="test_after_repair"><dc:Bounds x="810" y="40" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_svc" bpmnElement="gw_service_restored" isMarkerVisible="true"><dc:Bounds x="975" y="50" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_escalate" bpmnElement="escalate_to_l2"><dc:Bounds x="650" y="280" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_reserve" bpmnElement="reserve_replacement"><dc:Bounds x="650" y="160" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_replace" bpmnElement="replace_equipment"><dc:Bounds x="820" y="160" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_test" bpmnElement="test_service"><dc:Bounds x="980" y="160" width="110" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_evidence" bpmnElement="capture_evidence"><dc:Bounds x="1130" y="100" width="130" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_audit" bpmnElement="gw_audit_required" isMarkerVisible="true"><dc:Bounds x="1170" y="380" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_vision" bpmnElement="vision_gate"><dc:Bounds x="1000" y="365" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_eaudit" bpmnElement="evidence_audit"><dc:Bounds x="850" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_gw_dec" bpmnElement="gw_audit_decision" isMarkerVisible="true"><dc:Bounds x="750" y="380" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_manual" bpmnElement="manual_audit"><dc:Bounds x="715" y="480" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_inv" bpmnElement="inventory_sync"><dc:Bounds x="560" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_close" bpmnElement="closure_check"><dc:Bounds x="400" y="365" width="120" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_crm" bpmnElement="crm_callback"><dc:Bounds x="250" y="365" width="110" height="80"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_end" bpmnElement="end"><dc:Bounds x="160" y="387" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E1" bpmnElement="f_start"><di:waypoint x="76" y="140"/><di:waypoint x="110" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E2" bpmnElement="f_assign"><di:waypoint x="210" y="140"/><di:waypoint x="250" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E3" bpmnElement="f_verify"><di:waypoint x="360" y="140"/><di:waypoint x="400" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E4" bpmnElement="f_diagnose"><di:waypoint x="510" y="140"/><di:waypoint x="555" y="140"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E5" bpmnElement="flow_repair"><di:waypoint x="580" y="115"/><di:waypoint x="580" y="75"/><di:waypoint x="650" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E6" bpmnElement="flow_escalate"><di:waypoint x="580" y="165"/><di:waypoint x="580" y="315"/><di:waypoint x="650" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E7" bpmnElement="flow_replacement"><di:waypoint x="605" y="140"/><di:waypoint x="650" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E8" bpmnElement="f_repair"><di:waypoint x="770" y="75"/><di:waypoint x="810" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E9" bpmnElement="f_test_repair"><di:waypoint x="930" y="75"/><di:waypoint x="975" y="75"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E10" bpmnElement="flow_repair_ok"><di:waypoint x="1025" y="75"/><di:waypoint x="1195" y="75"/><di:waypoint x="1195" y="100"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E11" bpmnElement="flow_repair_to_replace"><di:waypoint x="1000" y="100"/><di:waypoint x="1000" y="130"/><di:waypoint x="715" y="130"/><di:waypoint x="715" y="160"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E12" bpmnElement="f_escalate"><di:waypoint x="780" y="315"/><di:waypoint x="1195" y="315"/><di:waypoint x="1195" y="180"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E13" bpmnElement="f_reserve"><di:waypoint x="780" y="195"/><di:waypoint x="820" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E14" bpmnElement="f_replace"><di:waypoint x="940" y="195"/><di:waypoint x="980" y="195"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E15" bpmnElement="f_test"><di:waypoint x="1090" y="195"/><di:waypoint x="1195" y="195"/><di:waypoint x="1195" y="180"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E16" bpmnElement="f_evidence"><di:waypoint x="1195" y="180"/><di:waypoint x="1195" y="380"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E17" bpmnElement="flow_do_audit"><di:waypoint x="1170" y="405"/><di:waypoint x="1110" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E18" bpmnElement="flow_skip_audit"><di:waypoint x="1195" y="430"/><di:waypoint x="1195" y="560"/><di:waypoint x="620" y="560"/><di:waypoint x="620" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E19" bpmnElement="f_vision"><di:waypoint x="1000" y="405"/><di:waypoint x="970" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E20" bpmnElement="f_audit"><di:waypoint x="850" y="405"/><di:waypoint x="800" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E21" bpmnElement="flow_pass"><di:waypoint x="750" y="405"/><di:waypoint x="680" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E22" bpmnElement="flow_manual_audit"><di:waypoint x="775" y="430"/><di:waypoint x="775" y="480"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E23" bpmnElement="f_manual"><di:waypoint x="715" y="515"/><di:waypoint x="620" y="515"/><di:waypoint x="620" y="445"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E24" bpmnElement="f_inventory"><di:waypoint x="560" y="405"/><di:waypoint x="520" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E25" bpmnElement="f_closure"><di:waypoint x="400" y="405"/><di:waypoint x="360" y="405"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E26" bpmnElement="f_crm"><di:waypoint x="250" y="405"/><di:waypoint x="196" y="405"/></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
+</script>
+
+      <h3>Process flags (same pattern as fiber_install_full)</h3>
+      <pre>wfm.taskMaterialization=on_activation
+wfm.autoAssign=true
+wfm.vision=true
+wfm.evidenceAudit=true
+wfm.inventorySync=true
+wfm.closure=true
+wfm.enforceSequence=true
+wfm.evaluateGatewayConditions=true</pre>
+
+      <table style="margin-top:14px">
+        <thead>
+          <tr><th>BPMN task id</th><th>Name</th><th>Requirement step</th><th>Primary UI / API</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>auto_assign</code></td>
+            <td>Auto Assign</td>
+            <td>Assign / notify technician</td>
+            <td>Service worker <code>wfm.autoAssign</code></td>
+          </tr>
+          <tr>
+            <td><code>verify_equipment</code></td>
+            <td>Verify equipment</td>
+            <td>Identify + verify asset/serial; before evidence</td>
+            <td>Mobile Task Detail + vision profile TASK-EQ-VERIFY</td>
+          </tr>
+          <tr>
+            <td><code>fault_diagnosis</code></td>
+            <td>Fault diagnosis</td>
+            <td>Run diagnosis; set <code>repairPossible</code> / <code>escalateToL2</code></td>
+            <td>Mobile alert: Repair / Escalate L2 / Replace</td>
+          </tr>
+          <tr>
+            <td><code>repair_equipment</code></td>
+            <td>Repair equipment</td>
+            <td>On-site repair path</td>
+            <td>Task Detail complete</td>
+          </tr>
+          <tr>
+            <td><code>test_after_repair</code></td>
+            <td>Test after repair</td>
+            <td>Service restored?; else fall to replace</td>
+            <td>Mobile alert: Yes restored / No replace</td>
+          </tr>
+          <tr>
+            <td><code>escalate_to_l2</code></td>
+            <td>Escalate to L2</td>
+            <td>NOC / L2 handoff when field cannot resolve</td>
+            <td>Task Detail notes + complete → evidence</td>
+          </tr>
+          <tr>
+            <td><code>reserve_replacement</code></td>
+            <td>Reserve replacement asset</td>
+            <td>Check spare / reserve / collect</td>
+            <td><code>AssetReservePanel</code> search + Collect</td>
+          </tr>
+          <tr>
+            <td><code>replace_equipment</code></td>
+            <td>Replace equipment</td>
+            <td>Replace + return faulty + custody update</td>
+            <td>Install + <strong>Return faulty</strong> panel</td>
+          </tr>
+          <tr>
+            <td><code>test_service</code></td>
+            <td>Test service</td>
+            <td>Test new equipment / service working</td>
+            <td>Task complete with resolution notes</td>
+          </tr>
+          <tr>
+            <td><code>capture_evidence</code></td>
+            <td>Capture after evidence</td>
+            <td>After photos (old/new serial, mounted, service)</td>
+            <td>Vision slots TASK-EQ-REPLACE</td>
+          </tr>
+          <tr>
+            <td><code>vision_gate</code> … <code>crm_callback</code></td>
+            <td>QA + close</td>
+            <td>AI vision, material sync, closure checks, callback</td>
+            <td>Existing service workers</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4 WORK ORDER -->
+    <section class="card" id="wo">
+      <h2><span class="n">4</span> Work order creation</h2>
+      <p class="sub">Entry: TMF621 <code>OntCpeFailure</code> (recommended) or API order with matching category.</p>
+
+      <div class="grid2">
+        <div>
+          <h3>Routing</h3>
+          <table>
+            <tr><th>Field</th><th>Value</th></tr>
+            <tr><td>order_type</td><td><code>fiber:equipment_replacement</code></td></tr>
+            <tr><td>categories</td><td><code>ontcpefailure</code>, <code>equipmentfault</code></td></tr>
+            <tr><td>subtypes</td><td><code>replacement</code>, <code>fault</code>, <code>field</code>, …</td></tr>
+            <tr><td>process_key</td><td><code>fiber_equipment_replacement</code></td></tr>
+            <tr><td>Flyway</td><td><code>V45__equipment_replacement_routing.sql</code></td></tr>
+          </table>
+          <div class="ok">
+            TMF697 mapper for OntCpeFailure emits service item
+            <code>Fault</code> / subtype <code>replacement</code> so routing matches.
+          </div>
+        </div>
+        <div>
+          <h3>Sample TMF621 → FSM</h3>
+          <pre>POST /tmf-api/troubleTicket/v4/troubleTicket
+{
+  "externalId": "CRM-TT-ONT-42",
+  "ticketType": "OntCpeFailure",
+  "description": "ONT offline — replace CPE",
+  "priority": "High",
+  "relatedPlace": [{
+    "name": "233 S Wacker Dr, Chicago",
+    "geographicLocation": {
+      "latitude": 41.8789,
+      "longitude": -87.6359
+    }
+  }]
+}
+
+# Or seed helper:
+TICKET_TYPE=OntCpeFailure ./scripts/crm-tmf621-demo.sh</pre>
+        </div>
+      </div>
+
+      <h3>Expected resolve path</h3>
+      <pre>TroubleTicket(OntCpeFailure)
+  → TicketToTmf697Translator (workSpecification.name = OntCpeFailure)
+  → Tmf697WorkOrderMapper.toCanonicalMap
+      category=OntCpeFailure
+      serviceType=Fault, serviceSubtype=replacement
+  → ProcessKeyResolver → fiber_equipment_replacement
+  → ProcessService.executeProcess (BPMN catalogue)</pre>
+    </section>
+
+    <!-- 5 REPAIR SCREENSHOTS -->
+    <section class="card" id="repair-shots">
+      <h2><span class="n">5</span> Repair path — WFMApp + WFMMobile</h2>
+      <p class="sub">
+        When diagnosis sets <code>repairPossible=true</code>, the process activates
+        <code>repair_equipment</code> → <code>test_after_repair</code> (sets <code>serviceRestored</code>).
+        Screens below mirror Admin Control Center and technician mobile for that branch.
+      </p>
+
+      <h3>WFMApp (Admin)</h3>
+      <div class="shot-grid">
+        <div class="shot-card">
+          <div class="label">
+            Tasks · repair branch
+            <small>Current task: Repair equipment · order DEMO-ONT-REPAIR-001</small>
+          </div>
+          <div class="frame">
+            <img src="assets/screenshots/app-repair-tasks.png" alt="WFMApp tasks list on repair branch" />
+          </div>
+        </div>
+        <div class="shot-card">
+          <div class="label">
+            Work order · process timeline
+            <small>Gateway repairPossible=true · on-site repair in progress</small>
+          </div>
+          <div class="frame">
+            <img src="assets/screenshots/app-repair-order.png" alt="WFMApp work order repair timeline" />
+          </div>
+        </div>
+      </div>
+
+      <h3>WFMMobile (Technician)</h3>
+      <div class="shot-grid phones3">
+        <div class="shot-card mobile">
+          <div class="label">
+            Fault diagnosis
+            <small>Complete → Repair / Escalate L2 / Replace</small>
+          </div>
+          <div class="frame">
+            <img src="assets/screenshots/mobile-diagnosis-repair.png" alt="Mobile fault diagnosis repair prompt" />
+          </div>
+        </div>
+        <div class="shot-card mobile">
+          <div class="label">
+            Repair equipment
+            <small>On-site repair · no spare reserve</small>
+          </div>
+          <div class="frame">
+            <img src="assets/screenshots/mobile-repair-task.png" alt="Mobile repair equipment task" />
+          </div>
+        </div>
+        <div class="shot-card mobile">
+          <div class="label">
+            Test after repair
+            <small>Complete → Service restored? (sets serviceRestored)</small>
+          </div>
+          <div class="frame">
+            <img src="assets/screenshots/mobile-test-restored.png" alt="Mobile test after repair prompt" />
+          </div>
+        </div>
+      </div>
+
+      <div class="ok" style="margin-top:14px">
+        Source HTML for these captures lives in <code>_shot-src/</code>; PNGs in
+        <code>assets/screenshots/</code>. Re-render with Chrome headless if you change the mocks.
+      </div>
+    </section>
+
+    <!-- 6 FIELD + MOBILE (replacement) -->
+    <section class="card" id="field">
+      <h2><span class="n">6</span> Replacement field sequence + mobile UI</h2>
+      <p class="sub">
+        Default / fallback path when <code>repairPossible=false</code> or <code>serviceRestored=false</code>.
+        Behavior is driven by task title on <code>TaskDetailScreen</code> + <code>AssetReservePanel</code> + vision.
+        Mockups below mirror reserve / replace / evidence controls.
+      </p>
+
+      <div class="phones">
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="appbar">
+              Reserve replacement asset
+              <small>WO CRM-TT-ONT-42 · in_progress</small>
+            </div>
+            <div class="body">
+              <div class="cardx">
+                <h4>Assets (stub)</h4>
+                <div class="meta">No reserved assets yet</div>
+                <input class="input" value="ONT-3200" readonly />
+                <div class="btnrow"><span class="pbtn blue">Search</span></div>
+              </div>
+              <div class="cardx">
+                <h4>ONT-GPON · SN-STUB-001</h4>
+                <div class="meta">WAREHOUSE-CENTRAL</div>
+                <div class="btnrow"><span class="pbtn green">Reserve</span></div>
+              </div>
+              <div class="cardx">
+                <h4>Reserved ONT-3200</h4>
+                <div class="meta">status reserved</div>
+                <input class="input" placeholder="Confirm / scan serial" value="SN-STUB-001" readonly />
+                <div class="btnrow">
+                  <span class="pbtn blue">Collect</span>
+                  <span class="pbtn amber">Unavailable</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">1 · reserve_replacement</div>
+        </div>
+
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="appbar">
+              Replace equipment
+              <small>Paired custody: new + faulty</small>
+            </div>
+            <div class="body">
+              <div class="cardx">
+                <h4>ONT-3200 · SN-STUB-001</h4>
+                <div class="meta">in_custody · collected</div>
+                <div class="btnrow">
+                  <span class="pbtn green">Install</span>
+                  <span class="pbtn amber">Return unused</span>
+                </div>
+              </div>
+              <div class="cardx">
+                <h4 style="color:#991b1b">Return faulty equipment</h4>
+                <div class="meta">On-site CPE recovered for RMA/scrap</div>
+                <input class="input" value="SN-FAULTY-41410" readonly />
+                <div class="btnrow"><span class="pbtn red">Return faulty</span></div>
+              </div>
+              <div class="cardx">
+                <div class="meta">POST /task-instances/{id}/assets/faulty-return</div>
+                <div class="meta mono">event_type = faulty_returned</div>
+              </div>
+            </div>
+          </div>
+          <div class="caption">2 · replace_equipment</div>
+        </div>
+
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="appbar">
+              Capture after evidence
+              <small>Vision profile TASK-EQ-REPLACE</small>
+            </div>
+            <div class="body">
+              <div class="slot ok"><strong>1 · FAULTY_SERIAL_LABEL</strong><div class="meta">PASS · OCR serial</div></div>
+              <div class="slot ok"><strong>2 · NEW_ONT_SERIAL_LABEL</strong><div class="meta">PASS · matches reserved</div></div>
+              <div class="slot ok"><strong>3 · ONT_MOUNTED</strong><div class="meta">PASS · mounted + PON</div></div>
+              <div class="slot"><strong>4 · SERVICE_TEST_SCREEN</strong><div class="meta">Capture service restored</div></div>
+              <div class="btnrow" style="margin-top:10px">
+                <span class="pbtn blue">Validate</span>
+                <span class="pbtn green">Complete task</span>
+              </div>
+            </div>
+          </div>
+          <div class="caption">3 · capture_evidence</div>
+        </div>
+      </div>
+
+      <div class="note" style="margin-top:14px">
+        Assets are listed / synced at <strong>work-order scope</strong>, so a spare reserved on
+        <code>reserve_replacement</code> remains visible on <code>replace_equipment</code>.
+      </div>
+    </section>
+
+    <!-- 7 CUSTODY -->
+    <section class="card" id="custody">
+      <h2><span class="n">7</span> Asset custody (new spare + faulty return)</h2>
+      <p class="sub">Install path consumes the spare; replacement additionally records the recovered faulty unit.</p>
+
+      <div class="custody">
+        <div class="step"><strong>1. Reserve</strong>POST …/assets/reserve<br/>status <code>reserved</code></div>
+        <div class="step"><strong>2. Collect / Issue</strong>custody <code>collected</code><br/>confirm serial</div>
+        <div class="step"><strong>3. Install new</strong>custody <code>installed</code><br/>sync → <code>consumeInstall</code></div>
+        <div class="step"><strong>4. Faulty return</strong>POST …/assets/faulty-return<br/>custody <code>faulty_returned</code></div>
+        <div class="step"><strong>5. Inventory sync</strong>consume new + <code>returnFaulty</code><br/>(stub tracks; UIM logs)</div>
+        <div class="step"><strong>6. Closure gate</strong>when assets reconciled on:<br/><code>FAULTY_ASSET_NOT_RETURNED</code></div>
+      </div>
+
+      <h3>Example custody payloads</h3>
+      <div class="grid2">
+        <pre>// Collect spare
+POST /task-instances/{taskId}/assets/{reservationId}/custody
+{
+  "event_type": "collected",
+  "serial_number": "SN-STUB-001"
+}
+
+// Install spare
+{ "event_type": "installed", "serial_number": "SN-STUB-001" }</pre>
+        <pre>// Return on-site faulty CPE (no prior reservation)
+POST /task-instances/{taskId}/assets/faulty-return
+{
+  "serial_number": "SN-FAULTY-41410",
+  "part_number": "ONT-3200",
+  "notes": "Recovered during replacement"
+}</pre>
+      </div>
+    </section>
+
+    <!-- 8 VISION -->
+    <section class="card" id="vision">
+      <h2><span class="n">8</span> AI Vision evidence</h2>
+      <p class="sub">Aliases in <code>validation-rules.json</code> bind BPMN task ids to enterprise profiles.</p>
+      <table>
+        <thead>
+          <tr><th>BPMN task</th><th>Profile</th><th>Photo slots</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>verify_equipment</code></td>
+            <td><code>TASK-EQ-VERIFY</code></td>
+            <td>FAULTY_SERIAL_LABEL, ONT_MOUNTED (before)</td>
+          </tr>
+          <tr>
+            <td><code>capture_evidence</code></td>
+            <td><code>TASK-EQ-REPLACE</code></td>
+            <td>FAULTY_SERIAL_LABEL, NEW_ONT_SERIAL_LABEL, ONT_MOUNTED, SERVICE_TEST_SCREEN</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ok">
+        Demo stubs for the new photo types live in <code>AIVision/assets/validation/demo-analysis-stubs.json</code>
+        (synced into backend via <code>copyVisionAssets</code>).
+      </div>
+    </section>
+
+    <!-- 9 CLOSURE -->
+    <section class="card" id="close">
+      <h2><span class="n">9</span> Closure validation + CRM</h2>
+      <p class="sub">Maps to the requirement “Closure Checks” checklist.</p>
+      <table>
+        <thead>
+          <tr><th>Requirement check</th><th>How Phase 1 enforces</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Diagnosis completed</td><td>Prior user task <code>fault_diagnosis</code> (sequence enforced)</td></tr>
+          <tr><td>Repair / replacement / escalate done</td><td><code>repair_equipment</code>, <code>replace_equipment</code>, or <code>escalate_to_l2</code> completed</td></tr>
+          <tr><td>Service test passed</td><td><code>test_after_repair</code> or <code>test_service</code> completed</td></tr>
+          <tr><td>Evidence validated</td><td>Vision gate + evidence audit (+ manual if needed)</td></tr>
+          <tr><td>Asset / material updated</td><td>Inventory sync consume/install</td></tr>
+          <tr><td>Faulty asset returned</td><td>Custody <code>faulty_returned</code> (+ closure reason if assets gate on)</td></tr>
+          <tr><td>Customer / NOC confirmation</td><td>Evidence payload acknowledgement / CRM callback</td></tr>
+          <tr><td>Complete work order</td><td><code>closure_check</code> → <code>crm_callback</code> → end</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 10 RUN -->
+    <section class="card" id="run">
+      <h2><span class="n">10</span> How to run / verify</h2>
+      <div class="grid2">
+        <div>
+          <h3>Automated tests</h3>
+          <pre>cd WFMBackend
+./gradlew test \
+  --tests ProcessKeyResolverTest \
+  --tests AssetCustodyServiceTest \
+  --tests ClosurePolicyTest \
+  --tests Tmf697WorkOrderMapperTest \
+  --tests BpmnOrchestrationFlowTest \
+  --tests VisionConfigServiceTest</pre>
+        </div>
+        <div>
+          <h3>Local stack</h3>
+          <pre># from repo root
+./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh   # applies V45 routing
+./scripts/dev-run-backend.sh
+
+# inventory stub for custody demo
+# wfm.integration.inventory.provider=stub</pre>
+        </div>
+      </div>
+      <h3>Key source files</h3>
+      <pre>WFMBackend/src/main/resources/bpmn/fiber-equipment-replacement.bpmn
+WFMBackend/src/main/resources/db/migration/V45__equipment_replacement_routing.sql
+WFMBackend/.../inventory/AssetCustodyService.java          # faulty_returned
+WFMBackend/.../process/closure/ClosurePolicy.java          # FAULTY_ASSET_NOT_RETURNED
+WFMMobile/.../AssetReservePanel.tsx                        # Return faulty UX
+AIVision/assets/validation/validation-rules.json           # TASK-EQ-*</pre>
+      <div class="note">
+        Open this page locally:
+        <code>docs/presentations/equipment-replacement-demo/index.html</code>.
+        BPMN is embedded (works with <code>file://</code>). bpmn-js still needs network once for the CDN.
+      </div>
+    </section>
+  </div>
+
+  <script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-viewer.development.js"></script>
+  <script>
+    (async function () {
+      const canvasEl = document.getElementById('bpmn-canvas');
+      const xmlEl = document.getElementById('bpmn-xml');
+      const xml = (xmlEl && xmlEl.textContent ? xmlEl.textContent : '').trim();
+      if (!xml) {
+        canvasEl.innerHTML = '<pre style="padding:24px;color:#b91c1c">Embedded BPMN XML missing.</pre>';
+        return;
+      }
+      if (typeof BpmnJS === 'undefined') {
+        canvasEl.innerHTML =
+          '<pre style="padding:24px;color:#b91c1c">bpmn-js CDN failed to load. Check network, then refresh.</pre>';
+        return;
+      }
+      try {
+        const viewer = new BpmnJS({ container: '#bpmn-canvas' });
+        await viewer.importXML(xml);
+        const canvas = viewer.get('canvas');
+        canvas.zoom('fit-viewport');
+        document.getElementById('bpmn-fit').addEventListener('click', () => canvas.zoom('fit-viewport'));
+        document.getElementById('bpmn-download').addEventListener('click', () => {
+          const blob = new Blob([xml], { type: 'application/xml' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'fiber-equipment-replacement.bpmn';
+          a.click();
+          URL.revokeObjectURL(url);
+        });
+      } catch (err) {
+        canvasEl.innerHTML =
+          '<pre style="padding:24px;color:#b91c1c">Failed to render BPMN: ' + err + '</pre>';
+      }
+    })();
+  </script>
+</body>
+</html>

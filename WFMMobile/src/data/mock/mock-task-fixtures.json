@@ -1,0 +1,91 @@
+{
+  "processInstanceId": "proc_mock_demo_001",
+  "orderId": "MOCK-DEMO-ORDER-001",
+  "vendorId": "69eb7408c04f25bc9a64d54f",
+  "tasks": [
+    {
+      "id": "task_001",
+      "title": "Fiber Cable Installation",
+      "description": "Install underground fiber drop cable from junction box to customer ONT device. Verify signal levels after activation.",
+      "status": "assigned",
+      "priority": "high",
+      "technicianId": "69eb7408c04f25bc9a64d550",
+      "technicianName": "Marcus Webb",
+      "location": { "lat": 37.7749, "lng": -122.4194, "address": "123 Market St, San Francisco, CA" },
+      "scheduledStartOffsetMs": 7200000,
+      "scheduledEndOffsetMs": 14400000,
+      "estimatedDurationMinutes": 120,
+      "requiredSkills": ["Fiber", "Installation"]
+    },
+    {
+      "id": "task_002",
+      "title": "ONT Device Replacement",
+      "description": "Customer reports intermittent connection. Replace faulty ONT with new unit and test throughput.",
+      "status": "in_progress",
+      "priority": "critical",
+      "technicianId": "69eb7408c04f25bc9a64d550",
+      "technicianName": "Marcus Webb",
+      "location": { "lat": 37.7751, "lng": -122.418, "address": "456 Mission St, San Francisco, CA" },
+      "scheduledStartOffsetMs": -3600000,
+      "scheduledEndOffsetMs": 1800000,
+      "estimatedDurationMinutes": 90,
+      "requiredSkills": ["Fiber", "Repair"]
+    },
+    {
+      "id": "task_003",
+      "title": "Site Survey - New Development",
+      "description": "Survey new residential complex (24 units) for fiber readiness. Document conduit locations and access points.",
+      "status": "scheduled",
+      "priority": "medium",
+      "technicianId": "69eb7408c04f25bc9a64d550",
+      "technicianName": "Marcus Webb",
+      "location": { "lat": 37.774, "lng": -122.421, "address": "789 Howard St, San Francisco, CA" },
+      "scheduledStartOffsetMs": 86400000,
+      "scheduledEndOffsetMs": 89100000,
+      "estimatedDurationMinutes": 45,
+      "requiredSkills": ["Fiber", "Survey"]
+    },
+    {
+      "id": "task_004",
+      "title": "Network Splice & Test",
+      "description": "Splice fiber at distribution point DP-04. Run OTDR test and document loss readings.",
+      "status": "completed",
+      "priority": "medium",
+      "technicianId": "69eb7408c04f25bc9a64d550",
+      "technicianName": "Marcus Webb",
+      "location": { "lat": 37.776, "lng": -122.417, "address": "321 Folsom St, San Francisco, CA" },
+      "scheduledStartOffsetMs": -172800000,
+      "scheduledEndOffsetMs": -169200000,
+      "estimatedDurationMinutes": 90,
+      "requiredSkills": ["Fiber", "Splicing"]
+    },
+    {
+      "id": "task_005",
+      "title": "Emergency Outage Repair",
+      "description": "Fiber cut reported on Main St segment. Locate break, splice and restore service ASAP.",
+      "status": "unassigned",
+      "priority": "critical",
+      "technicianId": null,
+      "technicianName": null,
+      "location": { "lat": 37.777, "lng": -122.416, "address": "101 Main St, San Francisco, CA" },
+      "scheduledStartOffsetMs": 0,
+      "scheduledEndOffsetMs": null,
+      "estimatedDurationMinutes": 240,
+      "requiredSkills": ["Fiber", "Splicing", "Emergency"]
+    },
+    {
+      "id": "task_006",
+      "title": "Coax Upgrade - Building A",
+      "description": "Upgrade coaxial distribution amplifiers in Building A lobby to support new bandwidth requirements.",
+      "status": "unassigned",
+      "priority": "low",
+      "technicianId": null,
+      "technicianName": null,
+      "location": { "lat": 37.773, "lng": -122.422, "address": "500 Bryant St, San Francisco, CA" },
+      "scheduledStartOffsetMs": 259200000,
+      "scheduledEndOffsetMs": null,
+      "estimatedDurationMinutes": 60,
+      "requiredSkills": ["Coax"]
+    }
+  ]
+}

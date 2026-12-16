@@ -1,0 +1,17 @@
+{
+  "id": "f03e52fa-15d2-47c7-bf25-163881f7c6bf",
+  "name": "Expo Push API — success",
+  "request": {
+    "method": "POST",
+    "urlPath": "/--/api/v2/push/send"
+  },
+  "response": {
+    "status": 200,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": {
+      "data": [
+        { "status": "ok", "id": "push-mock-1" }
+      ]
+    }
+  }
+}

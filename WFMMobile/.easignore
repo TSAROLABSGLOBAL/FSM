@@ -1,0 +1,43 @@
+# Keep EAS cloud builds managed/prebuild-driven. The checked-in native
+# Android folder is for local dev builds and can drift from current packages.
+/android/
+/ios/
+android/
+ios/
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/.cxx/
+android/app/build/
+
+# dependencies and generated caches
+/node_modules/
+node_modules/
+/.expo/
+.expo/
+/dist/
+dist/
+/web-build/
+web-build/
+/builds/
+builds/
+expo-env.d.ts
+*.tsbuildinfo
+
+# local-only env files; preview values come from eas.json build.env
+.env*.local
+.env.local
+
+# local build/signing artifacts
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.pem
+
+# logs / OS files
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store

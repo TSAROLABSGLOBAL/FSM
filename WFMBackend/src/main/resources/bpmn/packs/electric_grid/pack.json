@@ -1,0 +1,14 @@
+{
+  "id": "electric_grid",
+  "name": "Electric grid",
+  "description": "Starter pack for outage, planned switching, and inspection workflows. Clone and adapt roles (line crew, switching authority, safety).",
+  "industry": "grid",
+  "version": "0.1",
+  "available": false,
+  "roles": [
+    { "id": "line_crew", "label": "Line crew" },
+    { "id": "switching_authority", "label": "Switching authority" },
+    { "id": "safety_officer", "label": "Safety officer" }
+  ],
+  "processes": []
+}

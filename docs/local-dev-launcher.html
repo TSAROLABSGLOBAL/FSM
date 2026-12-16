@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>wfmIntegrated — Local dev launcher</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #1a2332;
+      --surface2: #243044;
+      --text: #e7ecf3;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-dim: #0ea5e9;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --code-bg: #0c1220;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "SF Pro Text", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+    .hero {
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f172a 50%, #1a1a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 2rem 1.5rem 2.5rem;
+    }
+    .hero h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.85rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .hero p { margin: 0; color: var(--muted); max-width: 42rem; }
+    .wrap { max-width: 56rem; margin: 0 auto; padding: 1.5rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+      margin: 1.5rem 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+    }
+    .card h3 {
+      margin: 0 0 0.35rem;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+    .card .port {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-family: ui-monospace, monospace;
+    }
+    .card p { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--muted); }
+    .card a.btn-link {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 0.4rem 0.85rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .card a.btn-link:hover { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+    h2 {
+      font-size: 1.15rem;
+      font-weight: 650;
+      margin: 2rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      margin: 1rem 0;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .pill.ok .dot { background: var(--ok); }
+    .pill.err .dot { background: var(--err); }
+    .pill.pending .dot { background: var(--warn); }
+    .cmd-block {
+      position: relative;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 0.75rem 0;
+      overflow: hidden;
+    }
+    .cmd-block header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.45rem 0.85rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .cmd-block pre {
+      margin: 0;
+      padding: 1rem 1.1rem;
+      overflow-x: auto;
+      font-family: ui-monospace, "Cascadia Code", Menlo, monospace;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+    button.copy {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+    }
+    button.copy:hover { border-color: var(--accent); color: var(--accent); }
+    button.primary {
+      cursor: pointer;
+      border: none;
+      background: var(--accent-dim);
+      color: var(--bg);
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-right: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    button.primary:hover { background: var(--accent); }
+    button.secondary {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      padding: 0.55rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      margin-right: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .note {
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 10px;
+      padding: 1rem 1.15rem;
+      margin: 1rem 0;
+      font-size: 0.92rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin: 0.75rem 0;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .tabs { display: flex; gap: 0.35rem; margin: 1rem 0; flex-wrap: wrap; }
+    .tab {
+      cursor: pointer;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .tab.active { background: var(--accent-dim); color: var(--bg); border-color: var(--accent-dim); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .meta { font-size: 0.82rem; color: var(--muted); margin-top: 2.5rem; }
+    code {
+      font-family: ui-monospace, monospace;
+      font-size: 0.88em;
+      background: var(--surface2);
+      padding: 0.12em 0.35em;
+      border-radius: 4px;
+    }
+    ol.steps { padding-left: 1.25rem; }
+    ol.steps li { margin: 0.65rem 0; }
+    .flow {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      margin: 1.25rem 0;
+    }
+    .flow-step {
+      display: grid;
+      grid-template-columns: 2.5rem 1fr;
+      gap: 0 1rem;
+      align-items: start;
+      padding: 0.5rem 0;
+    }
+    .flow-step .num {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      color: var(--bg);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .flow-step h3 {
+      margin: 0 0 0.25rem;
+      font-size: 1rem;
+      font-weight: 650;
+    }
+    .flow-step p {
+      margin: 0 0 0.5rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .flow-step .cmd-block { margin: 0.35rem 0 0.75rem; }
+    .flow-connector {
+      width: 2px;
+      height: 0.5rem;
+      background: var(--border);
+      margin-left: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <h1>wfmIntegrated — Local dev launcher</h1>
+    <p>
+      Start <strong>PostgreSQL</strong>, <strong>seed</strong> sample data, then run
+      <strong>WFMBackend</strong> (:8080), <strong>WFMApp</strong> (:3000), and <strong>WFMMobile</strong> (Expo).
+      Run each step from the repo root unless noted.
+    </p>
+  </header>
+
+  <div class="wrap">
+    <div class="status-bar" id="status-bar">
+      <span class="pill pending" id="st-backend"><span class="dot"></span> Backend :8080</span>
+      <span class="pill pending" id="st-postgres"><span class="dot"></span> Postgres :5432</span>
+      <span class="pill pending" id="st-app"><span class="dot"></span> WFMApp :3000</span>
+      <span class="pill pending" id="st-mobile"><span class="dot"></span> Expo :8081</span>
+      <button type="button" class="secondary" onclick="checkHealth()">Refresh status</button>
+    </div>
+
+    <div style="margin: 1.25rem 0;">
+      <button type="button" class="primary" onclick="copyCmd('cmd-full-stack')">Copy: full stack</button>
+      <button type="button" class="primary" onclick="copyCmd('cmd-seed')">Copy: seed</button>
+      <button type="button" class="primary" onclick="copyCmd('cmd-backend')">Copy: backend</button>
+      <button type="button" class="primary" onclick="copyCmd('cmd-app')">Copy: WFMApp</button>
+      <button type="button" class="primary" onclick="copyCmd('cmd-mobile')">Copy: mobile</button>
+      <button type="button" class="secondary" onclick="copyCmd('cmd-down')">Copy: stop</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h3>WFMBackend</h3>
+        <div class="port">:8080</div>
+        <p>Spring Boot monolith — auth, orders, process, vendor, scheduler, scheduling, notifications, ingest.</p>
+        <a class="btn-link" href="http://localhost:8080/health" target="_blank" rel="noopener">Health</a>
+        <a class="btn-link" href="http://localhost:8080/swagger-ui.html" target="_blank" rel="noopener">Swagger</a>
+      </div>
+      <div class="card">
+        <h3>WFMApp</h3>
+        <div class="port">:3000</div>
+        <p>Next.js admin UI. Proxies APIs to backend when <code>NEXT_PUBLIC_USE_BACKEND_PROXY=true</code>.</p>
+        <a class="btn-link" href="http://localhost:3000" target="_blank" rel="noopener">Open app</a>
+      </div>
+      <div class="card">
+        <h3>WFMMobile</h3>
+        <div class="port">Expo :8081</div>
+        <p>React Native / Expo. Set <code>EXPO_PUBLIC_WFM_BACKEND_URL</code> to monolith URL.</p>
+        <a class="btn-link" href="http://localhost:8081" target="_blank" rel="noopener">Metro (if up)</a>
+      </div>
+      <div class="card">
+        <h3>PostgreSQL</h3>
+        <motion.div class="port">:5432</div>
+        <p>Docker <code>postgres:16</code> on <code>127.0.0.1:5432</code> (user/db: <code>wfm</code>). Start: <code>./scripts/dev-up-postgres.sh</code> · Seed: <code>./scripts/seed-postgres.sh</code></p>
+      </div>
+      <div class="card">
+        <h3>Paperless-ngx</h3>
+        <div class="port">:8020</div>
+        <p>Document management (optional). Lives in sibling <code>wfmUnified/paperless-local</code>.</p>
+        <a class="btn-link" href="http://localhost:8020" target="_blank" rel="noopener">Open UI</a>
+      </div>
+      <div class="card">
+        <h3>wfmProcess (BPMN)</h3>
+        <div class="port">:8100</div>
+        <p>Spiff workflow API for modelling &amp; process execution. Sibling <code>wfmUnified</code> Compose.</p>
+        <a class="btn-link" href="http://localhost:8100/docs" target="_blank" rel="noopener">API docs</a>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="quick">Full stack guide</button>
+      <button type="button" class="tab" data-tab="scripts">Background scripts</button>
+      <button type="button" class="tab" data-tab="docker">Docker backend (optional)</button>
+      <button type="button" class="tab" data-tab="local">Copy-paste terminals</button>
+      <button type="button" class="tab" data-tab="extras">Seed · Paperless · BPMN</button>
+      <button type="button" class="tab" data-tab="mobile">Mobile device</button>
+    </div>
+
+    <section id="panel-quick" class="panel active">
+      <h2>Full stack — seed, backend, app, mobile</h2>
+      <p>From repo root (<code>wfmIntegrated/</code>). Use <strong>separate terminals</strong> for backend, WFMApp, and WFMMobile.</p>
+
+      <div class="note">
+        <strong>First time:</strong> <code>cp .env.sample .env</code> (sets <code>DATABASE_URL</code>, <code>DATABASE_USERNAME</code>, <code>DATABASE_PASSWORD</code>) · <code>chmod +x scripts/*.sh</code> · <code>./scripts/dev-build.sh</code>
+        <br><br>
+        Optional <strong>Paperless</strong> (:8020) and <strong>BPMN</strong> (:8100): see tab
+        <strong>Seed · Paperless · BPMN</strong> (started from sibling <code>../wfmUnified</code>).
+      </div>
+
+      <div class="flow">
+        <div class="flow-step">
+          <span class="num">1</span>
+          <div>
+            <h3>Start PostgreSQL</h3>
+            <p>Docker Compose on <code>127.0.0.1:5432</code> (<code>wfm</code> / <code>wfm</code>).</p>
+            <div class="cmd-block">
+              <header><span>Postgres</span><button type="button" class="copy" onclick="copyCmd('cmd-postgres')">Copy</button></header>
+              <pre id="cmd-postgres">./scripts/dev-up-postgres.sh</pre>
+            </div>
+          </div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <span class="num">2</span>
+          <div>
+            <h3>Seed sample data</h3>
+            <p>Admin: <code>admin</code> / <code>Admin@2026!</code>. Re-seed: <code>SEED_FORCE=true ./scripts/seed-postgres.sh</code></p>
+            <div class="cmd-block">
+              <header><span>Seed</span><button type="button" class="copy" onclick="copyCmd('cmd-seed')">Copy</button></header>
+              <pre id="cmd-seed">./scripts/seed-postgres.sh</pre>
+            </div>
+          </div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <span class="num">3</span>
+          <div>
+            <h3>Start WFMBackend</h3>
+            <p>API at <a href="http://localhost:8080/health" target="_blank" rel="noopener">localhost:8080</a> — keep terminal open.</p>
+            <div class="cmd-block">
+              <header><span>Terminal A — Backend</span><button type="button" class="copy" onclick="copyCmd('cmd-backend')">Copy</button></header>
+              <pre id="cmd-backend">./scripts/dev-run-backend.sh</pre>
+            </div>
+            <p style="font-size:0.85rem;color:var(--muted)">Background: <code>./scripts/dev-up.sh</code> → <code>.dev-logs/wfmbackend.log</code></p>
+          </div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <span class="num">4</span>
+          <div>
+            <h3>Start WFMApp</h3>
+            <p>Admin UI at <a href="http://localhost:3000" target="_blank" rel="noopener">localhost:3000</a>.</p>
+            <div class="cmd-block">
+              <header><span>Terminal B — WFMApp</span><button type="button" class="copy" onclick="copyCmd('cmd-app')">Copy</button></header>
+              <pre id="cmd-app">cd WFMApp
+cp -n .env.local.example .env.local
+npm install
+npm run dev</pre>
+            </div>
+          </div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <span class="num">5</span>
+          <div>
+            <h3>Start WFMMobile</h3>
+            <p>Expo / Metro. Simulator: <code>http://localhost:8080</code>. Phone: LAN IP (Mobile tab).</p>
+            <div class="cmd-block">
+              <header><span>Terminal C — WFMMobile</span><button type="button" class="copy" onclick="copyCmd('cmd-mobile')">Copy</button></header>
+              <pre id="cmd-mobile">cd WFMMobile
+cp -n .env.example .env.local
+npm install
+npx expo start</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cmd-block">
+        <header><span>All steps (copy once — separate terminals)</span><button type="button" class="copy" onclick="copyCmd('cmd-full-stack')">Copy</button></header>
+        <pre id="cmd-full-stack"># === Setup (first time) ===
+cp .env.sample .env
+chmod +x scripts/*.sh
+./scripts/dev-build.sh
+
+# === Terminal 1: Postgres + seed + backend ===
+./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+./scripts/dev-run-backend.sh
+
+# === Terminal 2: WFMApp ===
+cd WFMApp && cp -n .env.local.example .env.local && npm install && npm run dev
+
+# === Terminal 3: WFMMobile ===
+cd WFMMobile && cp -n .env.example .env.local && npm install && npx expo start</pre>
+      </div>
+
+      <div class="cmd-block">
+        <header><span>Stop</span><button type="button" class="copy" onclick="copyCmd('cmd-down')">Copy</button></header>
+        <pre id="cmd-down">./scripts/dev-down.sh
+# Ctrl+C in each foreground terminal</pre>
+      </div>
+    </section>
+
+    <section id="panel-scripts" class="panel">
+      <h2>Background scripts</h2>
+      <p>Run <strong>seed</strong> before <code>dev-up-all</code> — it does not seed automatically.</p>
+      <div class="cmd-block">
+        <header><span>Postgres + seed + backend + app + mobile</span><button type="button" class="copy" onclick="copyCmd('cmd-up-all')">Copy</button></header>
+        <pre id="cmd-up-all">./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+./scripts/dev-up-all.sh
+
+tail -f .dev-logs/wfmbackend.log
+tail -f .dev-logs/wfmapp.log
+tail -f .dev-logs/wfmmobile.log</pre>
+      </div>
+      <div class="cmd-block">
+        <header><span>Build only</span><button type="button" class="copy" onclick="copyCmd('cmd-build')">Copy</button></header>
+        <pre id="cmd-build">./scripts/dev-build.sh</pre>
+      </div>
+    </section>
+
+    <section id="panel-docker" class="panel">
+      <h2>Optional: WFMBackend in Docker</h2>
+      <p class="note">Postgres starts via Compose (<code>docker compose up postgres -d</code>). Backend container uses the <code>postgres</code> service on the Docker network.</p>
+      <div class="cmd-block">
+        <header><span>Start Postgres + backend container</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>./scripts/dev-up-postgres.sh
+cp .env.sample .env
+docker compose up -d --build wfmbackend
+curl http://localhost:8080/health</pre>
+      </div>
+      <div class="cmd-block">
+        <header><span>Seed (on host — recommended)</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>./scripts/seed-postgres.sh</pre>
+      </div>
+      <div class="cmd-block">
+        <header><span>View logs</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>docker compose logs -f wfmbackend</pre>
+      </div>
+    </section>
+
+    <section id="panel-local" class="panel">
+      <h2>Copy-paste terminals</h2>
+      <p>Same order as the Full stack guide — one block per terminal.</p>
+      <div class="cmd-block">
+        <header><span>Terminal 1 — Postgres + seed + backend</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>./scripts/dev-up-postgres.sh
+./scripts/seed-postgres.sh
+./scripts/dev-run-backend.sh</pre>
+      </div>
+      <div class="cmd-block">
+        <header><span>Terminal 2 — WFMApp</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>cd WFMApp
+cp -n .env.local.example .env.local
+npm install
+npm run dev</pre>
+      </div>
+      <div class="cmd-block">
+        <header><span>Terminal 3 — WFMMobile</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>cd WFMMobile
+cp -n .env.example .env.local
+npm install
+npx expo start</pre>
+      </div>
+    </section>
+
+
+    <section id="panel-extras" class="panel">
+      <h2>Seed data (wfmIntegrated vs wfmUnified)</h2>
+      <p>
+        <strong>wfmIntegrated</strong> uses one Java seed (<code>./scripts/seed-postgres.sh</code> →
+        <code>OperationalSeedService</code>). <strong>wfmUnified</strong> used Python multi-step seeds
+        across services into the same database. wfmIntegrated uses PostgreSQL <code>wfm</code>.
+      </p>
+
+      <table>
+        <thead><tr><th>Data</th><th>wfmUnified (Python)</th><th>wfmIntegrated (Java)</th></tr></thead>
+        <tbody>
+          <tr><td>Script</td><td><code>python -m scripts.seed_local_wfm</code></td><td><code>./scripts/seed-postgres.sh</code></td></tr>
+          <tr><td>Vendors, technicians</td><td>✓ <code>seed_postgres.py</code></td><td>✓</td></tr>
+          <tr><td>Orders, process/task instances</td><td>✓</td><td>✓</td></tr>
+          <tr><td>Leads, jobs</td><td>✓</td><td>✓ (jobs table cleared/re-seeded)</td></tr>
+          <tr><td><code>processes</code>, <code>process_rules</code> BPMN defs</td><td>✓</td><td>— (use wfmProcess on :8100)</td></tr>
+          <tr><td>Users, roles, tenants, configs</td><td>✓ <code>seed_auth_domain.py</code></td><td>— portal uses built-in admin passwords + Postgres technicians</td></tr>
+          <tr><td>Tech credentials export</td><td><code>docs/seeded-technician-credentials.csv</code></td><td>Same path in this repo</td></tr>
+        </tbody>
+      </table>
+
+      <div class="cmd-block">
+        <header><span>Re-seed local PostgreSQL</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>./scripts/dev-up-postgres.sh
+SEED_FORCE=true ./scripts/seed-postgres.sh</pre>
+      </div>
+
+      <p class="note">
+        Use <code>./scripts/seed-postgres.sh</code> for all local data seeding in wfmIntegrated.
+        The legacy <strong>wfmUnified</strong> Python seed (<code>../wfmUnified</code>) is not used here.
+      </p>
+
+      <h2>Paperless-ngx (:8020)</h2>
+      <p>Not bundled in wfmIntegrated. Start from the <strong>wfmUnified</strong> repo (sibling folder).</p>
+      <table>
+        <thead><tr><th>Item</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>UI</td><td><a href="http://localhost:8020" target="_blank" rel="noopener">http://localhost:8020</a></td></tr>
+          <tr><td>Web login</td><td><code>admin</code> / <code>admin</code> (from <code>paperless-local/.env</code>)</td></tr>
+          <tr><td>WFMApp proxy env</td><td><code>PAPERLESS_SERVICE_INTERNAL_URL=http://localhost:8020</code> in <code>WFMApp/.env.local</code></td></tr>
+        </tbody>
+      </table>
+      <div class="cmd-block">
+        <header><span>Start Paperless</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>cd ../wfmUnified/paperless-local
+cp .env.example .env
+# Defaults: PAPERLESS_ADMIN_USER=admin, PAPERLESS_ADMIN_PASSWORD=admin
+docker compose up -d
+open http://localhost:8020</pre>
+      </div>
+
+      <h2>BPMN / wfmProcess (:8100)</h2>
+      <p>
+        Process designer and Spiff engine API. Started from <strong>wfmUnified</strong> Docker Compose
+        (needs Postgres :5432 and Redis). wfmProcess uses its own Postgres database; wfmIntegrated's
+        <code>wfm</code> Postgres on :5432 is separate.
+      </p>
+      <table>
+        <thead><tr><th>Item</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>API / Swagger</td><td><a href="http://localhost:8100/docs" target="_blank" rel="noopener">http://localhost:8100/docs</a></td></tr>
+          <tr><td>wfmProcess HTTP</td><td>No separate BPMN UI login — REST API only</td></tr>
+          <tr><td>WFMApp admin portal</td><td><code>admin</code> / <code>Admin@2026!</code> → <code>http://localhost:8080</code></td></tr>
+          <tr><td>WFMApp BPMN modelling login</td><td><code>admin</code> or <code>admin@company.com</code> / <code>#BPMNModel@2026</code></td></tr>
+          <tr><td>WFMApp env</td><td><code>NEXT_PUBLIC_BPMN_BACKEND_URL=http://localhost:8100</code></td></tr>
+          <tr><td>WFMBackend env</td><td><code>BPMN_ENGINE_URL=http://localhost:8100</code> in <code>.env</code></td></tr>
+          <tr><td>Postgres (workflow DB)</td><td><code>workflow_user</code> / <code>workflow_pass</code> on :5432</td></tr>
+        </tbody>
+      </table>
+      <div class="cmd-block">
+        <header><span>Start wfmProcess (from wfmUnified)</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+        <pre>cd ../wfmUnified
+docker compose up -d redis postgres wfmprocess-backend
+curl -s http://localhost:8100/docs | head
+
+# WFMApp — enable modelling menu (optional)
+# WFMApp/.env.local:
+#   NEXT_PUBLIC_SHOW_MODELLING_MENU=true
+#   NEXT_PUBLIC_BPMN_BACKEND_URL=http://localhost:8100</pre>
+      </div>
+      <p style="font-size:0.88rem;color:var(--muted)">
+        Port clash: wfmUnified <code>wfmProcess/docker-compose.dev.yml</code> uses :8000 for backend — do not run both on the same ports.
+      </p>
+    </section>
+
+
+    <section id="panel-mobile" class="panel">
+      <h2>Physical phone / emulator</h2>
+      <table>
+        <thead><tr><th>Target</th><th><code>EXPO_PUBLIC_WFM_BACKEND_URL</code></th></tr></thead>
+        <tbody>
+          <tr><td>iOS Simulator</td><td><code>http://localhost:8080</code></td></tr>
+          <tr><td>Android Emulator</td><td><code>http://localhost:8080</code> (app maps to 10.0.2.2)</td></tr>
+          <tr><td>Physical device (Wi‑Fi)</td><td><code>http://&lt;your-LAN-IP&gt;:8080</code></td></tr>
+        </tbody>
+      </table>
+      <div class="cmd-block">
+        <header><span>Find LAN IP (macOS)</span></header>
+        <pre>ipconfig getifaddr en0</pre>
+      </div>
+      <p>Edit <code>WFMMobile/.env.local</code> and restart Expo after changes.</p>
+    </section>
+
+    <h2>Default logins</h2>
+    <table>
+      <thead><tr><th>User</th><th>Password</th><th>Use</th></tr></thead>
+      <tbody>
+        <tr><td><code>admin</code></td><td><code>Admin@2026!</code></td><td>WFMApp admin portal</td></tr>
+        <tr><td><code>admin</code> / <code>admin@company.com</code></td><td><code>#BPMNModel@2026</code></td><td>WFMApp /modelling (BPMN designer)</td></tr>
+        <tr><td><code>admin</code></td><td><code>admin</code></td><td>Paperless web UI (:8020)</td></tr>
+        <tr><td><code>manager@wfm.com</code></td><td><code>manager123</code></td><td>Demo manager</td></tr>
+        <tr><td><code>tech@wfm.com</code></td><td><code>tech123</code></td><td>Demo technician</td></tr>
+        <tr><td>Seeded tech email</td><td><code>tech123</code></td><td>Postgres <code>technicians</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>Verify API</h2>
+    <div class="cmd-block">
+      <header><span>Login + list orders</span><button type="button" class="copy" onclick="copyBlock(this)">Copy</button></header>
+      <pre>curl -s -X POST http://localhost:8080/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"Admin@2026!"}'
+
+curl -s 'http://localhost:8080/orders?limit=5'</pre>
+    </div>
+
+    <p class="meta">
+      Repo: wfmIntegrated · Scripts: <code>scripts/dev-*.sh</code> ·
+      <a href="phase0-parity-checklist.md" style="color: var(--accent)">Parity checklist</a>
+    </p>
+  </div>
+
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text).then(() => {
+        const t = document.createElement('div');
+        t.textContent = 'Copied!';
+        t.style.cssText = 'position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#4ade80;color:#0f1419;padding:0.5rem 1rem;border-radius:8px;font-weight:600;z-index:99';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 1200);
+      });
+    }
+    function copyCmd(id) {
+      const el = document.getElementById(id);
+      if (el) copyText(el.textContent.trim());
+    }
+    function copyBlock(btn) {
+      const pre = btn.closest('.cmd-block').querySelector('pre');
+      if (pre) copyText(pre.textContent.trim());
+    }
+    document.querySelectorAll('.tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+      });
+    });
+    function setPill(id, state) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('ok', 'err', 'pending');
+      el.classList.add(state);
+    }
+    async function checkHealth() {
+      setPill('st-backend', 'pending');
+      setPill('st-postgres', 'pending');
+      setPill('st-app', 'pending');
+      setPill('st-mobile', 'pending');
+      let backendUp = false;
+      try {
+        const r = await fetch('http://localhost:8080/health', { mode: 'cors' });
+        backendUp = r.ok;
+        setPill('st-backend', r.ok ? 'ok' : 'err');
+      } catch {
+        setPill('st-backend', 'err');
+      }
+      setPill('st-postgres', backendUp ? 'ok' : 'err');
+      try {
+        await fetch('http://localhost:3000', { mode: 'no-cors' });
+        setPill('st-app', 'ok');
+      } catch {
+        setPill('st-app', 'err');
+      }
+      try {
+        await fetch('http://localhost:8081', { mode: 'no-cors' });
+        setPill('st-mobile', 'ok');
+      } catch {
+        setPill('st-mobile', 'err');
+      }
+    }
+    checkHealth();
+  </script>
+</body>
+</html>
