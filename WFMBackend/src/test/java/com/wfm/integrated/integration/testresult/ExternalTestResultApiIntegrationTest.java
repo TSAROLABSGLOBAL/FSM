@@ -1,6 +1,7 @@
 package com.wfm.integrated.integration.testresult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -301,10 +302,12 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskId").value(newTask))
                 .andExpect(jsonPath("$.linkStatus").value("linked"))
-                .andExpect(jsonPath("$.history", hasSize(2)))
+                .andExpect(jsonPath("$.evidenceStatus").value("attached"))
+                .andExpect(jsonPath("$.history", hasSize(3)))
                 .andExpect(jsonPath("$.history[1].eventType").value("task_attached"))
                 .andExpect(jsonPath("$.history[1].details.taskId").value(newTask))
-                .andExpect(jsonPath("$.history[1].details.previousLinkStatus").value("pending_task"));
+                .andExpect(jsonPath("$.history[1].details.previousLinkStatus").value("pending_task"))
+                .andExpect(jsonPath("$.history[2].eventType").value("evidence_updated"));
     }
 
     @Test
@@ -463,11 +466,14 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.document.fileName").value("report.pdf"))
                 .andExpect(jsonPath("$.document.contentBase64").doesNotExist())
                 .andExpect(jsonPath("$.attributes.port").value("PON-3"))
-                .andExpect(jsonPath("$.history", hasSize(2)))
+                .andExpect(jsonPath("$.evidenceStatus").value("attached"))
+                .andExpect(jsonPath("$.documentStatus").value("attached"))
+                .andExpect(jsonPath("$.history", hasSize(4)))
                 .andExpect(jsonPath("$.history[0].eventType").value("received"))
-                .andExpect(jsonPath("$.history[1].eventType").value("duplicate_received"))
-                .andExpect(jsonPath("$.history[1].linkStatus").value("duplicate"))
-                .andExpect(jsonPath("$.history[1].details.matchesOriginal").value(true));
+                .andExpect(jsonPath("$.history[1:3].eventType", containsInAnyOrder("document_attached", "evidence_updated")))
+                .andExpect(jsonPath("$.history[3].eventType").value("duplicate_received"))
+                .andExpect(jsonPath("$.history[3].linkStatus").value("duplicate"))
+                .andExpect(jsonPath("$.history[3].details.matchesOriginal").value(true));
     }
 
     @Test

@@ -635,7 +635,10 @@ public class ProcessService {
         evidenceValidationService.validateForCompletion(resolveActivityType(task), evidence);
         assertFaultyDeviceWarehouseReturn(task, tenantId, evidence);
         Map<String, Object> normalizedOutput =
-                EvidencePayload.mergeIntoOutputData(outputData, evidence);
+                EvidencePayload.mergeIntoOutputData(
+                        outputData,
+                        evidence.withExternalTestResultsFrom(
+                                EvidencePayload.fromOutputData(task.getOutputData())));
 
         // Merge prior task output so manual_audit / evidence_audit survive a thin complete payload
         if (task.getOutputData() != null) {

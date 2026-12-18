@@ -20,6 +20,11 @@ public class ExternalTestResultEventDocument {
     public static final String EVENT_RECEIVED = "received";
     public static final String EVENT_DUPLICATE_RECEIVED = "duplicate_received";
     public static final String EVENT_TASK_ATTACHED = "task_attached";
+    public static final String EVENT_DOCUMENT_ATTACHED = "document_attached";
+    public static final String EVENT_DOCUMENT_REUSED = "document_reused";
+    public static final String EVENT_DOCUMENT_REJECTED = "document_rejected";
+    public static final String EVENT_EVIDENCE_UPDATED = "evidence_updated";
+    public static final String EVENT_EVIDENCE_ATTACH_FAILED = "evidence_attach_failed";
 
     @Id
     private String id;

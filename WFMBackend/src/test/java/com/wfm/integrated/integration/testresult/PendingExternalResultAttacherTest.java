@@ -47,6 +47,9 @@ class PendingExternalResultAttacherTest {
     @Mock
     private ExternalTestResultEventRepository eventRepository;
 
+    @Mock
+    private ExternalTestResultEvidenceService evidenceService;
+
     private PendingExternalResultAttacher attacher;
 
     @BeforeEach
@@ -56,7 +59,8 @@ class PendingExternalResultAttacherTest {
                 eventRepository,
                 new TestResultMappingProperties(List.of(new Mapping("OTDR", TASK_DEFINITION, "otdr")), null),
                 new TransactionTemplate(mock(PlatformTransactionManager.class)),
-                Clock.fixed(NOW, ZoneOffset.UTC));
+                Clock.fixed(NOW, ZoneOffset.UTC),
+                evidenceService);
     }
 
     @AfterEach
@@ -136,6 +140,18 @@ class PendingExternalResultAttacherTest {
 
         assertThat(attacher.attach(task(TASK_DEFINITION, "pending"))).isEmpty();
         verify(eventRepository, never()).save(any());
+        verifyNoInteractions(evidenceService);
+    }
+
+    @Test
+    void attach_recordsEachAttachedResultInEvidence() {
+        givenPending(pending("r1"), pending("r2"));
+        when(resultRepository.attachPendingToTask(anyString(), eq(TASK_ID), eq("linked"), eq(NOW))).thenReturn(1);
+
+        attacher.attach(task(TASK_DEFINITION, "pending"));
+
+        verify(evidenceService).attach("r1");
+        verify(evidenceService).attach("r2");
     }
 
     @Test

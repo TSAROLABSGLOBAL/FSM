@@ -27,8 +27,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Links {@code pending_task} test results to a task once a task of their mapped definition exists on
- * the work order. Results become {@code linked}, or {@code late} when the task is already closed.
- * Only the result record is updated; evidence and BPMN state are not touched.
+ * the work order. Results become {@code linked}, or {@code late} when the task is already closed,
+ * and are then recorded in the task's evidence. BPMN state is not touched.
  */
 @Component
 public class PendingExternalResultAttacher {
@@ -40,14 +40,22 @@ public class PendingExternalResultAttacher {
     private final TestResultMappingProperties mappings;
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
+    private final ExternalTestResultEvidenceService evidenceService;
 
     @Autowired
     public PendingExternalResultAttacher(
             ExternalTestResultRepository resultRepository,
             ExternalTestResultEventRepository eventRepository,
             TestResultMappingProperties mappings,
-            PlatformTransactionManager transactionManager) {
-        this(resultRepository, eventRepository, mappings, requiresNew(transactionManager), Clock.systemUTC());
+            PlatformTransactionManager transactionManager,
+            ExternalTestResultEvidenceService evidenceService) {
+        this(
+                resultRepository,
+                eventRepository,
+                mappings,
+                requiresNew(transactionManager),
+                Clock.systemUTC(),
+                evidenceService);
     }
 
     PendingExternalResultAttacher(
@@ -55,12 +63,14 @@ public class PendingExternalResultAttacher {
             ExternalTestResultEventRepository eventRepository,
             TestResultMappingProperties mappings,
             TransactionTemplate transactionTemplate,
-            Clock clock) {
+            Clock clock,
+            ExternalTestResultEvidenceService evidenceService) {
         this.resultRepository = resultRepository;
         this.eventRepository = eventRepository;
         this.mappings = mappings;
         this.transactionTemplate = transactionTemplate;
         this.clock = clock;
+        this.evidenceService = evidenceService;
     }
 
     /**
@@ -83,13 +93,20 @@ public class PendingExternalResultAttacher {
         }
     }
 
-    /** Attaches the work order's pending results for this task's definition; returns the attached result ids. */
+    /**
+     * Attaches the work order's pending results for this task's definition and records them in the
+     * task's evidence; returns the attached result ids. Evidence failures are recorded on each result.
+     */
     public List<String> attach(TaskInstanceDocument task) {
         if (!isAttachable(task)) {
             return List.of();
         }
         List<String> attached = transactionTemplate.execute(status -> attachInTransaction(task));
-        return attached != null ? attached : List.of();
+        if (attached == null) {
+            return List.of();
+        }
+        attached.forEach(evidenceService::attach);
+        return attached;
     }
 
     private List<String> attachInTransaction(TaskInstanceDocument task) {

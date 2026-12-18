@@ -31,6 +31,7 @@ import com.wfm.integrated.process.orchestration.ProcessOrchestrationSettings;
 import com.wfm.integrated.process.domain.ProcessInstanceDocument;
 import com.wfm.integrated.process.domain.TaskDefinitionDetailPaneDocument;
 import com.wfm.integrated.process.domain.TaskInstanceDocument;
+import com.wfm.integrated.process.evidence.EvidencePayload;
 import com.wfm.integrated.process.repository.ProcessInstanceRepository;
 import com.wfm.integrated.process.repository.TaskDefinitionDetailPaneRepository;
 import com.wfm.integrated.process.repository.TaskDeviceRepository;
@@ -49,6 +50,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
@@ -288,6 +290,45 @@ class ProcessServiceTest {
         Map<String, Object> evidence = (Map<String, Object>) task.getOutputData().get("evidence");
         assertThat(evidence.get("installed_serials")).isEqualTo(List.of("SN-42"));
         verify(evidenceValidationService).validateForCompletion(any(), any());
+    }
+
+    @Test
+    void completeTask_keepsExternalTestResultsAlreadyInTaskEvidence() {
+        TaskInstanceDocument task = task("task-1", "Only", "in_progress");
+        task.setBpmnTaskId("Bpmn1");
+        task.setOutputData(EvidencePayload.appendTestResult(
+                Map.of(),
+                EvidencePayload.TestResult.external(
+                        "OTDR-1", "EXFO-TestCloud", "OTDR", "otdr", "passed", Instant.parse("2026-12-17T14:32:05Z"), null)));
+        ProcessInstanceDocument process = new ProcessInstanceDocument();
+        process.setId("proc-seq");
+        process.setOrderId("order-1");
+        process.setTasks(List.of("task-1"));
+
+        when(taskRepository.findById("task-1")).thenReturn(Optional.of(task));
+        when(taskRepository.findByProcessInstanceIdAndTenantId("proc-seq", "default"))
+                .thenReturn(List.of(task));
+        when(processRepository.findById("proc-seq")).thenReturn(Optional.of(process));
+        when(taskRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(processRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        processService.completeTask(
+                "task-1",
+                "default",
+                Map.of("evidence", Map.of(
+                        "photos", List.of("photo-1"),
+                        "test_results", List.of(Map.of("name", "rx_power", "value", "-18", "passed", true)))),
+                "done");
+
+        EvidencePayload stored = EvidencePayload.fromOutputData(task.getOutputData());
+        assertThat(stored.photos()).containsExactly("photo-1");
+        assertThat(stored.testResults())
+                .extracting(EvidencePayload.TestResult::name)
+                .containsExactly("rx_power", "otdr");
+        assertThat(stored.hasExternalTestResult("EXFO-TestCloud", "OTDR-1")).isTrue();
+        ArgumentCaptor<EvidencePayload> validated = ArgumentCaptor.forClass(EvidencePayload.class);
+        verify(evidenceValidationService).validateForCompletion(any(), validated.capture());
+        assertThat(validated.getValue().testResults()).hasSize(1);
     }
 
     @Test

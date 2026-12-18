@@ -67,6 +67,9 @@ class ExternalTestResultServiceTest {
     @Mock
     private TaskInstanceRepository taskInstanceRepository;
 
+    @Mock
+    private ExternalTestResultEvidenceService evidenceService;
+
     private ExternalTestResultService service;
 
     @BeforeEach
@@ -84,7 +87,8 @@ class ExternalTestResultServiceTest {
                         List.of(
                                 new Mapping("OTDR", TASK_DEFINITION, "otdr"),
                                 new Mapping("optical_power", TASK_DEFINITION, "optical_power")),
-                        null));
+                        null),
+                evidenceService);
     }
 
     private static TestResultSubmissionRequest request(
@@ -578,6 +582,54 @@ class ExternalTestResultServiceTest {
         when(orderRepository.findById("nope")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.listByWorkOrder("nope")).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void submit_linkedResult_recordsEvidenceAfterStoringAndReportsItsStatus() {
+        givenOrderAndTask();
+        when(evidenceService.attach(any())).thenReturn("attached");
+
+        TestResultAcknowledgement ack = service.submit(linkedRequest("R-30"), null, null);
+
+        String resultId = savedResult().getId();
+        verify(evidenceService).attach(resultId);
+        assertThat(ack.evidenceStatus()).isEqualTo("attached");
+    }
+
+    @Test
+    void submit_pendingResult_doesNotTouchEvidence() {
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
+
+        TestResultAcknowledgement ack =
+                service.submit(request("R-31", ORDER_ID, null, null, NOW.minusSeconds(60)), null, null);
+
+        verify(evidenceService, never()).attach(any());
+        assertThat(ack.evidenceStatus()).isEqualTo("pending");
+    }
+
+    @Test
+    void submit_duplicateOfResultWhoseEvidenceFailed_retriesEvidence() {
+        ExternalTestResultDocument original = stored("R-32");
+        original.setEvidenceStatus("failed");
+        when(resultRepository.findBySourceSystemAndExternalResultId(SOURCE, "R-32")).thenReturn(Optional.of(original));
+        when(evidenceService.attach(original.getId())).thenReturn("attached");
+
+        TestResultAcknowledgement ack = service.submit(linkedRequest("R-32"), null, null);
+
+        assertThat(ack.linkStatus()).isEqualTo(LinkStatus.DUPLICATE);
+        assertThat(ack.evidenceStatus()).isEqualTo("attached");
+    }
+
+    @Test
+    void submit_duplicateOfResultAlreadyInEvidence_doesNotReprocess() {
+        ExternalTestResultDocument original = stored("R-33");
+        original.setEvidenceStatus("attached");
+        when(resultRepository.findBySourceSystemAndExternalResultId(SOURCE, "R-33")).thenReturn(Optional.of(original));
+
+        TestResultAcknowledgement ack = service.submit(linkedRequest("R-33"), null, null);
+
+        verify(evidenceService, never()).attach(any());
+        assertThat(ack.evidenceStatus()).isEqualTo("attached");
     }
 
     @Test

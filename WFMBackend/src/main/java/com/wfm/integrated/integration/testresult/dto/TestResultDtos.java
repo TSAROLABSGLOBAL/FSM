@@ -160,7 +160,10 @@ public final class TestResultDtos {
             @Schema(example = "2026-12-17T14:33:10.512Z") Instant receivedAt,
             @Schema(example = "c0ffee00-1234-4abc-9def-000000000001") String correlationId,
             @Schema(example = "EXFO-TestCloud:OTDR-2026-000187") String idempotencyKey,
-            @Schema(example = "Test result accepted and linked to task") String message) {}
+            @Schema(example = "Test result accepted and linked to task") String message,
+            @Schema(description = "Whether the result is recorded in its task's evidence",
+                            allowableValues = {"pending", "attached", "failed"}, example = "attached")
+                    String evidenceStatus) {}
 
     @Schema(description = "A stored test result; document content is never returned, only its metadata")
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -184,13 +187,24 @@ public final class TestResultDtos {
             TestDevice device,
             TestDocument document,
             Map<String, Object> attributes,
+            @Schema(description = "Whether the result is recorded in its task's evidence",
+                            allowableValues = {"pending", "attached", "failed"}, example = "attached")
+                    String evidenceStatus,
+            @Schema(description = "Outcome for the report document",
+                            allowableValues = {"none", "attached", "reused", "rejected", "failed"},
+                            example = "attached")
+                    String documentStatus,
+            @Schema(description = "Id of the stored report document", example = "3f6c1c1e-8a52-4a43-9a0e-5f1f1d2c8b10")
+                    String documentId,
             @Schema(description = "Processing and audit history; only returned when fetching a single result")
                     List<TestResultEvent> history) {}
 
     @Schema(description = "A processing or audit event recorded for a test result")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TestResultEvent(
-            @Schema(allowableValues = {"received", "duplicate_received", "task_attached"}, example = "received")
+            @Schema(allowableValues = {"received", "duplicate_received", "task_attached", "document_attached",
+                            "document_reused", "document_rejected", "evidence_updated", "evidence_attach_failed"},
+                            example = "received")
                     String eventType,
             @Schema(example = "linked") LinkStatus linkStatus,
             @Schema(example = "exfo-000187-attempt") String idempotencyKey,

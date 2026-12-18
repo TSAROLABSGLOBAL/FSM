@@ -46,7 +46,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * Persists results from external test systems and serves them back. A result is identified by
  * {@code sourceSystem + externalResultId}; resubmissions return the original result as
  * {@code duplicate} and are recorded as events, never as new results. An {@code Idempotency-Key}
- * header is bound to the first result it was used with.
+ * header is bound to the first result it was used with. Once stored, a result with a task is
+ * recorded in that task's evidence; a resubmission retries this if it has not succeeded yet.
  */
 @Service
 public class ExternalTestResultService {
@@ -73,6 +74,7 @@ public class ExternalTestResultService {
     private final Clock clock;
     private final Duration lateThreshold;
     private final TestResultMappingProperties mappings;
+    private final ExternalTestResultEvidenceService evidenceService;
 
     @Autowired
     public ExternalTestResultService(
@@ -83,7 +85,8 @@ public class ExternalTestResultService {
             PlatformTransactionManager transactionManager,
             ObjectMapper objectMapper,
             @Value("${wfm.integration.test-results.late-threshold:PT72H}") Duration lateThreshold,
-            TestResultMappingProperties mappings) {
+            TestResultMappingProperties mappings,
+            ExternalTestResultEvidenceService evidenceService) {
         this(
                 resultRepository,
                 eventRepository,
@@ -93,7 +96,8 @@ public class ExternalTestResultService {
                 objectMapper,
                 Clock.systemUTC(),
                 lateThreshold,
-                mappings);
+                mappings,
+                evidenceService);
     }
 
     ExternalTestResultService(
@@ -105,7 +109,8 @@ public class ExternalTestResultService {
             ObjectMapper objectMapper,
             Clock clock,
             Duration lateThreshold,
-            TestResultMappingProperties mappings) {
+            TestResultMappingProperties mappings,
+            ExternalTestResultEvidenceService evidenceService) {
         this.resultRepository = resultRepository;
         this.eventRepository = eventRepository;
         this.orderRepository = orderRepository;
@@ -115,6 +120,7 @@ public class ExternalTestResultService {
         this.clock = clock;
         this.lateThreshold = lateThreshold;
         this.mappings = mappings;
+        this.evidenceService = evidenceService;
     }
 
     public TestResultAcknowledgement submit(
@@ -188,7 +194,9 @@ public class ExternalTestResultService {
                 result.getEvidenceSlot(),
                 result.getTaskId(),
                 resolution.method());
-        return acknowledgement(result, linkStatus, correlation, effectiveKey);
+        String evidenceStatus =
+                result.getTaskId() != null ? evidenceService.attach(result.getId()) : result.getEvidenceStatus();
+        return acknowledgement(result, linkStatus, correlation, effectiveKey, evidenceStatus);
     }
 
     public TestResultResponse get(String resultId) {
@@ -391,7 +399,11 @@ public class ExternalTestResultService {
                 original.getExternalResultId(),
                 original.getId(),
                 details.get("matchesOriginal"));
-        return acknowledgement(original, LinkStatus.DUPLICATE, correlation, effectiveKey);
+        String evidenceStatus = original.getEvidenceStatus();
+        if (original.getTaskId() != null && !ExternalTestResultDocument.EVIDENCE_ATTACHED.equals(evidenceStatus)) {
+            evidenceStatus = evidenceService.attach(original.getId());
+        }
+        return acknowledgement(original, LinkStatus.DUPLICATE, correlation, effectiveKey, evidenceStatus);
     }
 
     private ExternalTestResultEventDocument event(
@@ -409,7 +421,11 @@ public class ExternalTestResultService {
     }
 
     private static TestResultAcknowledgement acknowledgement(
-            ExternalTestResultDocument result, LinkStatus linkStatus, String correlation, String effectiveKey) {
+            ExternalTestResultDocument result,
+            LinkStatus linkStatus,
+            String correlation,
+            String effectiveKey,
+            String evidenceStatus) {
         return new TestResultAcknowledgement(
                 result.getId(),
                 result.getExternalResultId(),
@@ -423,7 +439,8 @@ public class ExternalTestResultService {
                 result.getReceivedAt(),
                 correlation,
                 effectiveKey,
-                messageFor(linkStatus));
+                messageFor(linkStatus),
+                evidenceStatus);
     }
 
     private Map<String, Object> payloadOf(TestResultSubmissionRequest request) {
@@ -463,6 +480,9 @@ public class ExternalTestResultService {
                 convert(payload.get("device"), TestDevice.class),
                 document,
                 attributes,
+                result.getEvidenceStatus(),
+                result.getDocumentStatus(),
+                result.getDocumentId(),
                 history);
     }
 

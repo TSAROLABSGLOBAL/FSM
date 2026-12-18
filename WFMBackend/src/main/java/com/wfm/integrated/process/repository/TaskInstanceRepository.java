@@ -1,9 +1,12 @@
 package com.wfm.integrated.process.repository;
 
 import com.wfm.integrated.process.domain.TaskInstanceDocument;
+import jakarta.persistence.LockModeType;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,6 +28,11 @@ public interface TaskInstanceRepository extends JpaRepository<TaskInstanceDocume
     List<TaskInstanceDocument> findByOrderIdAndNameIgnoreCase(String orderId, String name);
 
     List<TaskInstanceDocument> findByOrderIdAndTaskDefinitionId(String orderId, String taskDefinitionId);
+
+    /** Loads the task holding a row lock until the surrounding transaction ends. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TaskInstanceDocument t WHERE t.id = :id")
+    Optional<TaskInstanceDocument> findByIdForUpdate(@Param("id") String id);
 
     @Query(
             "SELECT t FROM TaskInstanceDocument t WHERE t.tenantId = :tenantId"

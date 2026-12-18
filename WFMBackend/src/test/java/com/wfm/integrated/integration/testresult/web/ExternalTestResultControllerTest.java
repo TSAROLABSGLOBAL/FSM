@@ -81,7 +81,7 @@ class ExternalTestResultControllerTest {
     private static TestResultAcknowledgement ack(LinkStatus linkStatus, String correlationId, String key) {
         return new TestResultAcknowledgement(
                 RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", null, "task-1", "fiber_acceptance_test", "otdr",
-                linkStatus, RECEIVED_AT, correlationId, key, "message");
+                linkStatus, RECEIVED_AT, correlationId, key, "message", "attached");
     }
 
     private static TestResultResponse response(List<TestResultEvent> history) {
@@ -89,7 +89,7 @@ class ExternalTestResultControllerTest {
                 RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", "OSM-1", "task-1", "OTDR", "fiber_acceptance_test",
                 "otdr", "passed",
                 LinkStatus.LINKED, RECEIVED_AT.minusSeconds(60), RECEIVED_AT, null, "corr-1",
-                List.of(), null, null, Map.of(), history);
+                List.of(), null, null, Map.of(), "attached", "none", null, history);
     }
 
     private ResultActions submit(String json) throws Exception {
