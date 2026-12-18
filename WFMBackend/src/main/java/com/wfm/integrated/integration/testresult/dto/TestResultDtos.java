@@ -129,6 +129,15 @@ public final class TestResultDtos {
         public String value() {
             return value;
         }
+
+        public static LinkStatus fromValue(String value) {
+            for (LinkStatus status : values()) {
+                if (status.value.equals(value)) {
+                    return status;
+                }
+            }
+            throw new IllegalArgumentException("Unknown link status: " + value);
+        }
     }
 
     @Schema(description = "Acknowledgement returned with HTTP 202 Accepted")
@@ -148,4 +157,38 @@ public final class TestResultDtos {
             @Schema(example = "c0ffee00-1234-4abc-9def-000000000001") String correlationId,
             @Schema(example = "EXFO-TestCloud:OTDR-2026-000187") String idempotencyKey,
             @Schema(example = "Test result accepted and linked to task") String message) {}
+
+    @Schema(description = "A stored test result; document content is never returned, only its metadata")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record TestResultResponse(
+            @Schema(example = "6762b3a1d4e5f60718293a4b") String resultId,
+            @Schema(example = "OTDR-2026-000187") String externalResultId,
+            @Schema(example = "EXFO-TestCloud") String sourceSystem,
+            @Schema(example = "6762a1f0c3b4d5e6f7a8b9c0") String workOrderId,
+            @Schema(example = "OSM-778812") String externalOrderId,
+            @Schema(example = "6762a1f0c3b4d5e6f7a8b9d1") String taskId,
+            @Schema(example = "OTDR") String testType,
+            @Schema(allowableValues = {"passed", "failed", "error"}, example = "passed") String status,
+            @Schema(allowableValues = {"linked", "pending_task", "late"}, example = "linked") LinkStatus linkStatus,
+            @Schema(example = "2026-12-17T14:32:05Z") Instant measuredAt,
+            @Schema(example = "2026-12-17T14:33:10.512Z") Instant receivedAt,
+            @Schema(example = "exfo-000187-attempt") String idempotencyKey,
+            @Schema(example = "c0ffee00-1234-4abc-9def-000000000001") String correlationId,
+            List<TestMeasurement> results,
+            TestDevice device,
+            TestDocument document,
+            Map<String, Object> attributes,
+            @Schema(description = "Processing and audit history; only returned when fetching a single result")
+                    List<TestResultEvent> history) {}
+
+    @Schema(description = "A processing or audit event recorded for a test result")
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record TestResultEvent(
+            @Schema(allowableValues = {"received", "duplicate_received"}, example = "received") String eventType,
+            @Schema(example = "linked") LinkStatus linkStatus,
+            @Schema(example = "exfo-000187-attempt") String idempotencyKey,
+            @Schema(example = "c0ffee00-1234-4abc-9def-000000000001") String correlationId,
+            @Schema(example = "Test result accepted and linked to task") String message,
+            Map<String, Object> details,
+            @Schema(example = "2026-12-17T14:33:10.512Z") Instant createdAt) {}
 }

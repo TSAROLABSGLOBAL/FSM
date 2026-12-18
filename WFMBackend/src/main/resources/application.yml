@@ -76,6 +76,9 @@ wfm:
     ingest:
       api-key: ${INTEGRATION_API_KEY:}
       api-key-header: ${INTEGRATION_API_KEY_HEADER:X-API-Key}
+    test-results:
+      late-threshold: ${WFM_TEST_RESULTS_LATE_THRESHOLD:PT72H}
+      supported-test-types: ${WFM_TEST_RESULTS_SUPPORTED_TYPES:OTDR,OLTS,POWER_METER,FIBER_INSPECTION,SPEED_TEST}
     crm:
       callback-url: ${CRM_CALLBACK_URL:http://localhost:9090/crm/api/v1/workOrderStatusCallback}
       enabled: ${CRM_CALLBACK_ENABLED:true}

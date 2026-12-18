@@ -1,34 +1,44 @@
 package com.wfm.integrated.integration.testresult;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wfm.integrated.common.util.IdGenerator;
 import com.wfm.integrated.testsupport.PostgresIntegrationTest;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Full context with security filters: API key enforcement and correlation id propagation. */
+/** Full context with security filters and PostgreSQL: API key, correlation id, persistence, duplicates. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@TestPropertySource(properties = "wfm.integration.ingest.api-key=" + TestResultIntegrationTest.API_KEY)
+@TestPropertySource(properties = "wfm.integration.ingest.api-key=" + ExternalTestResultApiIntegrationTest.API_KEY)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-class TestResultIntegrationTest extends PostgresIntegrationTest {
+class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
 
     static final String API_KEY = "test-results-key";
     private static final String URL = "/integration/test-results";
@@ -36,61 +46,295 @@ class TestResultIntegrationTest extends PostgresIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
 
-    private static String body(String externalResultId, String status) {
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    private String orderId;
+    private String externalOrderId;
+    private String taskId;
+
+    @BeforeEach
+    void createWorkOrderAndTask() {
+        orderId = IdGenerator.newId();
+        externalOrderId = "OSM-" + orderId;
+        taskId = IdGenerator.newId();
+        jdbcTemplate.update(
+                "INSERT INTO orders (id, tenant_id, external_id, created_at, updated_at) VALUES (?, 'default', ?, now(), now())",
+                orderId,
+                externalOrderId);
+        jdbcTemplate.update(
+                "INSERT INTO task_instances (id, tenant_id, order_id, created_at, updated_at) VALUES (?, 'default', ?, now(), now())",
+                taskId,
+                orderId);
+    }
+
+    private String body(String externalResultId, String workOrderId, String taskRef, String testType, String status) {
         return """
                 {
                   "externalResultId": "%s",
                   "sourceSystem": "Viavi-StrataSync",
-                  "externalOrderId": "OSM-42",
-                  "taskId": "task-42",
-                  "testType": "POWER_METER",
+                  "workOrderId": %s,
+                  "taskId": %s,
+                  "testType": "%s",
                   "status": "%s",
                   "measuredAt": "%s",
-                  "results": [{"name": "rxPower", "value": -18.4, "unit": "dBm"}],
+                  "results": [{"name": "rxPower", "value": -18.4, "unit": "dBm", "status": "passed"}],
                   "device": {"model": "OLP-87", "serialNumber": "V-1"},
+                  "document": {"fileName": "report.pdf", "contentType": "application/pdf", "contentBase64": "JVBERi0x"},
                   "attributes": {"port": "PON-3"}
                 }
-                """.formatted(externalResultId, status, Instant.now().minusSeconds(300));
+                """.formatted(
+                externalResultId,
+                quoted(workOrderId),
+                quoted(taskRef),
+                testType,
+                status,
+                Instant.now().minus(5, ChronoUnit.MINUTES));
     }
 
-    private static MockHttpServletRequestBuilder authorized(String json) {
-        return post(URL).contentType(MediaType.APPLICATION_JSON).header("X-API-Key", API_KEY).content(json);
+    private String validBody(String externalResultId) {
+        return body(externalResultId, orderId, taskId, "POWER_METER", "passed");
+    }
+
+    private static String quoted(String value) {
+        return value == null ? "null" : "\"" + value + "\"";
+    }
+
+    private static String newExternalId() {
+        return "IT-" + UUID.randomUUID();
+    }
+
+    private static MockHttpServletRequestBuilder authorized(MockHttpServletRequestBuilder builder) {
+        return builder.header("X-API-Key", API_KEY);
+    }
+
+    private ResultActions submit(String json) throws Exception {
+        return mockMvc.perform(authorized(post(URL)).contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private JsonNode json(ResultActions actions) throws Exception {
+        return objectMapper.readTree(actions.andReturn().getResponse().getContentAsString());
+    }
+
+    private long count(String sql, Object... args) {
+        return jdbcTemplate.queryForObject(sql, Long.class, args);
     }
 
     @Test
     void submit_withoutApiKey_isUnauthorized() throws Exception {
-        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(body("IT-NOKEY", "passed")))
+        mockMvc.perform(post(URL).contentType(MediaType.APPLICATION_JSON).content(validBody(newExternalId())))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
-    void submit_withApiKey_isAcceptedAndEchoesCorrelationId() throws Exception {
-        mockMvc.perform(authorized(body("IT-" + UUID.randomUUID(), "failed")).header("X-Correlation-Id", "it-corr-1"))
+    void get_withWrongApiKey_isUnauthorized() throws Exception {
+        mockMvc.perform(get(URL + "/" + IdGenerator.newId()).header("X-API-Key", "wrong"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get(URL).param("workOrderId", orderId)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void submit_valid_persistsResultAndReceivedEventAndEchoesCorrelationId() throws Exception {
+        String externalResultId = newExternalId();
+
+        JsonNode ack = json(mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "it-corr-1")
+                        .header("Idempotency-Key", "it-key-" + externalResultId)
+                        .content(validBody(externalResultId)))
                 .andExpect(status().isAccepted())
                 .andExpect(header().string("X-Correlation-Id", "it-corr-1"))
                 .andExpect(jsonPath("$.linkStatus").value("linked"))
-                .andExpect(jsonPath("$.correlationId").value("it-corr-1"));
+                .andExpect(jsonPath("$.workOrderId").value(orderId))
+                .andExpect(jsonPath("$.externalOrderId").value(externalOrderId))
+                .andExpect(jsonPath("$.taskId").value(taskId))
+                .andExpect(jsonPath("$.correlationId").value("it-corr-1")));
+
+        String resultId = ack.get("resultId").asText();
+        assertThat(jdbcTemplate.queryForMap(
+                        "SELECT test_type, status, link_status, idempotency_key, correlation_id FROM external_test_results WHERE id = ?",
+                        resultId))
+                .containsEntry("test_type", "POWER_METER")
+                .containsEntry("status", "passed")
+                .containsEntry("link_status", "linked")
+                .containsEntry("idempotency_key", "it-key-" + externalResultId)
+                .containsEntry("correlation_id", "it-corr-1");
+        assertThat(count(
+                        "SELECT count(*) FROM external_test_result_events WHERE test_result_id = ? AND event_type = 'received'",
+                        resultId))
+                .isEqualTo(1L);
     }
 
     @Test
-    void submit_duplicateWithIdempotencyKey_returnsDuplicate() throws Exception {
-        String json = body("IT-" + UUID.randomUUID(), "error");
-        String key = "it-" + UUID.randomUUID();
+    void submit_viaExternalOrderIdWithoutTask_isPendingTask() throws Exception {
+        String json = """
+                {"externalResultId": "%s", "sourceSystem": "Viavi-StrataSync", "externalOrderId": "%s",
+                 "testType": "otdr", "status": "failed", "measuredAt": "%s"}
+                """.formatted(newExternalId(), externalOrderId, Instant.now().minusSeconds(60));
 
-        mockMvc.perform(authorized(json).header("Idempotency-Key", key))
+        submit(json)
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.linkStatus").value("linked"));
-        mockMvc.perform(authorized(json).header("Idempotency-Key", key))
+                .andExpect(jsonPath("$.linkStatus").value("pending_task"))
+                .andExpect(jsonPath("$.workOrderId").value(orderId))
+                .andExpect(jsonPath("$.taskId").doesNotExist());
+    }
+
+    @Test
+    void submit_duplicate_returnsOriginalResultIdWithoutCreatingSecondRow() throws Exception {
+        String externalResultId = newExternalId();
+        String json = validBody(externalResultId);
+        String resultId = json(submit(json).andExpect(status().isAccepted())).get("resultId").asText();
+
+        mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "it-retry")
+                        .content(json))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.linkStatus").value("duplicate"))
-                .andExpect(jsonPath("$.idempotencyKey").value(key));
+                .andExpect(jsonPath("$.resultId").value(resultId))
+                .andExpect(jsonPath("$.idempotencyKey").value("Viavi-StrataSync:" + externalResultId))
+                .andExpect(jsonPath("$.message").value("Duplicate submission; original acknowledgement returned"));
+
+        assertThat(count("SELECT count(*) FROM external_test_results WHERE external_result_id = ?", externalResultId))
+                .isEqualTo(1L);
+        assertThat(count(
+                        "SELECT count(*) FROM external_test_result_events WHERE test_result_id = ? AND event_type = 'duplicate_received' AND correlation_id = 'it-retry'",
+                        resultId))
+                .isEqualTo(1L);
     }
 
     @Test
-    void submit_invalidStatus_returnsProblemDetail() throws Exception {
-        mockMvc.perform(authorized(body("IT-" + UUID.randomUUID(), "unknown")).header("X-Correlation-Id", "it-corr-2"))
+    void submit_idempotencyKeyReusedForDifferentResult_isConflict() throws Exception {
+        String key = "it-" + UUID.randomUUID();
+        mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", key)
+                        .content(validBody(newExternalId())))
+                .andExpect(status().isAccepted());
+
+        mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Idempotency-Key", key)
+                        .content(validBody(newExternalId())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.type").value("about:blank#conflict"));
+    }
+
+    @Test
+    void submit_unknownWorkOrder_isUnprocessableAndNothingIsStored() throws Exception {
+        String externalResultId = newExternalId();
+        String unknownOrder = IdGenerator.newId();
+
+        mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "it-corr-404")
+                        .content(body(externalResultId, unknownOrder, null, "OTDR", "passed")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.type").value("about:blank#unknown-work-order"))
+                .andExpect(jsonPath("$.detail").value("Work order '%s' not found".formatted(unknownOrder)))
+                .andExpect(jsonPath("$.correlationId").value("it-corr-404"));
+
+        assertThat(count("SELECT count(*) FROM external_test_results WHERE external_result_id = ?", externalResultId))
+                .isZero();
+    }
+
+    @Test
+    void submit_unknownTask_isUnprocessable() throws Exception {
+        submit(body(newExternalId(), orderId, IdGenerator.newId(), "OTDR", "passed"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.type").value("about:blank#unknown-task"));
+    }
+
+    @Test
+    void submit_unsupportedTestType_isBadRequest() throws Exception {
+        submit(body(newExternalId(), orderId, taskId, "VOLTAGE", "passed"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasItem(
+                        "testType: must be one of: OTDR, OLTS, POWER_METER, FIBER_INSPECTION, SPEED_TEST")));
+    }
+
+    @Test
+    void submit_invalidStatus_returnsProblemDetailWithCorrelationId() throws Exception {
+        mockMvc.perform(authorized(post(URL))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("X-Correlation-Id", "it-corr-2")
+                        .content(body(newExternalId(), orderId, taskId, "OTDR", "unknown")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors", hasItem("status: must be one of: passed, failed, error")))
                 .andExpect(jsonPath("$.correlationId").value("it-corr-2"));
+    }
+
+    @Test
+    void get_returnsStoredResultWithHistoryAndWithoutDocumentContent() throws Exception {
+        String externalResultId = newExternalId();
+        String json = validBody(externalResultId);
+        String resultId = json(submit(json)).get("resultId").asText();
+        submit(json).andExpect(jsonPath("$.linkStatus").value("duplicate"));
+
+        mockMvc.perform(authorized(get(URL + "/" + resultId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resultId").value(resultId))
+                .andExpect(jsonPath("$.externalResultId").value(externalResultId))
+                .andExpect(jsonPath("$.testType").value("POWER_METER"))
+                .andExpect(jsonPath("$.linkStatus").value("linked"))
+                .andExpect(jsonPath("$.results[0].name").value("rxPower"))
+                .andExpect(jsonPath("$.results[0].value").value(-18.4))
+                .andExpect(jsonPath("$.device.serialNumber").value("V-1"))
+                .andExpect(jsonPath("$.document.fileName").value("report.pdf"))
+                .andExpect(jsonPath("$.document.contentBase64").doesNotExist())
+                .andExpect(jsonPath("$.attributes.port").value("PON-3"))
+                .andExpect(jsonPath("$.history", hasSize(2)))
+                .andExpect(jsonPath("$.history[0].eventType").value("received"))
+                .andExpect(jsonPath("$.history[1].eventType").value("duplicate_received"))
+                .andExpect(jsonPath("$.history[1].linkStatus").value("duplicate"))
+                .andExpect(jsonPath("$.history[1].details.matchesOriginal").value(true));
+    }
+
+    @Test
+    void get_unknownResult_isNotFound() throws Exception {
+        mockMvc.perform(authorized(get(URL + "/" + IdGenerator.newId())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.type").value("about:blank#not-found"));
+    }
+
+    @Test
+    void list_byWorkOrderIdOrExternalOrderId_returnsResultsNewestFirst() throws Exception {
+        String older = body(newExternalId(), orderId, taskId, "OTDR", "passed")
+                .replaceFirst("\"measuredAt\": \"[^\"]+\"", "\"measuredAt\": \"" + Instant.now().minus(2, ChronoUnit.HOURS) + "\"");
+        String olderId = json(submit(older)).get("resultId").asText();
+        String newerId = json(submit(validBody(newExternalId()))).get("resultId").asText();
+
+        mockMvc.perform(authorized(get(URL)).param("workOrderId", orderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].resultId").value(newerId))
+                .andExpect(jsonPath("$[1].resultId").value(olderId))
+                .andExpect(jsonPath("$[0].history").doesNotExist());
+        mockMvc.perform(authorized(get(URL)).param("workOrderId", externalOrderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)));
+    }
+
+    @Test
+    void list_workOrderWithoutResults_returnsEmptyArray() throws Exception {
+        mockMvc.perform(authorized(get(URL)).param("workOrderId", orderId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void list_unknownWorkOrder_isNotFound() throws Exception {
+        mockMvc.perform(authorized(get(URL)).param("workOrderId", IdGenerator.newId()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void list_missingWorkOrderId_isBadRequest() throws Exception {
+        mockMvc.perform(authorized(get(URL)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasItem("workOrderId: is required")));
     }
 }
