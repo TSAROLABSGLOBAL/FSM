@@ -24,6 +24,7 @@ import com.wfm.integrated.integration.inventory.dto.ResourceDto;
 import com.wfm.integrated.integration.inventory.dto.ResourceRef;
 import com.wfm.integrated.integration.order.OrderIntegrationClient;
 import com.wfm.integrated.integration.planning.PlanningCoordinationService;
+import com.wfm.integrated.integration.testresult.PendingExternalResultAttacher;
 import com.wfm.integrated.integration.vendor.VendorServiceClient;
 import com.wfm.integrated.inventory.AssetCustodyService;
 import com.wfm.integrated.inventory.AssetInventorySyncService;
@@ -129,6 +130,7 @@ public class ProcessService {
     private final TaskEvaluationService taskEvaluationService;
     private final BpmnServiceTaskDispatcher serviceTaskDispatcher;
     private final BpmnOrchestrationMode bpmnOrchestrationMode;
+    private PendingExternalResultAttacher pendingExternalResultAttacher;
 
     private static final String REJECTED_TECHS_KEY = "rejected_technician_ids";
 
@@ -1489,7 +1491,15 @@ public class ProcessService {
             planningCoordinationService.onTaskCreated(saved);
             saved = taskRepository.findById(saved.getId()).orElse(saved);
         }
+        if (pendingExternalResultAttacher != null) {
+            pendingExternalResultAttacher.onTaskCreated(saved);
+        }
         return saved;
+    }
+
+    @Autowired(required = false)
+    void setPendingExternalResultAttacher(PendingExternalResultAttacher pendingExternalResultAttacher) {
+        this.pendingExternalResultAttacher = pendingExternalResultAttacher;
     }
 
     private TaskInstanceDocument mapTaskCreate(TaskInstanceCreate data, String tenantId) {

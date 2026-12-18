@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wfm.integrated.common.exception.BusinessRuleViolationException;
 import com.wfm.integrated.common.exception.ResourceNotFoundException;
 import com.wfm.integrated.common.util.IdGenerator;
+import com.wfm.integrated.integration.testresult.TestResultMappingProperties.Mapping;
 import com.wfm.integrated.integration.testresult.domain.ExternalTestResultDocument;
 import com.wfm.integrated.integration.testresult.domain.ExternalTestResultEventDocument;
 import com.wfm.integrated.integration.testresult.dto.TestResultDtos.LinkStatus;
@@ -26,9 +27,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -56,6 +57,10 @@ public class ExternalTestResultService {
     static final int MAX_IDEMPOTENCY_KEY_LENGTH = 255;
     static final int MAX_CORRELATION_ID_LENGTH = 128;
 
+    static final String RESOLUTION_EXPLICIT = "explicit_task";
+    static final String RESOLUTION_MAPPED = "mapped_task";
+    static final String RESOLUTION_NONE = "no_task";
+
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
     private static final TypeReference<List<TestMeasurement>> MEASUREMENTS_TYPE = new TypeReference<>() {};
 
@@ -67,7 +72,7 @@ public class ExternalTestResultService {
     private final ObjectMapper objectMapper;
     private final Clock clock;
     private final Duration lateThreshold;
-    private final Map<String, String> supportedTestTypes;
+    private final TestResultMappingProperties mappings;
 
     @Autowired
     public ExternalTestResultService(
@@ -78,8 +83,7 @@ public class ExternalTestResultService {
             PlatformTransactionManager transactionManager,
             ObjectMapper objectMapper,
             @Value("${wfm.integration.test-results.late-threshold:PT72H}") Duration lateThreshold,
-            @Value("${wfm.integration.test-results.supported-test-types:OTDR,OLTS,POWER_METER,FIBER_INSPECTION,SPEED_TEST}")
-                    List<String> supportedTestTypes) {
+            TestResultMappingProperties mappings) {
         this(
                 resultRepository,
                 eventRepository,
@@ -89,7 +93,7 @@ public class ExternalTestResultService {
                 objectMapper,
                 Clock.systemUTC(),
                 lateThreshold,
-                supportedTestTypes);
+                mappings);
     }
 
     ExternalTestResultService(
@@ -101,7 +105,7 @@ public class ExternalTestResultService {
             ObjectMapper objectMapper,
             Clock clock,
             Duration lateThreshold,
-            List<String> supportedTestTypes) {
+            TestResultMappingProperties mappings) {
         this.resultRepository = resultRepository;
         this.eventRepository = eventRepository;
         this.orderRepository = orderRepository;
@@ -110,13 +114,7 @@ public class ExternalTestResultService {
         this.objectMapper = objectMapper;
         this.clock = clock;
         this.lateThreshold = lateThreshold;
-        this.supportedTestTypes = new LinkedHashMap<>();
-        for (String type : supportedTestTypes) {
-            String canonical = type.trim();
-            if (!canonical.isEmpty()) {
-                this.supportedTestTypes.put(canonical.toUpperCase(Locale.ROOT), canonical);
-            }
-        }
+        this.mappings = mappings;
     }
 
     public TestResultAcknowledgement submit(
@@ -125,7 +123,8 @@ public class ExternalTestResultService {
         String headerKey = blankToNull(idempotencyKey);
         String correlation = truncate(blankToNull(correlationId), MAX_CORRELATION_ID_LENGTH);
         Instant measuredAt = request.measuredAt().toInstant().truncatedTo(ChronoUnit.MICROS);
-        String testType = validate(request, headerKey, measuredAt, now);
+        Mapping mapping = validate(request, headerKey, measuredAt, now);
+        String testType = mapping.testType();
 
         String sourceSystem = request.sourceSystem().trim();
         String externalResultId = request.externalResultId().trim();
@@ -137,8 +136,9 @@ public class ExternalTestResultService {
         }
 
         OrderDocument order = resolveOrder(request);
-        String taskId = resolveTask(blankToNull(request.taskId()), order);
-        LinkStatus linkStatus = classify(taskId, measuredAt, now);
+        TaskResolution resolution = resolveTask(blankToNull(request.taskId()), order, mapping);
+        TaskInstanceDocument task = resolution.task();
+        LinkStatus linkStatus = classify(task, measuredAt, now);
 
         ExternalTestResultDocument result = new ExternalTestResultDocument();
         result.setId(IdGenerator.newId());
@@ -146,8 +146,10 @@ public class ExternalTestResultService {
         result.setSourceSystem(sourceSystem);
         result.setWorkOrderId(order.getId());
         result.setExternalOrderId(Objects.requireNonNullElse(blankToNull(request.externalOrderId()), order.getExternalId()));
-        result.setTaskId(taskId);
+        result.setTaskId(task != null ? task.getId() : null);
         result.setTestType(testType);
+        result.setTaskDefinitionId(mapping.taskDefinitionId());
+        result.setEvidenceSlot(mapping.evidenceSlot());
         result.setStatus(request.status());
         result.setLinkStatus(linkStatus.value());
         result.setMeasuredAt(measuredAt);
@@ -160,6 +162,7 @@ public class ExternalTestResultService {
 
         ExternalTestResultEventDocument received = event(
                 result.getId(), ExternalTestResultEventDocument.EVENT_RECEIVED, linkStatus, headerKey, correlation, now);
+        received.setDetails(resolutionDetails(mapping, resolution, linkStatus));
         try {
             transactionTemplate.executeWithoutResult(status -> {
                 resultRepository.saveAndFlush(result);
@@ -172,14 +175,19 @@ public class ExternalTestResultService {
         }
 
         log.info(
-                "Accepted test result source={} externalResultId={} testType={} status={} linkStatus={} resultId={} workOrderId={}",
+                "Accepted test result source={} externalResultId={} testType={} status={} linkStatus={} resultId={}"
+                        + " workOrderId={} taskDefinitionId={} evidenceSlot={} taskId={} resolution={}",
                 sourceSystem,
                 externalResultId,
                 testType,
                 request.status(),
                 linkStatus.value(),
                 result.getId(),
-                result.getWorkOrderId());
+                result.getWorkOrderId(),
+                result.getTaskDefinitionId(),
+                result.getEvidenceSlot(),
+                result.getTaskId(),
+                resolution.method());
         return acknowledgement(result, linkStatus, correlation, effectiveKey);
     }
 
@@ -205,7 +213,7 @@ public class ExternalTestResultService {
                 .toList();
     }
 
-    private String validate(TestResultSubmissionRequest request, String headerKey, Instant measuredAt, Instant now) {
+    private Mapping validate(TestResultSubmissionRequest request, String headerKey, Instant measuredAt, Instant now) {
         List<String> errors = new ArrayList<>();
         if (headerKey != null && headerKey.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
             errors.add("Idempotency-Key: must be at most %d characters".formatted(MAX_IDEMPOTENCY_KEY_LENGTH));
@@ -213,14 +221,19 @@ public class ExternalTestResultService {
         if (measuredAt.isAfter(now.plus(MAX_CLOCK_SKEW))) {
             errors.add("measuredAt: must not be in the future");
         }
-        String testType = supportedTestTypes.get(request.testType().trim().toUpperCase(Locale.ROOT));
-        if (testType == null) {
-            errors.add("testType: must be one of: " + String.join(", ", supportedTestTypes.values()));
+        Optional<Mapping> mapping = mappings.find(request.testType());
+        if (mapping.isEmpty()) {
+            log.warn(
+                    "No task mapping for test result source={} externalResultId={} testType={}",
+                    request.sourceSystem(),
+                    request.externalResultId(),
+                    request.testType());
+            errors.add("testType: must be one of: " + String.join(", ", mappings.testTypes()));
         }
         if (!errors.isEmpty()) {
             throw new TestResultValidationException(errors);
         }
-        return testType;
+        return mapping.get();
     }
 
     private Optional<ExternalTestResultDocument> findPrevious(
@@ -261,28 +274,88 @@ public class ExternalTestResultService {
         return order;
     }
 
-    private String resolveTask(String taskId, OrderDocument order) {
-        if (taskId == null) {
-            return null;
+    /**
+     * An explicit {@code taskId} must belong to the work order and be of the mapped task definition.
+     * Without one, the work order's tasks of the mapped definition are searched: the newest open task
+     * wins, otherwise the newest closed one (the result is then late), otherwise none (pending).
+     */
+    private TaskResolution resolveTask(String taskId, OrderDocument order, Mapping mapping) {
+        if (taskId != null) {
+            TaskInstanceDocument task = taskInstanceRepository
+                    .findById(taskId)
+                    .orElseThrow(() -> new TestResultReferenceException(
+                            "unknown-task", "Task '%s' not found".formatted(taskId)));
+            if (task.getOrderId() != null && !task.getOrderId().equals(order.getId())) {
+                throw new TestResultReferenceException(
+                        "task-order-mismatch",
+                        "Task '%s' does not belong to work order '%s'".formatted(taskId, order.getId()));
+            }
+            if (!mapping.taskDefinitionId().equals(task.getTaskDefinitionId())) {
+                log.warn(
+                        "Test result task mismatch taskId={} taskDefinitionId={} testType={} expectedTaskDefinitionId={}",
+                        taskId,
+                        task.getTaskDefinitionId(),
+                        mapping.testType(),
+                        mapping.taskDefinitionId());
+                throw new TestResultReferenceException(
+                        "task-definition-mismatch",
+                        "Task '%s' is not a '%s' task; testType '%s' results belong to '%s' tasks"
+                                .formatted(
+                                        taskId,
+                                        Objects.requireNonNullElse(task.getTaskDefinitionId(), "undefined"),
+                                        mapping.testType(),
+                                        mapping.taskDefinitionId()));
+            }
+            return new TaskResolution(task, RESOLUTION_EXPLICIT);
         }
-        TaskInstanceDocument task = taskInstanceRepository
-                .findById(taskId)
-                .orElseThrow(() -> new TestResultReferenceException(
-                        "unknown-task", "Task '%s' not found".formatted(taskId)));
-        if (task.getOrderId() != null && !task.getOrderId().equals(order.getId())) {
-            throw new TestResultReferenceException(
-                    "task-order-mismatch",
-                    "Task '%s' does not belong to work order '%s'".formatted(taskId, order.getId()));
+        List<TaskInstanceDocument> candidates =
+                taskInstanceRepository.findByOrderIdAndTaskDefinitionId(order.getId(), mapping.taskDefinitionId());
+        Comparator<TaskInstanceDocument> newestFirst = Comparator.comparing(
+                        TaskInstanceDocument::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()))
+                .reversed();
+        Optional<TaskInstanceDocument> open = candidates.stream()
+                .filter(task -> !mappings.isClosed(task.getStatus()))
+                .min(newestFirst);
+        if (open.isPresent()) {
+            return new TaskResolution(open.get(), RESOLUTION_MAPPED);
         }
-        return task.getId();
+        return candidates.stream()
+                .min(newestFirst)
+                .map(task -> new TaskResolution(task, RESOLUTION_MAPPED))
+                .orElse(new TaskResolution(null, RESOLUTION_NONE));
     }
 
-    private LinkStatus classify(String taskId, Instant measuredAt, Instant now) {
+    private LinkStatus classify(TaskInstanceDocument task, Instant measuredAt, Instant now) {
+        if (task != null && mappings.isClosed(task.getStatus())) {
+            return LinkStatus.LATE;
+        }
         if (measuredAt.isBefore(now.minus(lateThreshold))) {
             return LinkStatus.LATE;
         }
-        return taskId != null ? LinkStatus.LINKED : LinkStatus.PENDING_TASK;
+        return task != null ? LinkStatus.LINKED : LinkStatus.PENDING_TASK;
     }
+
+    private Map<String, Object> resolutionDetails(Mapping mapping, TaskResolution resolution, LinkStatus linkStatus) {
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("testType", mapping.testType());
+        details.put("taskDefinitionId", mapping.taskDefinitionId());
+        details.put("evidenceSlot", mapping.evidenceSlot());
+        details.put("resolution", resolution.method());
+        if (resolution.task() != null) {
+            details.put("taskStatus", resolution.task().getStatus());
+        }
+        if (linkStatus == LinkStatus.LATE) {
+            details.put(
+                    "lateReason",
+                    resolution.task() != null && mappings.isClosed(resolution.task().getStatus())
+                            ? "task_closed"
+                            : "measurement_outside_window");
+        }
+        return details;
+    }
+
+    /** {@code method} is the audit label for how the task was found. */
+    private record TaskResolution(TaskInstanceDocument task, String method) {}
 
     private TestResultAcknowledgement recordDuplicate(
             ExternalTestResultDocument original,
@@ -344,6 +417,8 @@ public class ExternalTestResultService {
                 result.getWorkOrderId(),
                 result.getExternalOrderId(),
                 result.getTaskId(),
+                result.getTaskDefinitionId(),
+                result.getEvidenceSlot(),
                 linkStatus,
                 result.getReceivedAt(),
                 correlation,
@@ -376,6 +451,8 @@ public class ExternalTestResultService {
                 result.getExternalOrderId(),
                 result.getTaskId(),
                 result.getTestType(),
+                result.getTaskDefinitionId(),
+                result.getEvidenceSlot(),
                 result.getStatus(),
                 LinkStatus.fromValue(result.getLinkStatus()),
                 result.getMeasuredAt(),
@@ -420,7 +497,8 @@ public class ExternalTestResultService {
         return switch (status) {
             case LINKED -> "Test result accepted and linked to task";
             case PENDING_TASK -> "Test result accepted; awaiting task association";
-            case LATE -> "Test result accepted; measurement is older than the late-arrival window";
+            case LATE -> "Test result accepted late; the task is already closed or the measurement is older than"
+                    + " the late-arrival window";
             case DUPLICATE -> "Duplicate submission; original acknowledgement returned";
         };
     }

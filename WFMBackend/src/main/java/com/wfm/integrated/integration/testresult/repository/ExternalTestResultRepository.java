@@ -1,9 +1,13 @@
 package com.wfm.integrated.integration.testresult.repository;
 
 import com.wfm.integrated.integration.testresult.domain.ExternalTestResultDocument;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ExternalTestResultRepository extends JpaRepository<ExternalTestResultDocument, String> {
 
@@ -19,4 +23,17 @@ public interface ExternalTestResultRepository extends JpaRepository<ExternalTest
     List<ExternalTestResultDocument> findByTaskIdOrderByMeasuredAtDesc(String taskId);
 
     List<ExternalTestResultDocument> findByLinkStatusOrderByReceivedAtAsc(String linkStatus);
+
+    List<ExternalTestResultDocument> findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(
+            String workOrderId, String taskDefinitionId, String linkStatus);
+
+    /** Links a {@code pending_task} result to a task; returns 0 when another caller linked it first. */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE ExternalTestResultDocument r SET r.taskId = :taskId, r.linkStatus = :linkStatus,"
+            + " r.updatedAt = :updatedAt WHERE r.id = :id AND r.linkStatus = 'pending_task'")
+    int attachPendingToTask(
+            @Param("id") String id,
+            @Param("taskId") String taskId,
+            @Param("linkStatus") String linkStatus,
+            @Param("updatedAt") Instant updatedAt);
 }

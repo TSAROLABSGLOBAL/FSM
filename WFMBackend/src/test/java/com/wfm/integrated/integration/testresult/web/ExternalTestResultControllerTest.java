@@ -80,13 +80,14 @@ class ExternalTestResultControllerTest {
 
     private static TestResultAcknowledgement ack(LinkStatus linkStatus, String correlationId, String key) {
         return new TestResultAcknowledgement(
-                RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", null, "task-1", linkStatus, RECEIVED_AT,
-                correlationId, key, "message");
+                RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", null, "task-1", "fiber_acceptance_test", "otdr",
+                linkStatus, RECEIVED_AT, correlationId, key, "message");
     }
 
     private static TestResultResponse response(List<TestResultEvent> history) {
         return new TestResultResponse(
-                RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", "OSM-1", "task-1", "OTDR", "passed",
+                RESULT_ID, "OTDR-1", "EXFO-TestCloud", "wo-1", "OSM-1", "task-1", "OTDR", "fiber_acceptance_test",
+                "otdr", "passed",
                 LinkStatus.LINKED, RECEIVED_AT.minusSeconds(60), RECEIVED_AT, null, "corr-1",
                 List.of(), null, null, Map.of(), history);
     }
@@ -108,6 +109,8 @@ class ExternalTestResultControllerTest {
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.resultId").value(RESULT_ID))
                 .andExpect(jsonPath("$.linkStatus").value("linked"))
+                .andExpect(jsonPath("$.taskDefinitionId").value("fiber_acceptance_test"))
+                .andExpect(jsonPath("$.evidenceSlot").value("otdr"))
                 .andExpect(jsonPath("$.correlationId").value("corr-123"))
                 .andExpect(jsonPath("$.idempotencyKey").value("idem-1"))
                 .andExpect(jsonPath("$.externalOrderId").doesNotExist());

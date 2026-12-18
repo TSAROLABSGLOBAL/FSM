@@ -12,6 +12,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.wfm.integrated.common.util.IdGenerator;
+import com.wfm.integrated.process.service.ProcessService;
+import com.wfm.integrated.process.web.dto.ProcessWebDtos.TaskInstanceCreate;
 import com.wfm.integrated.testsupport.PostgresIntegrationTest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -30,6 +32,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Full context with security filters and PostgreSQL: API key, correlation id, persistence, duplicates. */
 @SpringBootTest
@@ -42,6 +46,7 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
 
     static final String API_KEY = "test-results-key";
     private static final String URL = "/integration/test-results";
+    private static final String TASK_DEFINITION = "fiber_acceptance_test";
 
     @Autowired
     private MockMvc mockMvc;
@@ -52,23 +57,42 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private ProcessService processService;
+
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private String orderId;
     private String externalOrderId;
     private String taskId;
 
     @BeforeEach
     void createWorkOrderAndTask() {
-        orderId = IdGenerator.newId();
+        orderId = insertOrder();
         externalOrderId = "OSM-" + orderId;
-        taskId = IdGenerator.newId();
+        taskId = insertTask(orderId, TASK_DEFINITION, "assigned");
+    }
+
+    private String insertOrder() {
+        String id = IdGenerator.newId();
         jdbcTemplate.update(
                 "INSERT INTO orders (id, tenant_id, external_id, created_at, updated_at) VALUES (?, 'default', ?, now(), now())",
-                orderId,
-                externalOrderId);
+                id,
+                "OSM-" + id);
+        return id;
+    }
+
+    private String insertTask(String workOrderId, String taskDefinitionId, String status) {
+        String id = IdGenerator.newId();
         jdbcTemplate.update(
-                "INSERT INTO task_instances (id, tenant_id, order_id, created_at, updated_at) VALUES (?, 'default', ?, now(), now())",
-                taskId,
-                orderId);
+                "INSERT INTO task_instances (id, tenant_id, order_id, task_definition_id, status, created_at, updated_at)"
+                        + " VALUES (?, 'default', ?, ?, ?, now(), now())",
+                id,
+                workOrderId,
+                taskDefinitionId,
+                status);
+        return id;
     }
 
     private String body(String externalResultId, String workOrderId, String taskRef, String testType, String status) {
@@ -151,13 +175,18 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(jsonPath("$.workOrderId").value(orderId))
                 .andExpect(jsonPath("$.externalOrderId").value(externalOrderId))
                 .andExpect(jsonPath("$.taskId").value(taskId))
+                .andExpect(jsonPath("$.taskDefinitionId").value(TASK_DEFINITION))
+                .andExpect(jsonPath("$.evidenceSlot").value("optical_power"))
                 .andExpect(jsonPath("$.correlationId").value("it-corr-1")));
 
         String resultId = ack.get("resultId").asText();
         assertThat(jdbcTemplate.queryForMap(
-                        "SELECT test_type, status, link_status, idempotency_key, correlation_id FROM external_test_results WHERE id = ?",
+                        "SELECT test_type, task_definition_id, evidence_slot, status, link_status, idempotency_key,"
+                                + " correlation_id FROM external_test_results WHERE id = ?",
                         resultId))
                 .containsEntry("test_type", "POWER_METER")
+                .containsEntry("task_definition_id", TASK_DEFINITION)
+                .containsEntry("evidence_slot", "optical_power")
                 .containsEntry("status", "passed")
                 .containsEntry("link_status", "linked")
                 .containsEntry("idempotency_key", "it-key-" + externalResultId)
@@ -168,18 +197,166 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
                 .isEqualTo(1L);
     }
 
-    @Test
-    void submit_viaExternalOrderIdWithoutTask_isPendingTask() throws Exception {
-        String json = """
+    private static String withoutTaskId(String externalResultId, String externalOrderRef, String testType) {
+        return """
                 {"externalResultId": "%s", "sourceSystem": "Viavi-StrataSync", "externalOrderId": "%s",
-                 "testType": "otdr", "status": "failed", "measuredAt": "%s"}
-                """.formatted(newExternalId(), externalOrderId, Instant.now().minusSeconds(60));
+                 "testType": "%s", "status": "failed", "measuredAt": "%s"}
+                """.formatted(externalResultId, externalOrderRef, testType, Instant.now().minusSeconds(60));
+    }
+
+    @Test
+    void submit_viaExternalOrderIdWithoutTaskId_linksTaskOfMappedDefinition() throws Exception {
+        insertTask(orderId, "install_ont", "assigned");
+
+        submit(withoutTaskId(newExternalId(), externalOrderId, "otdr"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.linkStatus").value("linked"))
+                .andExpect(jsonPath("$.workOrderId").value(orderId))
+                .andExpect(jsonPath("$.taskId").value(taskId))
+                .andExpect(jsonPath("$.evidenceSlot").value("otdr"));
+    }
+
+    @Test
+    void submit_workOrderWithoutTaskOfMappedDefinition_isPendingTask() throws Exception {
+        String otherOrder = insertOrder();
+        insertTask(otherOrder, "install_ont", "assigned");
+
+        String resultId = json(submit(withoutTaskId(newExternalId(), "OSM-" + otherOrder, "optical_power"))
+                        .andExpect(status().isAccepted())
+                        .andExpect(jsonPath("$.linkStatus").value("pending_task"))
+                        .andExpect(jsonPath("$.workOrderId").value(otherOrder))
+                        .andExpect(jsonPath("$.taskId").doesNotExist())
+                        .andExpect(jsonPath("$.taskDefinitionId").value(TASK_DEFINITION))
+                        .andExpect(jsonPath("$.evidenceSlot").value("optical_power")))
+                .get("resultId")
+                .asText();
+
+        assertThat(jdbcTemplate.queryForMap(
+                        "SELECT task_id, task_definition_id, link_status FROM external_test_results WHERE id = ?",
+                        resultId))
+                .containsEntry("task_id", null)
+                .containsEntry("task_definition_id", TASK_DEFINITION)
+                .containsEntry("link_status", "pending_task");
+    }
+
+    @Test
+    void submit_taskAlreadyCompleted_isLate() throws Exception {
+        String completedOrder = insertOrder();
+        String completedTask = insertTask(completedOrder, TASK_DEFINITION, "completed");
+
+        submit(body(newExternalId(), completedOrder, completedTask, "OTDR", "passed"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.linkStatus").value("late"))
+                .andExpect(jsonPath("$.taskId").value(completedTask));
+        submit(withoutTaskId(newExternalId(), "OSM-" + completedOrder, "OTDR"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.linkStatus").value("late"))
+                .andExpect(jsonPath("$.taskId").value(completedTask));
+    }
+
+    private String submitPendingFor(String workOrderId) throws Exception {
+        return json(submit(withoutTaskId(newExternalId(), "OSM-" + workOrderId, "OTDR"))
+                        .andExpect(jsonPath("$.linkStatus").value("pending_task")))
+                .get("resultId")
+                .asText();
+    }
+
+    private String createTaskViaProcessService(String workOrderId, String taskDefinitionId) {
+        String processInstanceId = IdGenerator.newId();
+        jdbcTemplate.update(
+                "INSERT INTO process_instances (id, tenant_id, process_id, order_id, created_at, updated_at)"
+                        + " VALUES (?, 'default', 'fiber-install', ?, now(), now())",
+                processInstanceId,
+                workOrderId);
+        return processService
+                .createTaskInstance(
+                        new TaskInstanceCreate(
+                                taskDefinitionId, processInstanceId, taskDefinitionId, "Fiber acceptance test",
+                                "user_task", null, null, null, null, null, null),
+                        "default")
+                .id();
+    }
+
+    @Test
+    void pendingResult_isAttachedWhenTaskOfMappedDefinitionIsCreated() throws Exception {
+        String pendingOrder = insertOrder();
+        String resultId = submitPendingFor(pendingOrder);
+        String otherResultId = submitPendingFor(pendingOrder);
+
+        createTaskViaProcessService(pendingOrder, "install_ont");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT link_status FROM external_test_results WHERE id = ?", String.class, resultId))
+                .isEqualTo("pending_task");
+
+        String newTask = createTaskViaProcessService(pendingOrder, TASK_DEFINITION);
+
+        for (String id : new String[] {resultId, otherResultId}) {
+            assertThat(jdbcTemplate.queryForMap(
+                            "SELECT task_id, link_status, evidence_slot FROM external_test_results WHERE id = ?", id))
+                    .containsEntry("task_id", newTask)
+                    .containsEntry("link_status", "linked")
+                    .containsEntry("evidence_slot", "otdr");
+        }
+        mockMvc.perform(authorized(get(URL + "/" + resultId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.taskId").value(newTask))
+                .andExpect(jsonPath("$.linkStatus").value("linked"))
+                .andExpect(jsonPath("$.history", hasSize(2)))
+                .andExpect(jsonPath("$.history[1].eventType").value("task_attached"))
+                .andExpect(jsonPath("$.history[1].details.taskId").value(newTask))
+                .andExpect(jsonPath("$.history[1].details.previousLinkStatus").value("pending_task"));
+    }
+
+    @Test
+    void pendingResult_taskCreatedInsideTransaction_isAttachedAfterCommit() throws Exception {
+        String pendingOrder = insertOrder();
+        String resultId = submitPendingFor(pendingOrder);
+
+        String newTask = new TransactionTemplate(transactionManager).execute(status -> {
+            String id = createTaskViaProcessService(pendingOrder, TASK_DEFINITION);
+            assertThat(jdbcTemplate.queryForObject(
+                            "SELECT link_status FROM external_test_results WHERE id = ?", String.class, resultId))
+                    .isEqualTo("pending_task");
+            return id;
+        });
+
+        assertThat(jdbcTemplate.queryForMap("SELECT task_id, link_status FROM external_test_results WHERE id = ?", resultId))
+                .containsEntry("task_id", newTask)
+                .containsEntry("link_status", "linked");
+        assertThat(count(
+                        "SELECT count(*) FROM external_test_result_events WHERE test_result_id = ? AND event_type = 'task_attached'",
+                        resultId))
+                .isEqualTo(1L);
+    }
+
+    @Test
+    void attachedResult_resubmitted_isDuplicateOfLinkedOriginal() throws Exception {
+        String pendingOrder = insertOrder();
+        String externalResultId = newExternalId();
+        String json = withoutTaskId(externalResultId, "OSM-" + pendingOrder, "OTDR");
+        String resultId = json(submit(json).andExpect(jsonPath("$.linkStatus").value("pending_task")))
+                .get("resultId")
+                .asText();
+        String newTask = createTaskViaProcessService(pendingOrder, TASK_DEFINITION);
 
         submit(json)
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.linkStatus").value("pending_task"))
-                .andExpect(jsonPath("$.workOrderId").value(orderId))
-                .andExpect(jsonPath("$.taskId").doesNotExist());
+                .andExpect(jsonPath("$.linkStatus").value("duplicate"))
+                .andExpect(jsonPath("$.resultId").value(resultId))
+                .andExpect(jsonPath("$.taskId").value(newTask));
+    }
+
+    @Test
+    void submit_taskOfOtherDefinition_isUnprocessableAndNothingIsStored() throws Exception {
+        String otherTask = insertTask(orderId, "install_ont", "assigned");
+        String externalResultId = newExternalId();
+
+        submit(body(externalResultId, orderId, otherTask, "OTDR", "passed"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.type").value("about:blank#task-definition-mismatch"));
+
+        assertThat(count("SELECT count(*) FROM external_test_results WHERE external_result_id = ?", externalResultId))
+                .isZero();
     }
 
     @Test
@@ -253,7 +430,7 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
         submit(body(newExternalId(), orderId, taskId, "VOLTAGE", "passed"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors", hasItem(
-                        "testType: must be one of: OTDR, OLTS, POWER_METER, FIBER_INSPECTION, SPEED_TEST")));
+                        "testType: must be one of: optical_power, OTDR, OLTS, POWER_METER, FIBER_INSPECTION, SPEED_TEST")));
     }
 
     @Test

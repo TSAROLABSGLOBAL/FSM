@@ -151,6 +151,10 @@ public final class TestResultDtos {
             @Schema(example = "6762a1f0c3b4d5e6f7a8b9c0") String workOrderId,
             @Schema(example = "OSM-778812") String externalOrderId,
             @Schema(example = "6762a1f0c3b4d5e6f7a8b9d1") String taskId,
+            @Schema(description = "WFM task definition the test type is mapped to", example = "fiber_acceptance_test")
+                    String taskDefinitionId,
+            @Schema(description = "Evidence slot on the task the result fills", example = "otdr")
+                    String evidenceSlot,
             @Schema(allowableValues = {"linked", "pending_task", "late", "duplicate"}, example = "linked")
                     LinkStatus linkStatus,
             @Schema(example = "2026-12-17T14:33:10.512Z") Instant receivedAt,
@@ -168,6 +172,8 @@ public final class TestResultDtos {
             @Schema(example = "OSM-778812") String externalOrderId,
             @Schema(example = "6762a1f0c3b4d5e6f7a8b9d1") String taskId,
             @Schema(example = "OTDR") String testType,
+            @Schema(example = "fiber_acceptance_test") String taskDefinitionId,
+            @Schema(example = "otdr") String evidenceSlot,
             @Schema(allowableValues = {"passed", "failed", "error"}, example = "passed") String status,
             @Schema(allowableValues = {"linked", "pending_task", "late"}, example = "linked") LinkStatus linkStatus,
             @Schema(example = "2026-12-17T14:32:05Z") Instant measuredAt,
@@ -184,7 +190,8 @@ public final class TestResultDtos {
     @Schema(description = "A processing or audit event recorded for a test result")
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record TestResultEvent(
-            @Schema(allowableValues = {"received", "duplicate_received"}, example = "received") String eventType,
+            @Schema(allowableValues = {"received", "duplicate_received", "task_attached"}, example = "received")
+                    String eventType,
             @Schema(example = "linked") LinkStatus linkStatus,
             @Schema(example = "exfo-000187-attempt") String idempotencyKey,
             @Schema(example = "c0ffee00-1234-4abc-9def-000000000001") String correlationId,

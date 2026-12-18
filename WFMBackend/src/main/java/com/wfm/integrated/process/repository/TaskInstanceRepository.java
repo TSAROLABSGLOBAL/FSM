@@ -24,6 +24,8 @@ public interface TaskInstanceRepository extends JpaRepository<TaskInstanceDocume
 
     List<TaskInstanceDocument> findByOrderIdAndNameIgnoreCase(String orderId, String name);
 
+    List<TaskInstanceDocument> findByOrderIdAndTaskDefinitionId(String orderId, String taskDefinitionId);
+
     @Query(
             "SELECT t FROM TaskInstanceDocument t WHERE t.tenantId = :tenantId"
                     + " AND t.assignedTechnicianId IS NULL"

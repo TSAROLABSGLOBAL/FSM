@@ -42,6 +42,12 @@ public class ExternalTestResultDocument {
     @Column(name = "test_type")
     private String testType;
 
+    @Column(name = "task_definition_id")
+    private String taskDefinitionId;
+
+    @Column(name = "evidence_slot")
+    private String evidenceSlot;
+
     private String status;
 
     @Column(name = "link_status")
