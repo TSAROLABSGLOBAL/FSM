@@ -42,6 +42,8 @@ public class SecurityConfig {
                                                 "/tmf-api/troubleTicket/**",
                                                 "/integration/crm/**",
                                                 "/integration/planner/**",
+                                                "/integration/test-results",
+                                                "/integration/test-results/**",
                                                 "/integration/sharepoint/**",
                                                 "/ws",
                                                 "/ws/**",
