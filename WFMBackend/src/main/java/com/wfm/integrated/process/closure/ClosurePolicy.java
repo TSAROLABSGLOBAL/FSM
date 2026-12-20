@@ -3,6 +3,11 @@ package com.wfm.integrated.process.closure;
 import com.wfm.integrated.common.exception.BusinessRuleViolationException;
 import com.wfm.integrated.config.InventoryIntegrationProperties;
 import com.wfm.integrated.evidenceaudit.EvidenceAuditProperties;
+import com.wfm.integrated.integration.testresult.TestResultMappingProperties;
+import com.wfm.integrated.integration.testresult.TestResultMappingProperties.Mapping;
+import com.wfm.integrated.integration.testresult.domain.ExternalTestResultDocument;
+import com.wfm.integrated.integration.testresult.dto.TestResultDtos.LinkStatus;
+import com.wfm.integrated.integration.testresult.repository.ExternalTestResultRepository;
 import com.wfm.integrated.inventory.domain.AssetReservationDocument;
 import com.wfm.integrated.inventory.repository.AssetReservationRepository;
 import com.wfm.integrated.manualaudit.ManualAuditDecisionType;
@@ -14,6 +19,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -45,18 +51,27 @@ public class ClosurePolicy {
     private final EvidenceAuditProperties evidenceAuditProperties;
     private final InventoryIntegrationProperties inventoryProperties;
     private final AssetReservationRepository reservationRepository;
+    private final ExternalTestResultRepository externalTestResultRepository;
+    private final TestResultMappingProperties testResultMappings;
+    private final ClosureAuditService closureAuditService;
 
     public ClosurePolicy(
             ClosurePolicyProperties properties,
             EvidenceValidationService evidenceValidationService,
             @Autowired(required = false) EvidenceAuditProperties evidenceAuditProperties,
             InventoryIntegrationProperties inventoryProperties,
-            AssetReservationRepository reservationRepository) {
+            AssetReservationRepository reservationRepository,
+            @Autowired(required = false) ExternalTestResultRepository externalTestResultRepository,
+            @Autowired(required = false) TestResultMappingProperties testResultMappings,
+            @Autowired(required = false) ClosureAuditService closureAuditService) {
         this.properties = properties;
         this.evidenceValidationService = evidenceValidationService;
         this.evidenceAuditProperties = evidenceAuditProperties;
         this.inventoryProperties = inventoryProperties;
         this.reservationRepository = reservationRepository;
+        this.externalTestResultRepository = externalTestResultRepository;
+        this.testResultMappings = testResultMappings;
+        this.closureAuditService = closureAuditService;
     }
 
     public boolean isEnabled() {
@@ -80,6 +95,7 @@ public class ClosurePolicy {
             return;
         }
         ClosureEvaluation eval = evaluateTaskComplete(task, activityType, evidence, outputData);
+        recordAudit(task, eval, "task_complete");
         if (eval.allowed()) {
             return;
         }
@@ -159,10 +175,51 @@ public class ClosurePolicy {
             }
         }
 
+        if (properties.requireExternalResults()) {
+            evaluateExternalResultsForTask(task, codes, details);
+        }
+
         if (codes.isEmpty()) {
             return ClosureEvaluation.ok();
         }
-        return ClosureEvaluation.blocked(codes, String.join("; ", details));
+        return ClosureEvaluation.blocked(distinct(codes), String.join("; ", details));
+    }
+
+    /**
+     * Work-order close gate. When external results are required, every mapped acceptance task on
+     * the order must have its required results linked and passed.
+     */
+    public ClosureEvaluation evaluateWorkOrderClose(String workOrderId, List<TaskInstanceDocument> tasks) {
+        if (!properties.enabled() || !properties.requireExternalResults()) {
+            return ClosureEvaluation.ok();
+        }
+        List<ClosureReasonCode> codes = new ArrayList<>();
+        List<String> details = new ArrayList<>();
+        List<TaskInstanceDocument> scoped = tasks != null ? tasks : List.of();
+        boolean anyMapped = false;
+        for (TaskInstanceDocument task : scoped) {
+            if (task == null || requiredSlots(task.getTaskDefinitionId()).isEmpty()) {
+                continue;
+            }
+            anyMapped = true;
+            evaluateExternalResultsForTask(task, codes, details);
+        }
+        if (!anyMapped && workOrderId != null && !workOrderId.isBlank()) {
+            // No mapped task on the order: nothing to require.
+            ClosureEvaluation ok = ClosureEvaluation.ok();
+            recordWorkOrderAudit(workOrderId, scoped, ok);
+            return ok;
+        }
+        ClosureEvaluation eval =
+                codes.isEmpty()
+                        ? ClosureEvaluation.ok()
+                        : ClosureEvaluation.blocked(distinct(codes), String.join("; ", details));
+        recordWorkOrderAudit(workOrderId, scoped, eval);
+        return eval;
+    }
+
+    public boolean allowsWorkOrderClose(String workOrderId, List<TaskInstanceDocument> tasks) {
+        return evaluateWorkOrderClose(workOrderId, tasks).allowed();
     }
 
     /** Process/order close: all tasks terminal (completed/cancelled/failed/rejected[/waived]). */
@@ -182,6 +239,139 @@ public class ClosurePolicy {
             return true;
         }
         return properties.allowWaivedTasks() && "waived".equals(status);
+    }
+
+    private void evaluateExternalResultsForTask(
+            TaskInstanceDocument task, List<ClosureReasonCode> codes, List<String> details) {
+        if (task == null) {
+            return;
+        }
+        List<RequiredSlot> required = requiredSlots(task.getTaskDefinitionId());
+        if (required.isEmpty()) {
+            return;
+        }
+        String workOrderId = task.getOrderId();
+        String taskId = task.getId();
+        if (workOrderId == null || workOrderId.isBlank() || taskId == null || taskId.isBlank()) {
+            codes.add(ClosureReasonCode.EXTERNAL_RESULT_MISSING);
+            details.add(
+                    "External test results cannot be verified: work order or task id is missing");
+            return;
+        }
+        if (externalTestResultRepository == null) {
+            codes.add(ClosureReasonCode.EXTERNAL_RESULT_MISSING);
+            details.add("External test results are required but the result store is unavailable");
+            return;
+        }
+
+        List<ExternalTestResultDocument> orderResults =
+                externalTestResultRepository.findByWorkOrderIdOrderByMeasuredAtDesc(workOrderId);
+        for (RequiredSlot slot : required) {
+            ExternalTestResultDocument match = latestLinkedResult(orderResults, taskId, workOrderId, slot);
+            if (match == null) {
+                codes.add(ClosureReasonCode.EXTERNAL_RESULT_MISSING);
+                details.add(
+                        "External test result missing for "
+                                + slot.label()
+                                + " on work order "
+                                + workOrderId
+                                + " and task "
+                                + taskId);
+                continue;
+            }
+            String status = normalize(match.getStatus());
+            if ("passed".equals(status)) {
+                continue;
+            }
+            codes.add(ClosureReasonCode.EXTERNAL_RESULT_FAILED);
+            if ("error".equals(status)) {
+                details.add(
+                        "External test result "
+                                + resultLabel(match)
+                                + " is in error and must be resolved before closure");
+            } else {
+                details.add(
+                        "External test result "
+                                + resultLabel(match)
+                                + " failed"
+                                + (status.isBlank() ? "" : " (status=" + match.getStatus() + ")"));
+            }
+        }
+    }
+
+    private ExternalTestResultDocument latestLinkedResult(
+            List<ExternalTestResultDocument> orderResults,
+            String taskId,
+            String workOrderId,
+            RequiredSlot slot) {
+        if (orderResults == null) {
+            return null;
+        }
+        for (ExternalTestResultDocument result : orderResults) {
+            if (result == null) {
+                continue;
+            }
+            if (!workOrderId.equals(result.getWorkOrderId())) {
+                continue;
+            }
+            if (!taskId.equals(result.getTaskId())) {
+                continue;
+            }
+            if (!LinkStatus.LINKED.value().equals(normalize(result.getLinkStatus()))) {
+                continue;
+            }
+            if (slot.matches(result)) {
+                return result;
+            }
+        }
+        return null;
+    }
+
+    private List<RequiredSlot> requiredSlots(String taskDefinitionId) {
+        if (testResultMappings == null || taskDefinitionId == null || taskDefinitionId.isBlank()) {
+            return List.of();
+        }
+        List<Mapping> mappings = testResultMappings.forTaskDefinition(taskDefinitionId);
+        if (mappings.isEmpty()) {
+            return List.of();
+        }
+        Map<String, RequiredSlot> bySlot = new LinkedHashMap<>();
+        for (Mapping mapping : mappings) {
+            String slotKey = mapping.evidenceSlot().trim().toLowerCase(Locale.ROOT);
+            bySlot.computeIfAbsent(slotKey, key -> new RequiredSlot(mapping.evidenceSlot(), new ArrayList<>()))
+                    .testTypes()
+                    .add(mapping.testType());
+        }
+        return List.copyOf(bySlot.values());
+    }
+
+    private void recordAudit(TaskInstanceDocument task, ClosureEvaluation eval, String scope) {
+        if (closureAuditService == null || task == null) {
+            return;
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("scope", scope);
+        details.put("taskDefinitionId", task.getTaskDefinitionId());
+        details.put("requireExternalResults", properties.requireExternalResults());
+        closureAuditService.recordValidation(
+                task.getTenantId(), task.getOrderId(), task.getId(), eval, details);
+    }
+
+    private void recordWorkOrderAudit(
+            String workOrderId, List<TaskInstanceDocument> tasks, ClosureEvaluation eval) {
+        if (closureAuditService == null) {
+            return;
+        }
+        String tenantId =
+                tasks.stream()
+                        .filter(t -> t != null && t.getTenantId() != null)
+                        .map(TaskInstanceDocument::getTenantId)
+                        .findFirst()
+                        .orElse("default");
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("scope", "work_order_close");
+        details.put("requireExternalResults", properties.requireExternalResults());
+        closureAuditService.recordValidation(tenantId, workOrderId, null, eval, details);
     }
 
     private ClosureReasonCode evaluateAuditClearance(Map<String, Object> outputData) {
@@ -285,11 +475,42 @@ public class ClosurePolicy {
         return decision != null ? ManualAuditDecisionType.normalize(String.valueOf(decision)) : null;
     }
 
+    private static List<ClosureReasonCode> distinct(List<ClosureReasonCode> codes) {
+        return List.copyOf(new LinkedHashSet<>(codes));
+    }
+
+    private static String resultLabel(ExternalTestResultDocument result) {
+        String type = result.getTestType() != null ? result.getTestType() : "unknown";
+        String id =
+                result.getExternalResultId() != null ? result.getExternalResultId() : result.getId();
+        return id + " (" + type + ")";
+    }
+
     private static String normalize(String status) {
         return status == null ? "" : status.trim().toLowerCase(Locale.ROOT);
     }
 
     private static String nullToEmpty(String s) {
         return s == null ? "" : s;
+    }
+
+    private record RequiredSlot(String evidenceSlot, List<String> testTypes) {
+        boolean matches(ExternalTestResultDocument result) {
+            if (result.getEvidenceSlot() != null
+                    && evidenceSlot.equalsIgnoreCase(result.getEvidenceSlot().trim())) {
+                return true;
+            }
+            if (result.getTestType() == null) {
+                return false;
+            }
+            return testTypes.stream().anyMatch(type -> type.equalsIgnoreCase(result.getTestType().trim()));
+        }
+
+        String label() {
+            if (testTypes.size() == 1) {
+                return testTypes.get(0) + " (" + evidenceSlot + ")";
+            }
+            return String.join("/", testTypes) + " (" + evidenceSlot + ")";
+        }
     }
 }

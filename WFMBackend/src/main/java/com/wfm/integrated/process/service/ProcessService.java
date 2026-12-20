@@ -1981,6 +1981,18 @@ public class ProcessService {
                     orderId);
             return;
         }
+        if ("completed".equals(orderStatus)
+                && closurePolicy != null
+                && closurePolicy.isEnabled()
+                && closurePolicy.properties().requireExternalResults()) {
+            List<TaskInstanceDocument> orderTasks = taskRepository.findByOrderIdAndTenantId(orderId, tenantId);
+            if (!closurePolicy.allowsWorkOrderClose(orderId, orderTasks)) {
+                log.info(
+                        "Order {} stays open: required external test results are missing or not passed",
+                        orderId);
+                return;
+            }
+        }
         orderIntegrationClient.updateOrderStatus(orderId, orderStatus);
     }
 

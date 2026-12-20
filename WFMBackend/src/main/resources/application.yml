@@ -176,6 +176,7 @@ wfm:
       require-inventory-sync: ${WFM_CLOSURE_REQUIRE_INVENTORY:true}
       require-sibling-tasks-terminal: ${WFM_CLOSURE_REQUIRE_SIBLINGS:true}
       allow-waived-tasks: ${WFM_CLOSURE_ALLOW_WAIVED:true}
+      require-external-results: ${WFM_CLOSURE_REQUIRE_EXTERNAL_RESULTS:false}
   seed:
     force: ${SEED_FORCE:false}
     skip-if-populated: ${SKIP_SEED_IF_POPULATED:true}

@@ -21,4 +21,9 @@ public record ClosurePolicyProperties(
         /** Process/order close only when every sibling task is terminal (incl. waived). */
         @DefaultValue("true") boolean requireSiblingTasksTerminal,
         /** Treat status {@code waived} as terminal for process/order close. */
-        @DefaultValue("true") boolean allowWaivedTasks) {}
+        @DefaultValue("true") boolean allowWaivedTasks,
+        /**
+         * Require linked, passed external test results before acceptance-task or work-order
+         * closure. Off by default so existing closure behaviour is unchanged.
+         */
+        @DefaultValue("false") boolean requireExternalResults) {}
