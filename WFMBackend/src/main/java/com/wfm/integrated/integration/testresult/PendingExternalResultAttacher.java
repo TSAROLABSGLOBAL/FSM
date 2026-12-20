@@ -18,6 +18,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
@@ -28,7 +29,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * Links {@code pending_task} test results to a task once a task of their mapped definition exists on
  * the work order. Results become {@code linked}, or {@code late} when the task is already closed,
- * and are then recorded in the task's evidence. BPMN state is not touched.
+ * and are then recorded in the task's evidence. After a successful link to an open task, the BPMN
+ * acceptance workflow is signaled when that process is waiting for {@code externalTestResultReceived}.
  */
 @Component
 public class PendingExternalResultAttacher {
@@ -41,6 +43,7 @@ public class PendingExternalResultAttacher {
     private final TransactionTemplate transactionTemplate;
     private final Clock clock;
     private final ExternalTestResultEvidenceService evidenceService;
+    private ExternalTestResultBpmnSignalService bpmnSignalService;
 
     @Autowired
     public PendingExternalResultAttacher(
@@ -106,7 +109,16 @@ public class PendingExternalResultAttacher {
             return List.of();
         }
         attached.forEach(evidenceService::attach);
+        if (bpmnSignalService != null && !mappings.isClosed(task.getStatus())) {
+            attached.forEach(bpmnSignalService::signalIfReady);
+        }
         return attached;
+    }
+
+    @Autowired(required = false)
+    @Lazy
+    void setBpmnSignalService(ExternalTestResultBpmnSignalService bpmnSignalService) {
+        this.bpmnSignalService = bpmnSignalService;
     }
 
     private List<String> attachInTransaction(TaskInstanceDocument task) {

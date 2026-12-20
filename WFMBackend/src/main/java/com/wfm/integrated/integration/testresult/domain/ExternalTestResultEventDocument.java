@@ -25,6 +25,11 @@ public class ExternalTestResultEventDocument {
     public static final String EVENT_DOCUMENT_REJECTED = "document_rejected";
     public static final String EVENT_EVIDENCE_UPDATED = "evidence_updated";
     public static final String EVENT_EVIDENCE_ATTACH_FAILED = "evidence_attach_failed";
+    public static final String EVENT_BPMN_SIGNAL_ATTEMPTED = "bpmn_signal_attempted";
+    public static final String EVENT_BPMN_SIGNAL_SUCCEEDED = "bpmn_signal_succeeded";
+    public static final String EVENT_BPMN_SIGNAL_FAILED = "bpmn_signal_failed";
+    public static final String EVENT_BPMN_SIGNAL_RETRIED = "bpmn_signal_retried";
+    public static final String EVENT_BPMN_SIGNAL_SKIPPED = "bpmn_signal_skipped";
 
     @Id
     private String id;

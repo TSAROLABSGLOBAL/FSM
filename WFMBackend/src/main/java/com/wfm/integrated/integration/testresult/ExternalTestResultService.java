@@ -75,6 +75,7 @@ public class ExternalTestResultService {
     private final Duration lateThreshold;
     private final TestResultMappingProperties mappings;
     private final ExternalTestResultEvidenceService evidenceService;
+    private ExternalTestResultBpmnSignalService bpmnSignalService;
 
     @Autowired
     public ExternalTestResultService(
@@ -196,6 +197,7 @@ public class ExternalTestResultService {
                 resolution.method());
         String evidenceStatus =
                 result.getTaskId() != null ? evidenceService.attach(result.getId()) : result.getEvidenceStatus();
+        signalBpmnIfLinked(result.getId(), linkStatus);
         return acknowledgement(result, linkStatus, correlation, effectiveKey, evidenceStatus);
     }
 
@@ -403,7 +405,22 @@ public class ExternalTestResultService {
         if (original.getTaskId() != null && !ExternalTestResultDocument.EVIDENCE_ATTACHED.equals(evidenceStatus)) {
             evidenceStatus = evidenceService.attach(original.getId());
         }
+        if (original.getTaskId() != null) {
+            signalBpmnIfLinked(original.getId(), LinkStatus.fromValue(original.getLinkStatus()));
+        }
         return acknowledgement(original, LinkStatus.DUPLICATE, correlation, effectiveKey, evidenceStatus);
+    }
+
+    @Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    void setBpmnSignalService(ExternalTestResultBpmnSignalService bpmnSignalService) {
+        this.bpmnSignalService = bpmnSignalService;
+    }
+
+    private void signalBpmnIfLinked(String resultId, LinkStatus linkStatus) {
+        if (bpmnSignalService != null && linkStatus == LinkStatus.LINKED) {
+            bpmnSignalService.signalIfReady(resultId);
+        }
     }
 
     private ExternalTestResultEventDocument event(

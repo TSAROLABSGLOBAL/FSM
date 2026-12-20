@@ -19,17 +19,32 @@ public final class BpmnProcessGraph {
             String type,
             String implementation,
             List<String> requiredSkills,
-            Map<String, Object> taskInputData) {
+            Map<String, Object> taskInputData,
+            String messageName) {
         public Node(String id, String name, String type) {
-            this(id, name, type, null, List.of(), Map.of());
+            this(id, name, type, null, List.of(), Map.of(), null);
         }
 
         public Node(String id, String name, String type, String implementation) {
-            this(id, name, type, implementation, List.of(), Map.of());
+            this(id, name, type, implementation, List.of(), Map.of(), null);
+        }
+
+        public Node(
+                String id,
+                String name,
+                String type,
+                String implementation,
+                List<String> requiredSkills,
+                Map<String, Object> taskInputData) {
+            this(id, name, type, implementation, requiredSkills, taskInputData, null);
         }
 
         boolean isTask() {
             return type != null && (type.endsWith("Task") || "task".equals(type));
+        }
+
+        public boolean isMessageCatch() {
+            return "intermediateCatchEvent".equals(type);
         }
 
         boolean isStart() {
@@ -75,6 +90,12 @@ public final class BpmnProcessGraph {
                     taskInputData != null && !taskInputData.isEmpty()
                             ? new LinkedHashMap<>(taskInputData)
                             : Map.of());
+            if (isMessageCatch()) {
+                task.put("wait", true);
+                if (messageName != null && !messageName.isBlank()) {
+                    task.put("message_name", messageName);
+                }
+            }
             return task;
         }
 
@@ -161,7 +182,9 @@ public final class BpmnProcessGraph {
         }
         visiting.add(fromId);
         for (Node next : successors(fromId, variables, evaluateConditions)) {
-            if (next.isTask()) {
+            if (next.isMessageCatch()) {
+                tasks.add(next.toBlueprint());
+            } else if (next.isTask()) {
                 if (!includeServiceTasks && next.isServiceLike()) {
                     collect(next.id(), variables, evaluateConditions, includeServiceTasks, tasks, visiting);
                 } else {
