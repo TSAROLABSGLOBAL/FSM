@@ -34,17 +34,22 @@ public interface ExternalTestResultRepository extends JpaRepository<ExternalTest
     List<ExternalTestResultDocument> findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(
             String workOrderId, String taskDefinitionId, String linkStatus);
 
+    List<ExternalTestResultDocument> findByWorkOrderIdAndLinkStatusOrderByMeasuredAtAsc(
+            String workOrderId, String linkStatus);
+
     /** Another result on the task whose report, identified by content hash, is already stored. */
     Optional<ExternalTestResultDocument> findFirstByTaskIdAndDocumentSha256AndDocumentIdIsNotNullAndIdNot(
             String taskId, String documentSha256, String id);
 
     /** Links a {@code pending_task} result to a task; returns 0 when another caller linked it first. */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("UPDATE ExternalTestResultDocument r SET r.taskId = :taskId, r.linkStatus = :linkStatus,"
-            + " r.updatedAt = :updatedAt WHERE r.id = :id AND r.linkStatus = 'pending_task'")
+    @Query("UPDATE ExternalTestResultDocument r SET r.taskId = :taskId, r.taskDefinitionId = :taskDefinitionId,"
+            + " r.linkStatus = :linkStatus, r.updatedAt = :updatedAt"
+            + " WHERE r.id = :id AND r.linkStatus = 'pending_task'")
     int attachPendingToTask(
             @Param("id") String id,
             @Param("taskId") String taskId,
+            @Param("taskDefinitionId") String taskDefinitionId,
             @Param("linkStatus") String linkStatus,
             @Param("updatedAt") Instant updatedAt);
 }

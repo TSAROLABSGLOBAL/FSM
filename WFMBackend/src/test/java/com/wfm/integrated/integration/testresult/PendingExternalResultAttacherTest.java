@@ -93,15 +93,15 @@ class PendingExternalResultAttacherTest {
     }
 
     private void givenPending(ExternalTestResultDocument... results) {
-        when(resultRepository.findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(
-                        ORDER_ID, TASK_DEFINITION, "pending_task"))
+        when(resultRepository.findByWorkOrderIdAndLinkStatusOrderByMeasuredAtAsc(ORDER_ID, "pending_task"))
                 .thenReturn(List.of(results));
     }
 
     @Test
     void attach_openTask_linksPendingResultsAndRecordsAuditEvents() {
         givenPending(pending("r1"), pending("r2"));
-        when(resultRepository.attachPendingToTask(anyString(), eq(TASK_ID), eq("linked"), eq(NOW))).thenReturn(1);
+        when(resultRepository.attachPendingToTask(anyString(), eq(TASK_ID), eq(TASK_DEFINITION), eq("linked"), eq(NOW)))
+                .thenReturn(1);
 
         List<String> attached = attacher.attach(task(TASK_DEFINITION, "pending"));
 
@@ -123,7 +123,7 @@ class PendingExternalResultAttacherTest {
     @Test
     void attach_closedTask_marksResultsLate() {
         givenPending(pending("r1"));
-        when(resultRepository.attachPendingToTask("r1", TASK_ID, "late", NOW)).thenReturn(1);
+        when(resultRepository.attachPendingToTask("r1", TASK_ID, TASK_DEFINITION, "late", NOW)).thenReturn(1);
 
         assertThat(attacher.attach(task(TASK_DEFINITION, "completed"))).containsExactly("r1");
 
@@ -136,7 +136,7 @@ class PendingExternalResultAttacherTest {
     @Test
     void attach_resultAlreadyLinkedConcurrently_isSkippedWithoutEvent() {
         givenPending(pending("r1"));
-        when(resultRepository.attachPendingToTask("r1", TASK_ID, "linked", NOW)).thenReturn(0);
+        when(resultRepository.attachPendingToTask("r1", TASK_ID, TASK_DEFINITION, "linked", NOW)).thenReturn(0);
 
         assertThat(attacher.attach(task(TASK_DEFINITION, "pending"))).isEmpty();
         verify(eventRepository, never()).save(any());
@@ -146,7 +146,8 @@ class PendingExternalResultAttacherTest {
     @Test
     void attach_recordsEachAttachedResultInEvidence() {
         givenPending(pending("r1"), pending("r2"));
-        when(resultRepository.attachPendingToTask(anyString(), eq(TASK_ID), eq("linked"), eq(NOW))).thenReturn(1);
+        when(resultRepository.attachPendingToTask(anyString(), eq(TASK_ID), eq(TASK_DEFINITION), eq("linked"), eq(NOW)))
+                .thenReturn(1);
 
         attacher.attach(task(TASK_DEFINITION, "pending"));
 
@@ -155,9 +156,11 @@ class PendingExternalResultAttacherTest {
     }
 
     @Test
-    void attach_taskOfUnmappedDefinition_doesNothing() {
-        assertThat(attacher.attach(task("install_ont", "pending"))).isEmpty();
-        verifyNoInteractions(resultRepository, eventRepository);
+    void attach_taskOfAnyDefinition_linksPendingResults() {
+        givenPending(pending("r1"));
+        when(resultRepository.attachPendingToTask("r1", TASK_ID, "install_ont", "linked", NOW)).thenReturn(1);
+
+        assertThat(attacher.attach(task("install_ont", "pending"))).containsExactly("r1");
     }
 
     @Test
@@ -172,7 +175,7 @@ class PendingExternalResultAttacherTest {
     @Test
     void onTaskCreated_insideTransaction_defersUntilAfterCommit() {
         givenPending(pending("r1"));
-        when(resultRepository.attachPendingToTask("r1", TASK_ID, "linked", NOW)).thenReturn(1);
+        when(resultRepository.attachPendingToTask("r1", TASK_ID, TASK_DEFINITION, "linked", NOW)).thenReturn(1);
         TransactionSynchronizationManager.initSynchronization();
 
         attacher.onTaskCreated(task(TASK_DEFINITION, "pending"));
@@ -181,13 +184,12 @@ class PendingExternalResultAttacherTest {
         List<TransactionSynchronization> synchronizations = TransactionSynchronizationManager.getSynchronizations();
         assertThat(synchronizations).hasSize(1);
         synchronizations.getFirst().afterCommit();
-        verify(resultRepository).attachPendingToTask("r1", TASK_ID, "linked", NOW);
+        verify(resultRepository).attachPendingToTask("r1", TASK_ID, TASK_DEFINITION, "linked", NOW);
     }
 
     @Test
     void onTaskCreated_withoutTransaction_attachesImmediatelyAndSwallowsFailures() {
-        when(resultRepository.findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(
-                        ORDER_ID, TASK_DEFINITION, "pending_task"))
+        when(resultRepository.findByWorkOrderIdAndLinkStatusOrderByMeasuredAtAsc(ORDER_ID, "pending_task"))
                 .thenThrow(new IllegalStateException("db down"));
 
         attacher.onTaskCreated(task(TASK_DEFINITION, "pending"));

@@ -102,7 +102,7 @@ public class ExternalTestResultController {
               "detail": "Validation failed",
               "instance": "/integration/test-results",
               "correlationId": "c0ffee00-1234-4abc-9def-000000000003",
-              "errors": ["status: must be one of: passed, failed, error", "testType: must be one of: optical_power, OTDR, OLTS, POWER_METER, FIBER_INSPECTION, SPEED_TEST"]
+              "errors": ["status: must be one of: passed, failed, error", "measuredAt: must not be in the future"]
             }
             """;
 
@@ -147,10 +147,9 @@ public class ExternalTestResultController {
 
     @Operation(
             summary = "Submit an external test result",
-            description = "Validates, stores and acknowledges a test result. testType is mapped to a WFM task "
-                    + "definition and evidence slot (wfm.integration.test-results.mappings); the task is the "
-                    + "supplied taskId, which must be of that definition, or else the work order's task of that "
-                    + "definition. Returns 202 with linkStatus: linked (open task found), pending_task (no such "
+            description = "Validates, stores and acknowledges a test result. Any testType is accepted. The task "
+                    + "is the supplied taskId, which must belong to the work order, or else the work order's "
+                    + "newest open task. Returns 202 with linkStatus: linked (open task found), pending_task (no "
                     + "task yet; attached when one is created), late (task already closed, or measuredAt older "
                     + "than the late-arrival window), or duplicate (same sourceSystem + externalResultId already "
                     + "accepted; the original resultId is returned and nothing new is stored).",
@@ -193,8 +192,7 @@ public class ExternalTestResultController {
                                 examples = @ExampleObject(name = "conflict", value = CONFLICT_EXAMPLE))),
                 @ApiResponse(
                         responseCode = "422",
-                        description = "workOrderId/externalOrderId or taskId does not resolve to WFM data, or taskId "
-                                + "is not of the task definition mapped for testType (task-definition-mismatch)",
+                        description = "workOrderId/externalOrderId or taskId does not resolve to WFM data",
                         content = @Content(
                                 mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
                                 schema = @Schema(implementation = ProblemDetail.class),

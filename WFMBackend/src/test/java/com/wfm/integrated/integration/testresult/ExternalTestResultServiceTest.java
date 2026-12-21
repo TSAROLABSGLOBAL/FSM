@@ -193,7 +193,7 @@ class ExternalTestResultServiceTest {
         assertThat(saved.getWorkOrderId()).isEqualTo(ORDER_ID);
         assertThat(saved.getExternalOrderId()).isEqualTo("OSM-1");
         assertThat(saved.getTaskId()).isEqualTo(TASK_ID);
-        assertThat(saved.getTestType()).isEqualTo("OTDR");
+        assertThat(saved.getTestType()).isEqualTo("otdr");
         assertThat(saved.getTaskDefinitionId()).isEqualTo(TASK_DEFINITION);
         assertThat(saved.getEvidenceSlot()).isEqualTo("otdr");
         assertThat(saved.getLinkStatus()).isEqualTo("linked");
@@ -207,7 +207,7 @@ class ExternalTestResultServiceTest {
         assertThat(event.getEventType()).isEqualTo(ExternalTestResultEventDocument.EVENT_RECEIVED);
         assertThat(event.getLinkStatus()).isEqualTo("linked");
         assertThat(event.getDetails())
-                .containsEntry("testType", "OTDR")
+                .containsEntry("testType", "otdr")
                 .containsEntry("taskDefinitionId", TASK_DEFINITION)
                 .containsEntry("evidenceSlot", "otdr")
                 .containsEntry("resolution", ExternalTestResultService.RESOLUTION_EXPLICIT)
@@ -255,7 +255,7 @@ class ExternalTestResultServiceTest {
 
         verify(resultRepository, never()).saveAndFlush(any());
         verify(orderRepository, never()).findById(any());
-        verify(taskInstanceRepository, never()).findByOrderIdAndTaskDefinitionId(any(), any());
+        verify(taskInstanceRepository, never()).findByOrderId(any());
         assertThat(ack.linkStatus()).isEqualTo(LinkStatus.DUPLICATE);
         assertThat(ack.resultId()).isEqualTo(original.getId());
         assertThat(ack.taskId()).isEqualTo(TASK_ID);
@@ -363,45 +363,45 @@ class ExternalTestResultServiceTest {
                 .isInstanceOfSatisfying(TestResultValidationException.class, ex -> assertThat(ex.getErrors())
                         .containsExactly(
                                 "Idempotency-Key: must be at most 255 characters",
-                                "measuredAt: must not be in the future",
-                                "testType: must be one of: OTDR, optical_power"));
+                                "measuredAt: must not be in the future"));
     }
 
     @Test
-    void submit_unmappedTestType_isRejectedBeforeAnyLookup() {
-        TestResultSubmissionRequest request = request("R-12b", ORDER_ID, null, TASK_ID, NOW, "POWER_METER");
+    void submit_unmappedTestType_isAccepted() {
+        givenOrderAndTask();
 
-        assertThatThrownBy(() -> service.submit(request, null, null))
-                .isInstanceOfSatisfying(TestResultValidationException.class, ex -> assertThat(ex.getErrors())
-                        .containsExactly("testType: must be one of: OTDR, optical_power"));
-        verify(orderRepository, never()).findById(any());
-        verify(resultRepository, never()).saveAndFlush(any());
+        TestResultAcknowledgement ack =
+                service.submit(request("R-12b", ORDER_ID, null, TASK_ID, NOW.minusSeconds(60), "POWER_METER"), null, null);
+
+        ExternalTestResultDocument saved = savedResult();
+        assertThat(saved.getTestType()).isEqualTo("POWER_METER");
+        assertThat(saved.getEvidenceSlot()).isEqualTo("power_meter");
+        assertThat(ack.linkStatus()).isEqualTo(LinkStatus.LINKED);
+        assertThat(ack.taskId()).isEqualTo(TASK_ID);
     }
 
     @Test
-    void submit_mappedTestTypeInOtherCase_storesConfiguredSpellingAndSlot() {
+    void submit_testTypeIsStoredAsSubmittedAndSlotIsLowercased() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
-        when(taskInstanceRepository.findByOrderIdAndTaskDefinitionId(ORDER_ID, TASK_DEFINITION))
-                .thenReturn(List.of(task(ORDER_ID)));
+        when(taskInstanceRepository.findByOrderId(ORDER_ID)).thenReturn(List.of(task(ORDER_ID)));
 
         TestResultAcknowledgement ack = service.submit(
                 request("R-20", ORDER_ID, null, null, NOW.minusSeconds(60), "OPTICAL_POWER"), null, null);
 
         ExternalTestResultDocument saved = savedResult();
-        assertThat(saved.getTestType()).isEqualTo("optical_power");
+        assertThat(saved.getTestType()).isEqualTo("OPTICAL_POWER");
         assertThat(saved.getEvidenceSlot()).isEqualTo("optical_power");
         assertThat(ack.linkStatus()).isEqualTo(LinkStatus.LINKED);
         assertThat(ack.taskId()).isEqualTo(TASK_ID);
     }
 
     @Test
-    void submit_withoutTaskId_linksNewestOpenTaskOfMappedDefinition() {
+    void submit_withoutTaskId_linksNewestOpenTaskOnTheWorkOrder() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
         TaskInstanceDocument older = task("t-older-open", ORDER_ID, TASK_DEFINITION, "assigned", NOW.minusSeconds(7200));
         TaskInstanceDocument newer = task("t-newer-open", ORDER_ID, TASK_DEFINITION, "in_progress", NOW.minusSeconds(600));
         TaskInstanceDocument closed = task("t-closed", ORDER_ID, TASK_DEFINITION, "completed", NOW.minusSeconds(60));
-        when(taskInstanceRepository.findByOrderIdAndTaskDefinitionId(ORDER_ID, TASK_DEFINITION))
-                .thenReturn(List.of(older, closed, newer));
+        when(taskInstanceRepository.findByOrderId(ORDER_ID)).thenReturn(List.of(older, closed, newer));
 
         TestResultAcknowledgement ack =
                 service.submit(request("R-21", ORDER_ID, null, null, NOW.minusSeconds(60)), null, null);
@@ -414,8 +414,9 @@ class ExternalTestResultServiceTest {
     }
 
     @Test
-    void submit_withoutTaskIdAndNoTaskOfMappedDefinition_isPendingWithMappingRecorded() {
+    void submit_withoutTaskIdAndNoTaskOnWorkOrder_isPending() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
+        when(taskInstanceRepository.findByOrderId(ORDER_ID)).thenReturn(List.of());
 
         TestResultAcknowledgement ack =
                 service.submit(request("R-22", ORDER_ID, null, null, NOW.minusSeconds(60)), null, null);
@@ -423,7 +424,7 @@ class ExternalTestResultServiceTest {
         ExternalTestResultDocument saved = savedResult();
         assertThat(ack.linkStatus()).isEqualTo(LinkStatus.PENDING_TASK);
         assertThat(saved.getTaskId()).isNull();
-        assertThat(saved.getTaskDefinitionId()).isEqualTo(TASK_DEFINITION);
+        assertThat(saved.getTaskDefinitionId()).isNull();
         assertThat(saved.getEvidenceSlot()).isEqualTo("otdr");
         assertThat(savedEvent().getDetails()).containsEntry("resolution", ExternalTestResultService.RESOLUTION_NONE);
     }
@@ -431,7 +432,7 @@ class ExternalTestResultServiceTest {
     @Test
     void submit_withoutTaskIdAndOnlyClosedTask_isLateAndLinkedToThatTask() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
-        when(taskInstanceRepository.findByOrderIdAndTaskDefinitionId(ORDER_ID, TASK_DEFINITION))
+        when(taskInstanceRepository.findByOrderId(ORDER_ID))
                 .thenReturn(List.of(task(TASK_ID, ORDER_ID, TASK_DEFINITION, "completed", NOW.minusSeconds(600))));
 
         TestResultAcknowledgement ack =
@@ -465,31 +466,30 @@ class ExternalTestResultServiceTest {
     }
 
     @Test
-    void submit_taskOfOtherDefinition_throwsTaskDefinitionMismatch() {
+    void submit_taskOfOtherDefinition_isAccepted() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
         when(taskInstanceRepository.findById(TASK_ID))
                 .thenReturn(Optional.of(task(TASK_ID, ORDER_ID, "install_ont", "assigned", NOW)));
 
-        assertThatThrownBy(() -> service.submit(linkedRequest("R-26"), null, null))
-                .isInstanceOfSatisfying(TestResultReferenceException.class, ex -> {
-                    assertThat(ex.getReason()).isEqualTo("task-definition-mismatch");
-                    assertThat(ex.getMessage())
-                            .contains(TASK_ID)
-                            .contains("install_ont")
-                            .contains(TASK_DEFINITION);
-                });
-        verify(resultRepository, never()).saveAndFlush(any());
+        TestResultAcknowledgement ack = service.submit(linkedRequest("R-26"), null, null);
+
+        ExternalTestResultDocument saved = savedResult();
+        assertThat(ack.linkStatus()).isEqualTo(LinkStatus.LINKED);
+        assertThat(ack.taskId()).isEqualTo(TASK_ID);
+        assertThat(saved.getTaskDefinitionId()).isEqualTo("install_ont");
+        assertThat(saved.getTestType()).isEqualTo("otdr");
     }
 
     @Test
-    void submit_taskWithoutDefinition_throwsTaskDefinitionMismatch() {
+    void submit_taskWithoutDefinition_isAccepted() {
         when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(order()));
         when(taskInstanceRepository.findById(TASK_ID))
                 .thenReturn(Optional.of(task(TASK_ID, ORDER_ID, null, "assigned", NOW)));
 
-        assertThatThrownBy(() -> service.submit(linkedRequest("R-27"), null, null))
-                .isInstanceOfSatisfying(TestResultReferenceException.class,
-                        ex -> assertThat(ex.getReason()).isEqualTo("task-definition-mismatch"));
+        TestResultAcknowledgement ack = service.submit(linkedRequest("R-27"), null, null);
+
+        assertThat(ack.linkStatus()).isEqualTo(LinkStatus.LINKED);
+        assertThat(savedResult().getTaskDefinitionId()).isNull();
     }
 
     @Test
@@ -635,5 +635,38 @@ class ExternalTestResultServiceTest {
     @Test
     void listByWorkOrder_blankId_throwsValidation() {
         assertThatThrownBy(() -> service.listByWorkOrder(" ")).isInstanceOf(TestResultValidationException.class);
+    }
+
+    @Test
+    void listByTaskId_returnsResultsWithoutHistory() {
+        when(taskInstanceRepository.findById(TASK_ID)).thenReturn(Optional.of(task(ORDER_ID)));
+        ExternalTestResultDocument stored = stored("R-40");
+        stored.setResultPayload(Map.of(
+                "results",
+                List.of(Map.of("name", "spliceLoss", "value", 0.12, "unit", "dB", "status", "passed"))));
+        when(resultRepository.findByTaskIdOrderByMeasuredAtDesc(TASK_ID)).thenReturn(List.of(stored));
+
+        List<TestResultResponse> results = service.listByTaskId(TASK_ID);
+
+        assertThat(results).singleElement().satisfies(r -> {
+            assertThat(r.externalResultId()).isEqualTo("R-40");
+            assertThat(r.taskId()).isEqualTo(TASK_ID);
+            assertThat(r.history()).isNull();
+            assertThat(r.results()).singleElement().satisfies(m -> assertThat(m.name()).isEqualTo("spliceLoss"));
+        });
+    }
+
+    @Test
+    void listByTaskId_unknownTask_throwsNotFound() {
+        when(taskInstanceRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.listByTaskId("missing"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("missing");
+    }
+
+    @Test
+    void listByTaskId_blankId_throwsNotFound() {
+        assertThatThrownBy(() -> service.listByTaskId(" ")).isInstanceOf(ResourceNotFoundException.class);
     }
 }

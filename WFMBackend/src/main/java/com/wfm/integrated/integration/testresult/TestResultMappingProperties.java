@@ -9,10 +9,9 @@ import java.util.Optional;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Maps the {@code testType} sent by external test systems to the WFM task definition (BPMN
- * user-task id, {@code task_instances.task_definition_id}) the result belongs to and the evidence
- * slot it fills on that task. Only mapped test types are accepted; matching is case-insensitive and
- * the configured spelling is stored.
+ * Optional mapping of {@code testType} to a WFM task definition and evidence slot, used by closure
+ * checks when configured. Intake accepts any test type and does not require the mapping. Closed-task
+ * statuses classify a linked result as late.
  *
  * <pre>
  * wfm.integration.test-results:

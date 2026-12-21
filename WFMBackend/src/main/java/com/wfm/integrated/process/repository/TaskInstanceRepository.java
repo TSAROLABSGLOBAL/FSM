@@ -22,6 +22,8 @@ public interface TaskInstanceRepository extends JpaRepository<TaskInstanceDocume
 
     List<TaskInstanceDocument> findByOrderIdAndTenantId(String orderId, String tenantId);
 
+    List<TaskInstanceDocument> findByOrderId(String orderId);
+
     List<TaskInstanceDocument> findByTenantIdAndOperationalPhase(
             String tenantId, String operationalPhase);
 

@@ -27,7 +27,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Links {@code pending_task} test results to a task once a task of their mapped definition exists on
+ * Links {@code pending_task} test results to a task once a task exists on
  * the work order. Results become {@code linked}, or {@code late} when the task is already closed,
  * and are then recorded in the task's evidence. After a successful link to an open task, the BPMN
  * acceptance workflow is signaled when that process is waiting for {@code externalTestResultReceived}.
@@ -123,8 +123,8 @@ public class PendingExternalResultAttacher {
 
     private List<String> attachInTransaction(TaskInstanceDocument task) {
         List<ExternalTestResultDocument> pending =
-                resultRepository.findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(
-                        task.getOrderId(), task.getTaskDefinitionId(), LinkStatus.PENDING_TASK.value());
+                resultRepository.findByWorkOrderIdAndLinkStatusOrderByMeasuredAtAsc(
+                        task.getOrderId(), LinkStatus.PENDING_TASK.value());
         if (pending.isEmpty()) {
             return List.of();
         }
@@ -136,9 +136,14 @@ public class PendingExternalResultAttacher {
         }
         List<String> attached = new ArrayList<>();
         for (ExternalTestResultDocument result : pending) {
-            if (resultRepository.attachPendingToTask(result.getId(), task.getId(), linkStatus.value(), now) == 0) {
+            if (resultRepository.attachPendingToTask(
+                            result.getId(), task.getId(), task.getTaskDefinitionId(), linkStatus.value(), now)
+                    == 0) {
                 continue;
             }
+            result.setTaskId(task.getId());
+            result.setTaskDefinitionId(task.getTaskDefinitionId());
+            result.setLinkStatus(linkStatus.value());
             eventRepository.save(attachedEvent(result, task, linkStatus, correlation, now));
             attached.add(result.getId());
             log.info(
@@ -150,7 +155,7 @@ public class PendingExternalResultAttacher {
                     result.getTestType(),
                     result.getWorkOrderId(),
                     task.getId(),
-                    result.getTaskDefinitionId(),
+                    task.getTaskDefinitionId(),
                     result.getEvidenceSlot(),
                     linkStatus.value());
         }
@@ -172,10 +177,7 @@ public class PendingExternalResultAttacher {
     }
 
     private boolean isAttachable(TaskInstanceDocument task) {
-        return task != null
-                && task.getId() != null
-                && task.getOrderId() != null
-                && !mappings.forTaskDefinition(task.getTaskDefinitionId()).isEmpty();
+        return task != null && task.getId() != null && task.getOrderId() != null;
     }
 
     private static ExternalTestResultEventDocument attachedEvent(
@@ -187,7 +189,7 @@ public class PendingExternalResultAttacher {
         Map<String, Object> details = new LinkedHashMap<>();
         details.put("previousLinkStatus", LinkStatus.PENDING_TASK.value());
         details.put("taskId", task.getId());
-        details.put("taskDefinitionId", result.getTaskDefinitionId());
+        details.put("taskDefinitionId", task.getTaskDefinitionId());
         details.put("evidenceSlot", result.getEvidenceSlot());
         details.put("taskStatus", task.getStatus());
         ExternalTestResultEventDocument event = new ExternalTestResultEventDocument();

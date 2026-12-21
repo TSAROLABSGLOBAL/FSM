@@ -151,7 +151,7 @@ public final class TestResultDtos {
             @Schema(example = "6762a1f0c3b4d5e6f7a8b9c0") String workOrderId,
             @Schema(example = "OSM-778812") String externalOrderId,
             @Schema(example = "6762a1f0c3b4d5e6f7a8b9d1") String taskId,
-            @Schema(description = "WFM task definition the test type is mapped to", example = "fiber_acceptance_test")
+            @Schema(description = "WFM task definition of the linked task, if any", example = "fiber_acceptance_test")
                     String taskDefinitionId,
             @Schema(description = "Evidence slot on the task the result fills", example = "otdr")
                     String evidenceSlot,

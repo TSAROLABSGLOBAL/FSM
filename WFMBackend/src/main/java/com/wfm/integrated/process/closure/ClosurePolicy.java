@@ -248,7 +248,10 @@ public class ClosurePolicy {
         }
         List<RequiredSlot> required = requiredSlots(task.getTaskDefinitionId());
         if (required.isEmpty()) {
-            return;
+            if (mappingsConfigured()) {
+                return;
+            }
+            required = List.of(RequiredSlot.any());
         }
         String workOrderId = task.getOrderId();
         String taskId = task.getId();
@@ -325,6 +328,12 @@ public class ClosurePolicy {
             }
         }
         return null;
+    }
+
+    private boolean mappingsConfigured() {
+        return testResultMappings != null
+                && testResultMappings.mappings() != null
+                && !testResultMappings.mappings().isEmpty();
     }
 
     private List<RequiredSlot> requiredSlots(String taskDefinitionId) {
@@ -495,8 +504,16 @@ public class ClosurePolicy {
     }
 
     private record RequiredSlot(String evidenceSlot, List<String> testTypes) {
+        static RequiredSlot any() {
+            return new RequiredSlot(null, List.of());
+        }
+
         boolean matches(ExternalTestResultDocument result) {
+            if (evidenceSlot == null && testTypes.isEmpty()) {
+                return result != null;
+            }
             if (result.getEvidenceSlot() != null
+                    && evidenceSlot != null
                     && evidenceSlot.equalsIgnoreCase(result.getEvidenceSlot().trim())) {
                 return true;
             }
@@ -507,6 +524,9 @@ public class ClosurePolicy {
         }
 
         String label() {
+            if (evidenceSlot == null && testTypes.isEmpty()) {
+                return "any test type";
+            }
             if (testTypes.size() == 1) {
                 return testTypes.get(0) + " (" + evidenceSlot + ")";
             }

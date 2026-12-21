@@ -26,6 +26,7 @@ import MaterialReserveDialog, {
 } from './material-reserve-dialog';
 import MaterialDetailsDialog from './material-details-dialog';
 import { TaskVisionPanel } from './task-vision-panel';
+import { TaskExternalTestResultsPanel } from './task-external-test-results-panel';
 import { API_CONFIG } from '@/lib/api';
 import { authService } from '@/lib/auth-service';
 import { orderService } from '@/lib/order-service';
@@ -1518,6 +1519,8 @@ const TaskDetailsModal: React.FC<TaskDetailsModalProps> = ({ task, isOpen, onClo
                     : undefined
                 }
               />
+
+              <TaskExternalTestResultsPanel taskId={taskId} isOpen={isOpen} />
             </div>
 
             {/* Right Column - Attachments, Completion, Action */}
