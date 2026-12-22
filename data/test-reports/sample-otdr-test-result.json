@@ -1,0 +1,166 @@
+{
+  "externalResultId": "OTDR-2026-000187",
+  "sourceSystem": "EXFO-TestCloud",
+  "workOrderId": "6762a1f0c3b4d5e6f7a8b9c0",
+  "externalOrderId": "OSM-778812",
+  "taskId": "6762a1f0c3b4d5e6f7a8b9d1",
+  "testType": "OTDR",
+  "status": "passed",
+  "measuredAt": "2026-12-17T14:32:05Z",
+  "results": [
+    {
+      "name": "spliceloss",
+      "value": 0.12,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 0.3,
+      "status": "passed"
+    },
+    {
+      "name": "splicegain",
+      "value": 0.12,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 0.3,
+      "status": "passed"
+    },
+    {
+      "name": "fiberLength",
+      "value": 1843.5,
+      "unit": "m"
+    },
+    {
+      "name": "totalLoss",
+      "value": 0.86,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 1.5,
+      "status": "passed"
+    },
+    {
+      "name": "opticalReturnLoss",
+      "value": 42.8,
+      "unit": "dB",
+      "lowerLimit": 32,
+      "upperLimit": 80,
+      "status": "passed"
+    },
+    {
+      "name": "attenuation",
+      "value": 0.31,
+      "unit": "dB/km",
+      "lowerLimit": 0,
+      "upperLimit": 0.4,
+      "status": "passed"
+    },
+    {
+      "name": "connectorLossA",
+      "value": 0.18,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 0.5,
+      "status": "passed"
+    },
+    {
+      "name": "connectorLossB",
+      "value": 0.21,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 0.5,
+      "status": "passed"
+    },
+    {
+      "name": "reflectanceA",
+      "value": -54.2,
+      "unit": "dB",
+      "lowerLimit": -80,
+      "upperLimit": -40,
+      "status": "passed"
+    },
+    {
+      "name": "reflectanceB",
+      "value": -51.6,
+      "unit": "dB",
+      "lowerLimit": -80,
+      "upperLimit": -40,
+      "status": "passed"
+    },
+    {
+      "name": "spliceCount",
+      "value": 3,
+      "unit": "ea"
+    },
+    {
+      "name": "wavelengthNm",
+      "value": 1550,
+      "unit": "nm"
+    },
+    {
+      "name": "pulseWidthNs",
+      "value": 30,
+      "unit": "ns"
+    },
+    {
+      "name": "rxPower",
+      "value": -18.4,
+      "unit": "dBm",
+      "lowerLimit": -27,
+      "upperLimit": -8,
+      "status": "passed"
+    },
+    {
+      "name": "txPower",
+      "value": 2.1,
+      "unit": "dBm",
+      "lowerLimit": 0.5,
+      "upperLimit": 5,
+      "status": "passed"
+    },
+    {
+      "name": "insertionLoss1310",
+      "value": 0.92,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 1.8,
+      "status": "passed"
+    },
+    {
+      "name": "insertionLoss1550",
+      "value": 0.86,
+      "unit": "dB",
+      "lowerLimit": 0,
+      "upperLimit": 1.5,
+      "status": "passed"
+    }
+  ],
+  "device": {
+    "model": "FTB-4-PRO",
+    "manufacturer": "EXFO",
+    "serialNumber": "SN-99812",
+    "firmwareVersion": "3.2.1",
+    "calibrationDate": "2026-06-01"
+  },
+  "secondaryDevice": {
+    "model": "OLP-87",
+    "manufacturer": "VIAVI",
+    "serialNumber": "V-44190",
+    "firmwareVersion": "2.8.4",
+    "calibrationDate": "2026-08-14"
+  },
+  "document": {
+    "fileName": "fiber-acceptance-test-report.pdf",
+    "contentType": "application/pdf"
+  },
+  "attributes": {
+    "wavelengthNm": 1550,
+    "technicianBadge": "T-4471",
+    "technicianName": "Marcus Webb",
+    "customer": "Metro Connect LLC",
+    "site": "123 Market St, San Francisco, CA",
+    "circuitId": "MC-SF-FBR-1843",
+    "fiberId": "F-12 / Tube Blue / Strand 4",
+    "direction": "A → B",
+    "ior": 1.4682,
+    "averagingSec": 45
+  }
+}

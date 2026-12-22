@@ -24,6 +24,7 @@ import { useAuth } from '../../navigation/AuthContext';
 import { EvidenceCompleteModal, EvidenceFormValue } from '../../components/technician/EvidenceCompleteModal';
 import { AssetReservePanel } from '../../components/technician/AssetReservePanel';
 import { TaskPhotoValidationSection } from '../../components/technician/TaskPhotoValidationSection';
+import { TaskExternalTestResultsPanel } from '../../components/technician/TaskExternalTestResultsPanel';
 import { visionService } from '../../../data/api/visionService';
 import { photoValidationUiFor } from '../../../data/vision/photoValidationTasks';
 import InventoryDeviceAssignModal from './InventoryDeviceAssignModal';
@@ -1596,6 +1597,8 @@ export default function TaskDetailScreen() {
                         refreshNonce={visionRefreshNonce}
                     />
                 ) : null}
+
+                <TaskExternalTestResultsPanel taskId={task.id} refreshNonce={visionRefreshNonce} />
 
                 {/* Documents Section */}
                 <View style={styles.card}>
