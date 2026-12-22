@@ -227,6 +227,25 @@ public class ExternalTestResultService {
 
     /** Results linked to the task, newest measurement first. History is omitted, as with work-order listing. */
     public List<TestResultResponse> listByTaskId(String taskId) {
+        String id = requireTaskId(taskId);
+        return resultRepository.findByTaskIdOrderByMeasuredAtDesc(id).stream()
+                .map(result -> toResponse(result, null))
+                .toList();
+    }
+
+    /**
+     * Newest result linked to the task. Ordering matches {@link #listByTaskId}: latest {@code measuredAt},
+     * then latest {@code receivedAt}. History is omitted.
+     */
+    public TestResultResponse latestByTaskId(String taskId) {
+        String id = requireTaskId(taskId);
+        ExternalTestResultDocument result = resultRepository
+                .findFirstByTaskIdOrderByMeasuredAtDescReceivedAtDesc(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No test result found for task: " + id));
+        return toResponse(result, null);
+    }
+
+    private String requireTaskId(String taskId) {
         String id = blankToNull(taskId);
         if (id == null) {
             throw new ResourceNotFoundException("Task not found: " + taskId);
@@ -234,9 +253,7 @@ public class ExternalTestResultService {
         taskInstanceRepository
                 .findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found: " + id));
-        return resultRepository.findByTaskIdOrderByMeasuredAtDesc(id).stream()
-                .map(result -> toResponse(result, null))
-                .toList();
+        return id;
     }
 
     private void validate(String headerKey, Instant measuredAt, Instant now) {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -11,12 +11,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { FlaskConical, ExternalLink } from 'lucide-react';
 import { API_CONFIG } from '@/lib/api';
 import { authService } from '@/lib/auth-service';
@@ -282,17 +276,13 @@ function ResultBody({ result }: { result: ExternalTestResult }) {
   );
 }
 
-function resultKey(result: ExternalTestResult, index: number): string {
-  return result.resultId || result.externalResultId || `result-${index}`;
-}
-
 export function TaskExternalTestResultsPanel({ taskId, isOpen }: TaskExternalTestResultsPanelProps) {
-  const [results, setResults] = useState<ExternalTestResult[]>([]);
+  const [result, setResult] = useState<ExternalTestResult | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen || !taskId) {
-      setResults([]);
+      setResult(null);
       setLoadedFor(null);
       return;
     }
@@ -300,25 +290,25 @@ export function TaskExternalTestResultsPanel({ taskId, isOpen }: TaskExternalTes
     (async () => {
       try {
         const res = await fetch(
-          `${API_CONFIG.PROCESS_SERVICE}/task-instances/${encodeURIComponent(taskId)}/test-results`,
+          `${API_CONFIG.PROCESS_SERVICE}/task-instances/${encodeURIComponent(taskId)}/test-results/latest`,
           { headers: authService.getAuthHeaders() },
         );
         if (!res.ok || cancelled) {
           if (!cancelled) {
-            setResults([]);
+            setResult(null);
             setLoadedFor(taskId);
           }
           return;
         }
         const data = await res.json();
         if (!cancelled) {
-          setResults(Array.isArray(data) ? data : []);
+          setResult(data && typeof data === 'object' && !Array.isArray(data) ? data : null);
           setLoadedFor(taskId);
         }
       } catch (error) {
-        console.error('Failed to load external test results', error);
+        console.error('Failed to load latest external test result', error);
         if (!cancelled) {
-          setResults([]);
+          setResult(null);
           setLoadedFor(taskId);
         }
       }
@@ -328,9 +318,7 @@ export function TaskExternalTestResultsPanel({ taskId, isOpen }: TaskExternalTes
     };
   }, [isOpen, taskId]);
 
-  const defaultOpen = useMemo(() => (results[0] ? [resultKey(results[0], 0)] : []), [results]);
-
-  if (!isOpen || !taskId || loadedFor !== taskId || results.length === 0) {
+  if (!isOpen || !taskId || loadedFor !== taskId || !result) {
     return null;
   }
 
@@ -340,51 +328,22 @@ export function TaskExternalTestResultsPanel({ taskId, isOpen }: TaskExternalTes
         <CardTitle className="text-xl flex items-center justify-between gap-3">
           <span className="flex items-center gap-2">
             <FlaskConical className="h-5 w-5 text-orange-500" />
-            External Test Results
+            Latest External Test Result
           </span>
-          <Badge variant="outline" className="font-normal">
-            {results.length} {results.length === 1 ? 'result' : 'results'}
-          </Badge>
+          {result.linkStatus ? <StatusBadge status={result.linkStatus} /> : null}
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0">
-        {results.length === 1 ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="font-semibold">{results[0].testType || 'Test'}</span>
-              <StatusBadge status={results[0].status} />
-              {results[0].measuredAt ? (
-                <span className="text-xs text-muted-foreground">{formatDateTime(results[0].measuredAt)}</span>
-              ) : null}
-            </div>
-            <ResultBody result={results[0]} />
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="font-semibold">{result.testType || 'Test'}</span>
+            <StatusBadge status={result.status} />
+            {result.measuredAt ? (
+              <span className="text-xs text-muted-foreground">{formatDateTime(result.measuredAt)}</span>
+            ) : null}
           </div>
-        ) : (
-          <Accordion type="multiple" defaultValue={defaultOpen} className="w-full">
-            {results.map((result, index) => {
-              const key = resultKey(result, index);
-              return (
-                <AccordionItem key={key} value={key} className="border rounded-md px-3 mb-2 last:mb-0">
-                  <AccordionTrigger className="py-3 hover:no-underline">
-                    <div className="flex flex-wrap items-center gap-2 text-left">
-                      <span className="font-semibold">{result.testType || 'Test'}</span>
-                      <StatusBadge status={result.status} />
-                      {result.sourceSystem ? (
-                        <span className="text-xs text-muted-foreground">{result.sourceSystem}</span>
-                      ) : null}
-                      {result.measuredAt ? (
-                        <span className="text-xs text-muted-foreground">{formatDateTime(result.measuredAt)}</span>
-                      ) : null}
-                    </div>
-                  </AccordionTrigger>
-                  <AccordionContent className="pb-3">
-                    <ResultBody result={result} />
-                  </AccordionContent>
-                </AccordionItem>
-              );
-            })}
-          </Accordion>
-        )}
+          <ResultBody result={result} />
+        </div>
       </CardContent>
     </Card>
   );

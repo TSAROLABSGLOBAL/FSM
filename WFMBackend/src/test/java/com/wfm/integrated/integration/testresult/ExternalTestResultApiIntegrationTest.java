@@ -568,6 +568,43 @@ class ExternalTestResultApiIntegrationTest extends PostgresIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void latestByTask_requiresJwtAndReturnsNewestLinkedResult() throws Exception {
+        String older = body(newExternalId(), orderId, taskId, "OTDR", "passed")
+                .replaceFirst(
+                        "\"measuredAt\": \"[^\"]+\"",
+                        "\"measuredAt\": \"" + Instant.now().minus(2, ChronoUnit.HOURS) + "\"");
+        submit(older).andExpect(status().isAccepted());
+        String newerId = json(submit(validBody(newExternalId()))).get("resultId").asText();
+
+        mockMvc.perform(get("/task-instances/" + taskId + "/test-results/latest"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/task-instances/" + taskId + "/test-results/latest")
+                        .header("Authorization", "Bearer " + login()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.resultId").value(newerId))
+                .andExpect(jsonPath("$.taskId").value(taskId))
+                .andExpect(jsonPath("$.results[0].name").value("rxPower"))
+                .andExpect(jsonPath("$.device.model").value("OLP-87"))
+                .andExpect(jsonPath("$.history").doesNotExist());
+    }
+
+    @Test
+    void latestByTask_taskWithoutResults_isNotFound() throws Exception {
+        mockMvc.perform(get("/task-instances/" + taskId + "/test-results/latest")
+                        .header("Authorization", "Bearer " + login()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No test result found for task: " + taskId));
+    }
+
+    @Test
+    void latestByTask_unknownTask_isNotFound() throws Exception {
+        mockMvc.perform(get("/task-instances/" + IdGenerator.newId() + "/test-results/latest")
+                        .header("Authorization", "Bearer " + login()))
+                .andExpect(status().isNotFound());
+    }
+
     private String login() throws Exception {
         String json = mockMvc.perform(post("/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

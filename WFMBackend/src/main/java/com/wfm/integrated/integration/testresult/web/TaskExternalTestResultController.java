@@ -46,4 +46,25 @@ public class TaskExternalTestResultController {
     public List<TestResultResponse> listByTask(@PathVariable String taskId) {
         return testResultService.listByTaskId(taskId);
     }
+
+    @Operation(
+            summary = "Get the latest external test result for a task",
+            description = "Returns the newest result linked to the task instance. Newest is the latest "
+                    + "measuredAt, then the latest receivedAt. History is omitted.",
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Latest result",
+                        content = @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = TestResultResponse.class))),
+                @ApiResponse(responseCode = "401", description = "Missing or invalid JWT"),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "Task instance not found, or the task has no linked results")
+            })
+    @GetMapping(value = "/task-instances/{taskId}/test-results/latest", produces = MediaType.APPLICATION_JSON_VALUE)
+    public TestResultResponse latestByTask(@PathVariable String taskId) {
+        return testResultService.latestByTaskId(taskId);
+    }
 }

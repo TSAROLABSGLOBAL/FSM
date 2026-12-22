@@ -154,6 +154,9 @@ class ExternalTestResultRepositoryIntegrationTest extends PostgresIntegrationTes
         assertThat(resultRepository.findByTaskIdOrderByMeasuredAtDesc(taskId))
                 .extracting(ExternalTestResultDocument::getId)
                 .containsExactly(newer.getId(), older.getId());
+        assertThat(resultRepository.findFirstByTaskIdOrderByMeasuredAtDescReceivedAtDesc(taskId))
+                .map(ExternalTestResultDocument::getId)
+                .contains(newer.getId());
         assertThat(resultRepository.findByLinkStatusOrderByReceivedAtAsc("pending_task"))
                 .extracting(ExternalTestResultDocument::getId)
                 .contains(older.getId(), newer.getId());

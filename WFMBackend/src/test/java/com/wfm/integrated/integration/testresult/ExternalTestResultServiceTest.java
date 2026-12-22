@@ -669,4 +669,47 @@ class ExternalTestResultServiceTest {
     void listByTaskId_blankId_throwsNotFound() {
         assertThatThrownBy(() -> service.listByTaskId(" ")).isInstanceOf(ResourceNotFoundException.class);
     }
+
+    @Test
+    void latestByTaskId_returnsNewestResultWithoutHistory() {
+        when(taskInstanceRepository.findById(TASK_ID)).thenReturn(Optional.of(task(ORDER_ID)));
+        ExternalTestResultDocument stored = stored("R-41");
+        stored.setResultPayload(Map.of(
+                "results",
+                List.of(Map.of("name", "spliceLoss", "value", 0.12, "unit", "dB", "status", "passed"))));
+        when(resultRepository.findFirstByTaskIdOrderByMeasuredAtDescReceivedAtDesc(TASK_ID))
+                .thenReturn(Optional.of(stored));
+
+        TestResultResponse result = service.latestByTaskId(TASK_ID);
+
+        assertThat(result.externalResultId()).isEqualTo("R-41");
+        assertThat(result.taskId()).isEqualTo(TASK_ID);
+        assertThat(result.history()).isNull();
+        assertThat(result.results()).singleElement().satisfies(m -> assertThat(m.name()).isEqualTo("spliceLoss"));
+    }
+
+    @Test
+    void latestByTaskId_noResults_throwsNotFound() {
+        when(taskInstanceRepository.findById(TASK_ID)).thenReturn(Optional.of(task(ORDER_ID)));
+        when(resultRepository.findFirstByTaskIdOrderByMeasuredAtDescReceivedAtDesc(TASK_ID))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.latestByTaskId(TASK_ID))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining(TASK_ID);
+    }
+
+    @Test
+    void latestByTaskId_unknownTask_throwsNotFound() {
+        when(taskInstanceRepository.findById("missing")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.latestByTaskId("missing"))
+                .isInstanceOf(ResourceNotFoundException.class)
+                .hasMessageContaining("missing");
+    }
+
+    @Test
+    void latestByTaskId_blankId_throwsNotFound() {
+        assertThatThrownBy(() -> service.latestByTaskId(" ")).isInstanceOf(ResourceNotFoundException.class);
+    }
 }

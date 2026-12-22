@@ -29,6 +29,8 @@ public interface ExternalTestResultRepository extends JpaRepository<ExternalTest
 
     List<ExternalTestResultDocument> findByTaskIdOrderByMeasuredAtDesc(String taskId);
 
+    Optional<ExternalTestResultDocument> findFirstByTaskIdOrderByMeasuredAtDescReceivedAtDesc(String taskId);
+
     List<ExternalTestResultDocument> findByLinkStatusOrderByReceivedAtAsc(String linkStatus);
 
     List<ExternalTestResultDocument> findByWorkOrderIdAndTaskDefinitionIdAndLinkStatusOrderByMeasuredAtAsc(

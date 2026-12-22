@@ -71,6 +71,38 @@ class TaskExternalTestResultControllerTest {
                 .andExpect(jsonPath("$.detail").value("Task not found: missing"));
     }
 
+    @Test
+    void latestByTask_returnsSingleResultWithMeasurements() throws Exception {
+        when(service.latestByTaskId(TASK_ID)).thenReturn(response());
+
+        mockMvc.perform(get("/task-instances/" + TASK_ID + "/test-results/latest"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.taskId").value(TASK_ID))
+                .andExpect(jsonPath("$.testType").value("OTDR"))
+                .andExpect(jsonPath("$.results[0].name").value("spliceLoss"))
+                .andExpect(jsonPath("$.results[0].value").value(0.12))
+                .andExpect(jsonPath("$.history").doesNotExist());
+    }
+
+    @Test
+    void latestByTask_noResults_returnsNotFound() throws Exception {
+        when(service.latestByTaskId(TASK_ID))
+                .thenThrow(new ResourceNotFoundException("No test result found for task: " + TASK_ID));
+
+        mockMvc.perform(get("/task-instances/" + TASK_ID + "/test-results/latest"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("No test result found for task: " + TASK_ID));
+    }
+
+    @Test
+    void latestByTask_unknownTask_returnsNotFound() throws Exception {
+        when(service.latestByTaskId("missing")).thenThrow(new ResourceNotFoundException("Task not found: missing"));
+
+        mockMvc.perform(get("/task-instances/missing/test-results/latest"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Task not found: missing"));
+    }
+
     private static TestResultResponse response() {
         return new TestResultResponse(
                 "6762b3a1d4e5f60718293a4b",
