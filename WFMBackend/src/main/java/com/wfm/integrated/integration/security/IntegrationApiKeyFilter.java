@@ -30,7 +30,8 @@ public class IntegrationApiKeyFilter extends OncePerRequestFilter {
                 && !path.startsWith("/tmf-api/appointment")
                 && !path.startsWith("/tmf-api/troubleTicket")
                 && !path.startsWith("/integration/crm")
-                && !path.startsWith("/integration/planner");
+                && !path.startsWith("/integration/planner")
+                && !path.startsWith("/integration/test-results");
     }
 
     @Override

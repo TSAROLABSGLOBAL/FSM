@@ -1,6 +1,7 @@
 package com.wfm.integrated.process.evidence;
 
 import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,11 +16,21 @@ import java.util.Map;
  *   "photos": ["doc-id-or-url"],
  *   "installed_serials": ["SN1"],
  *   "materials_used": [{"part_number":"ONT","quantity":1,"unit":"ea"}],
- *   "test_results": [{"name":"optical_power","value":"-18.2","passed":true}],
+ *   "test_results": [
+ *     {"name":"optical_power","value":"-18.2","passed":true},
+ *     {"name":"otdr","value":"passed","passed":true,
+ *      "external_result_id":"OTDR-1","source_system":"EXFO-TestCloud","test_type":"OTDR",
+ *      "evidence_slot":"otdr","status":"passed","measured_at":"2026-12-17T14:32:05Z",
+ *      "document_ref":{"document_id":"...","filename":"otdr.pdf","content_type":"application/pdf",
+ *                      "provider":"local","url":"...","sha256":"..."}}
+ *   ],
  *   "customer_acknowledgement": {"signed_at":"...","name":"Jane","signature_ref":null},
  *   "faulty_device_returned_to_warehouse": false
  * }
  * </pre>
+ *
+ * <p>Test results reported by external test systems carry {@code external_result_id} and
+ * {@code source_system}; that pair identifies them within the evidence.
  */
 public final class EvidencePayload {
 
@@ -154,6 +165,54 @@ public final class EvidencePayload {
         return merged;
     }
 
+    public boolean hasExternalTestResult(String sourceSystem, String externalResultId) {
+        return testResults.stream().anyMatch(t -> t.isSameExternalResult(sourceSystem, externalResultId));
+    }
+
+    /**
+     * This payload plus the external test results of {@code previous} it does not already hold, so
+     * evidence resubmitted by a technician does not drop results reported by test systems.
+     */
+    public EvidencePayload withExternalTestResultsFrom(EvidencePayload previous) {
+        if (previous == null) {
+            return this;
+        }
+        List<TestResult> merged = new ArrayList<>(testResults);
+        for (TestResult result : previous.testResults()) {
+            if (result.isExternal() && !hasExternalTestResult(result.sourceSystem(), result.externalResultId())) {
+                merged.add(result);
+            }
+        }
+        if (merged.size() == testResults.size()) {
+            return this;
+        }
+        return new EvidencePayload(
+                photos, installedSerials, materialsUsed, merged, customerAcknowledgement, faultyDeviceReturnedToWarehouse);
+    }
+
+    /**
+     * Appends {@code result} to {@code output_data.evidence.test_results}. Every other output and
+     * evidence key and every existing test result entry is kept exactly as stored; evidence given as
+     * flat top-level keys is first normalised into {@code output_data.evidence}.
+     */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object> appendTestResult(Map<String, Object> outputData, TestResult result) {
+        Map<String, Object> merged =
+                outputData != null ? new LinkedHashMap<>(outputData) : new LinkedHashMap<>();
+        Map<String, Object> evidence = merged.get(OUTPUT_KEY) instanceof Map<?, ?> existing
+                ? new LinkedHashMap<>((Map<String, Object>) existing)
+                : new LinkedHashMap<>(fromMap(merged).toMap());
+        List<Object> tests = new ArrayList<>();
+        if (firstNonNull(evidence.get("test_results"), evidence.get("testResults")) instanceof List<?> list) {
+            tests.addAll(list);
+        }
+        tests.add(result.toMap());
+        evidence.remove("testResults");
+        evidence.put("test_results", tests);
+        merged.put(OUTPUT_KEY, evidence);
+        return merged;
+    }
+
     private static Object firstNonNull(Object a, Object b) {
         return a != null ? a : b;
     }
@@ -195,15 +254,78 @@ public final class EvidencePayload {
         }
     }
 
-    public record TestResult(String name, String value, Boolean passed) {
+    /**
+     * A test result. Technician-entered results only use {@code name/value/passed}; results from
+     * external test systems also carry the external fields, and {@code name/value/passed} mirror
+     * {@code evidenceSlot/status} so existing readers can display them.
+     */
+    public record TestResult(
+            String name,
+            String value,
+            Boolean passed,
+            String externalResultId,
+            String sourceSystem,
+            String testType,
+            String evidenceSlot,
+            String status,
+            Instant measuredAt,
+            DocumentReference documentRef) {
+
+        public TestResult(String name, String value, Boolean passed) {
+            this(name, value, passed, null, null, null, null, null, null, null);
+        }
+
+        /** {@code status} is {@code passed|failed|error}; an {@code error} run has no pass/fail outcome. */
+        public static TestResult external(
+                String externalResultId,
+                String sourceSystem,
+                String testType,
+                String evidenceSlot,
+                String status,
+                Instant measuredAt,
+                DocumentReference documentRef) {
+            Boolean passed = "passed".equals(status) ? Boolean.TRUE : "failed".equals(status) ? Boolean.FALSE : null;
+            return new TestResult(
+                    evidenceSlot,
+                    status,
+                    passed,
+                    externalResultId,
+                    sourceSystem,
+                    testType,
+                    evidenceSlot,
+                    status,
+                    measuredAt,
+                    documentRef);
+        }
+
+        public boolean isExternal() {
+            return externalResultId != null && sourceSystem != null;
+        }
+
+        public boolean isSameExternalResult(String sourceSystem, String externalResultId) {
+            return isExternal()
+                    && this.sourceSystem.equals(sourceSystem)
+                    && this.externalResultId.equals(externalResultId);
+        }
+
         public Map<String, Object> toMap() {
             Map<String, Object> map = new LinkedHashMap<>();
             map.put("name", name);
             map.put("value", value);
             map.put("passed", passed);
+            if (isExternal()) {
+                map.put("external_result_id", externalResultId);
+                map.put("source_system", sourceSystem);
+                map.put("test_type", testType);
+                map.put("evidence_slot", evidenceSlot);
+                map.put("status", status);
+                map.put("measured_at", measuredAt != null ? measuredAt.toString() : null);
+                map.put("document_ref", documentRef != null ? documentRef.toMap() : null);
+            }
             return map;
         }
 
+        @SuppressWarnings("unchecked")
         public static TestResult fromMap(Map<String, Object> map) {
             String name = stringVal(map.get("name"));
             String value = stringVal(map.get("value"));
@@ -214,7 +336,47 @@ public final class EvidencePayload {
             } else if (p != null) {
                 passed = Boolean.parseBoolean(String.valueOf(p));
             }
-            return new TestResult(name, value, passed);
+            DocumentReference documentRef = null;
+            if (firstNonNull(map.get("document_ref"), map.get("documentRef")) instanceof Map<?, ?> ref) {
+                documentRef = DocumentReference.fromMap((Map<String, Object>) ref);
+            }
+            return new TestResult(
+                    name,
+                    value,
+                    passed,
+                    stringVal(firstNonNull(map.get("external_result_id"), map.get("externalResultId"))),
+                    stringVal(firstNonNull(map.get("source_system"), map.get("sourceSystem"))),
+                    stringVal(firstNonNull(map.get("test_type"), map.get("testType"))),
+                    stringVal(firstNonNull(map.get("evidence_slot"), map.get("evidenceSlot"))),
+                    stringVal(map.get("status")),
+                    instantVal(firstNonNull(map.get("measured_at"), map.get("measuredAt"))),
+                    documentRef);
+        }
+    }
+
+    /** A report stored through the {@code DocumentStore}, referenced from a test result. */
+    public record DocumentReference(
+            String documentId, String filename, String contentType, String provider, String url, String sha256) {
+
+        public Map<String, Object> toMap() {
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("document_id", documentId);
+            map.put("filename", filename);
+            map.put("content_type", contentType);
+            map.put("provider", provider);
+            map.put("url", url);
+            map.put("sha256", sha256);
+            return map;
+        }
+
+        public static DocumentReference fromMap(Map<String, Object> map) {
+            return new DocumentReference(
+                    stringVal(firstNonNull(map.get("document_id"), map.get("documentId"))),
+                    stringVal(map.get("filename")),
+                    stringVal(firstNonNull(map.get("content_type"), map.get("contentType"))),
+                    stringVal(map.get("provider")),
+                    stringVal(map.get("url")),
+                    stringVal(map.get("sha256")));
         }
     }
 
@@ -270,6 +432,17 @@ public final class EvidencePayload {
 
     private static String stringVal(Object raw) {
         return raw == null ? null : String.valueOf(raw).trim();
+    }
+
+    private static Instant instantVal(Object raw) {
+        if (raw == null || String.valueOf(raw).isBlank()) {
+            return null;
+        }
+        try {
+            return Instant.parse(String.valueOf(raw).trim());
+        } catch (DateTimeParseException ignored) {
+            return null;
+        }
     }
 
     private static double doubleVal(Object raw, double fallback) {

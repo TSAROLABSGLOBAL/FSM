@@ -28,7 +28,8 @@ public class BpmnXmlParser {
     private static final Set<String> GRAPH_NODE_NAMES = Set.of(
             "startEvent", "endEvent", "exclusiveGateway", "parallelGateway", "inclusiveGateway",
             "userTask", "serviceTask", "manualTask", "scriptTask",
-            "businessRuleTask", "sendTask", "receiveTask", "task");
+            "businessRuleTask", "sendTask", "receiveTask", "task",
+            "intermediateCatchEvent");
 
     public List<Map<String, Object>> parseTasks(String bpmnXml) {
         if (bpmnXml == null || bpmnXml.isBlank()) {
@@ -157,6 +158,7 @@ public class BpmnXmlParser {
                     .parse(new InputSource(new StringReader(bpmnXml)));
             doc.getDocumentElement().normalize();
 
+            Map<String, String> messageNamesById = readMessageNames(doc);
             Map<String, BpmnProcessGraph.Node> nodes = new LinkedHashMap<>();
             Map<String, String> defaultFlowByGateway = new HashMap<>();
             for (String localName : GRAPH_NODE_NAMES) {
@@ -176,7 +178,8 @@ public class BpmnXmlParser {
                                     localName,
                                     readImplementation(el),
                                     readRequiredSkills(el),
-                                    readTaskInputData(el)));
+                                    readTaskInputData(el),
+                                    readCatchMessageName(el, messageNamesById)));
                     String defaultFlow = el.getAttribute("default");
                     if (defaultFlow != null && !defaultFlow.isBlank()) {
                         defaultFlowByGateway.put(id, defaultFlow);
@@ -354,5 +357,33 @@ public class BpmnXmlParser {
 
     private static String camelToSnake(String camel) {
         return camel.replaceAll("([A-Z])", "_$1").toLowerCase();
+    }
+
+    private static Map<String, String> readMessageNames(org.w3c.dom.Document doc) {
+        Map<String, String> names = new HashMap<>();
+        NodeList messages = doc.getElementsByTagNameNS("*", "message");
+        for (int i = 0; i < messages.getLength(); i++) {
+            Element el = (Element) messages.item(i);
+            String id = el.getAttribute("id");
+            String name = el.getAttribute("name");
+            if (id != null && !id.isBlank()) {
+                names.put(id, name != null && !name.isBlank() ? name : id);
+            }
+        }
+        return names;
+    }
+
+    private static String readCatchMessageName(Element el, Map<String, String> messageNamesById) {
+        NodeList defs = el.getElementsByTagNameNS("*", "messageEventDefinition");
+        if (defs.getLength() == 0) {
+            return null;
+        }
+        Element def = (Element) defs.item(0);
+        String ref = def.getAttribute("messageRef");
+        if (ref != null && !ref.isBlank() && messageNamesById.containsKey(ref)) {
+            return messageNamesById.get(ref);
+        }
+        String name = el.getAttribute("name");
+        return name != null && !name.isBlank() ? name : el.getAttribute("id");
     }
 }

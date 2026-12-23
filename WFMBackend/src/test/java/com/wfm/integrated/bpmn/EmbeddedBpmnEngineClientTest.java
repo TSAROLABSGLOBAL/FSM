@@ -158,4 +158,84 @@ class EmbeddedBpmnEngineClientTest {
         assertThat(advance.tasks()).hasSize(1);
         assertThat(advance.tasks().get(0).get("bpmn_task_id")).isEqualTo("close");
     }
+
+    private static final String WITH_CATCH = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+              id="DefC" targetNamespace="http://example.com">
+              <bpmn:message id="Message_externalTestResultReceived" name="externalTestResultReceived"/>
+              <bpmn:process id="p" isExecutable="true">
+                <bpmn:startEvent id="start"/>
+                <bpmn:userTask id="photos" name="Photos"/>
+                <bpmn:intermediateCatchEvent id="externalTestResultReceived" name="externalTestResultReceived">
+                  <bpmn:messageEventDefinition messageRef="Message_externalTestResultReceived"/>
+                </bpmn:intermediateCatchEvent>
+                <bpmn:exclusiveGateway id="gw" default="f_error"/>
+                <bpmn:userTask id="fiber_acceptance_test" name="Acceptance"/>
+                <bpmn:userTask id="fiber_acceptance_retest" name="Retest"/>
+                <bpmn:userTask id="manual_audit" name="Manual audit"/>
+                <bpmn:endEvent id="end"/>
+                <bpmn:sequenceFlow sourceRef="start" targetRef="photos"/>
+                <bpmn:sequenceFlow sourceRef="photos" targetRef="externalTestResultReceived"/>
+                <bpmn:sequenceFlow sourceRef="externalTestResultReceived" targetRef="gw"/>
+                <bpmn:sequenceFlow id="f_pass" sourceRef="gw" targetRef="fiber_acceptance_test">
+                  <bpmn:conditionExpression>${externalResultStatus == 'passed'}</bpmn:conditionExpression>
+                </bpmn:sequenceFlow>
+                <bpmn:sequenceFlow id="f_fail" sourceRef="gw" targetRef="fiber_acceptance_retest">
+                  <bpmn:conditionExpression>${externalResultStatus == 'failed'}</bpmn:conditionExpression>
+                </bpmn:sequenceFlow>
+                <bpmn:sequenceFlow id="f_error" sourceRef="gw" targetRef="manual_audit"/>
+                <bpmn:sequenceFlow sourceRef="fiber_acceptance_test" targetRef="end"/>
+                <bpmn:sequenceFlow sourceRef="fiber_acceptance_retest" targetRef="end"/>
+                <bpmn:sequenceFlow sourceRef="manual_audit" targetRef="end"/>
+              </bpmn:process>
+            </bpmn:definitions>
+            """;
+
+    @Test
+    void completeTask_stopsAtMessageCatch() {
+        client.startProcess("catch", new BpmnStartRequest("inst-catch", Map.of("bpmn_xml", WITH_CATCH), "default"));
+        BpmnAdvanceResponse advance =
+                client.completeTask(
+                        "photos",
+                        new com.wfm.integrated.bpmn.dto.BpmnTaskCompleteRequest(
+                                "inst-catch", Map.of(), "default", "catch"));
+        assertThat(advance.tasks()).hasSize(1);
+        assertThat(advance.tasks().get(0).get("bpmn_task_id")).isEqualTo("externalTestResultReceived");
+        assertThat(advance.processCompleted()).isFalse();
+    }
+
+    @Test
+    void correlateMessage_routesPassedFailedAndError() {
+        correlateAndAssert("inst-pass", "passed", "fiber_acceptance_test");
+        correlateAndAssert("inst-fail", "failed", "fiber_acceptance_retest");
+        correlateAndAssert("inst-error", "error", "manual_audit");
+    }
+
+    private void correlateAndAssert(String instanceId, String status, String expectedTask) {
+        client.startProcess("catch", new BpmnStartRequest(instanceId, Map.of("bpmn_xml", WITH_CATCH), "default"));
+        client.completeTask(
+                "photos",
+                new com.wfm.integrated.bpmn.dto.BpmnTaskCompleteRequest(
+                        instanceId, Map.of(), "default", "catch"));
+        BpmnAdvanceResponse advance =
+                client.correlateMessage(
+                        "externalTestResultReceived",
+                        new com.wfm.integrated.bpmn.dto.BpmnMessageCorrelateRequest(
+                                instanceId,
+                                "embedded-" + instanceId,
+                                Map.of(
+                                        "externalResultStatus",
+                                        status,
+                                        "externalResultId",
+                                        "OTDR-1",
+                                        "externalResultSlot",
+                                        "otdr",
+                                        EmbeddedBpmnEngineClient.EVALUATE_CONDITIONS_KEY,
+                                        true),
+                                "default",
+                                "catch"));
+        assertThat(advance.tasks()).hasSize(1);
+        assertThat(advance.tasks().get(0).get("bpmn_task_id")).isEqualTo(expectedTask);
+    }
 }

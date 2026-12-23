@@ -76,6 +76,15 @@ wfm:
     ingest:
       api-key: ${INTEGRATION_API_KEY:}
       api-key-header: ${INTEGRATION_API_KEY_HEADER:X-API-Key}
+    test-results:
+      late-threshold: ${WFM_TEST_RESULTS_LATE_THRESHOLD:PT72H}
+      # A result for a task in one of these statuses is classified late.
+      closed-task-statuses: completed,closed,cancelled,failed,waived
+      # Reports sent with results are stored via the DocumentStore (wfm.integration.documents.provider).
+      documents:
+        allowed-extensions: pdf,csv,sor,txt,json,xml,xlsx,png,jpg,jpeg
+        max-size: ${WFM_TEST_RESULTS_DOCUMENT_MAX_SIZE:20MB}
+        document-type: test_report
     crm:
       callback-url: ${CRM_CALLBACK_URL:http://localhost:9090/crm/api/v1/workOrderStatusCallback}
       enabled: ${CRM_CALLBACK_ENABLED:true}
@@ -147,6 +156,7 @@ wfm:
       require-inventory-sync: ${WFM_CLOSURE_REQUIRE_INVENTORY:true}
       require-sibling-tasks-terminal: ${WFM_CLOSURE_REQUIRE_SIBLINGS:true}
       allow-waived-tasks: ${WFM_CLOSURE_ALLOW_WAIVED:true}
+      require-external-results: ${WFM_CLOSURE_REQUIRE_EXTERNAL_RESULTS:false}
   seed:
     force: ${SEED_FORCE:false}
     skip-if-populated: ${SKIP_SEED_IF_POPULATED:true}

@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Fiber Acceptance Test Report · OTDR-2026-000187</title>
+  <style>
+    :root {
+      --navy: #1c1917;
+      --ink: #292524;
+      --muted: #78716c;
+      --line: #e7e5e4;
+      --sand: #faf8f5;
+      --card: #fffefb;
+      --amber: #b45309;
+      --amber-dark: #92400e;
+      --amber-soft: #fef3c7;
+      --fiber: #0369a1;
+      --fiber-soft: #e0f2fe;
+      --pass: #166534;
+      --pass-soft: #dcfce7;
+      --fail: #b91c1c;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @page {
+      size: Letter;
+      margin: 0;
+    }
+
+    html, body {
+      background: #e7e5e4;
+      color: var(--ink);
+      font-family: "Segoe UI", Inter, Helvetica, Arial, sans-serif;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+
+    .page {
+      width: 8.5in;
+      height: 11in;
+      margin: 16px auto;
+      background: var(--card);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(28, 25, 23, 0.12);
+    }
+
+    @media print {
+      html, body { background: white; }
+      .page {
+        margin: 0;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .page:last-child { page-break-after: auto; break-after: auto; }
+    }
+
+    .brandbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      background: var(--navy);
+      color: white;
+    }
+
+    .brand-left {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      padding: 13px 20px;
+    }
+
+    .logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(145deg, #d97706, #b45309);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.04em;
+      color: #fffbeb;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+    }
+
+    .brand-left h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-left p {
+      color: #d6d3d1;
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .brand-right {
+      background: #292524;
+      padding: 14px 20px;
+      text-align: right;
+      min-width: 230px;
+    }
+
+    .brand-right .kicker {
+      color: #fbbf24;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .brand-right .docid {
+      font-size: 13px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .brand-right .meta {
+      color: #a8a29e;
+      font-size: 10px;
+      margin-top: 2px;
+    }
+
+    .accent {
+      height: 5px;
+      background: linear-gradient(90deg, #b45309, #d97706 40%, #0369a1);
+    }
+
+    .content { padding: 14px 20px 10px; flex: 1; }
+
+    .title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .eyebrow {
+      color: var(--amber);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      margin-top: 2px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin-top: 4px;
+      max-width: 460px;
+    }
+
+    .verdict {
+      min-width: 148px;
+      border-radius: 12px;
+      padding: 10px 14px;
+      text-align: center;
+      background: var(--pass-soft);
+      border: 1px solid #86efac;
+    }
+
+    .verdict .label {
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--pass);
+      font-weight: 700;
+    }
+
+    .verdict .value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--pass);
+      letter-spacing: 0.04em;
+    }
+
+    .grid-4, .grid-3, .grid-2 {
+      display: grid;
+      gap: 10px;
+    }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: repeat(2, 1fr); }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--sand);
+      padding: 10px 12px;
+    }
+
+    .card h3, .section h3 {
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .kv { display: grid; grid-template-columns: 78px 1fr; gap: 4px 8px; }
+    .kv dt { color: var(--muted); }
+    .kv dd { font-weight: 600; overflow-wrap: anywhere; }
+
+    .kpi {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px 9px;
+      background: white;
+    }
+
+    .kpi .name {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+    }
+
+    .kpi .num {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-top: 2px;
+    }
+
+    .kpi .num span { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 3px; }
+
+    .kpi .hint { color: var(--muted); font-size: 10px; margin-top: 2px; }
+
+    .kpi.pass { border-top: 3px solid var(--pass); }
+    .kpi.info { border-top: 3px solid var(--fiber); }
+
+    .section { margin-top: 11px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th {
+      text-align: left;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: #f5f0e8;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    td {
+      padding: 5px 8px;
+      border-bottom: 1px solid #f5f5f4;
+      vertical-align: middle;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    tr.payload td { background: #fffbeb; }
+    .mono { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 10px; }
+    .numc { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+
+    .pill {
+      display: inline-block;
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .pill.pass { background: var(--pass-soft); color: var(--pass); }
+    .pill.info { background: var(--fiber-soft); color: var(--fiber); }
+    .pill.src { background: var(--amber-soft); color: var(--amber-dark); }
+
+    .chart-wrap {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: white;
+      padding: 8px 10px 6px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 10px;
+      margin-top: 4px;
+    }
+    .legend i {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 4px;
+      vertical-align: -1px;
+    }
+
+    .note {
+      margin-top: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      background: #f5f0e8;
+      color: #57534e;
+      font-size: 10px;
+    }
+
+    .signoff {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .sign {
+      border: 1px dashed #d6d3d1;
+      border-radius: 10px;
+      min-height: 64px;
+      padding: 8px 10px;
+    }
+
+    .sign .who { font-weight: 700; margin-top: 10px; }
+    .sign .role { color: var(--muted); font-size: 10px; }
+
+    footer.pagefoot {
+      display: flex;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 9px;
+      border-top: 1px solid var(--line);
+      margin: 0 20px 14px;
+      padding-top: 8px;
+    }
+
+    .device-chip {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .device-chip strong { font-size: 12px; }
+  </style>
+</head>
+<body>
+  <section class="page">
+    <header class="brandbar">
+      <div class="brand-left">
+        <div class="logo">W</div>
+        <div>
+          <h1>Field Service Management</h1>
+          <p>wfmIntegrated · Fiber Test &amp; Acceptance Laboratory</p>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="kicker">Official test certificate</div>
+        <div class="docid">OTDR-2026-000187</div>
+        <div class="meta">Measured 17 Dec 2026 · 14:32:05 UTC</div>
+      </div>
+    </header>
+    <div class="accent"></div>
+    <div class="content">
+      <div class="title-row">
+        <div>
+          <div class="eyebrow">Fiber acceptance test</div>
+          <h2>OTDR splice &amp; span report</h2>
+          <p class="subtitle">Certified measurement record for 123 Market St, San Francisco. Source payload measurements are highlighted in the results table.</p>
+        </div>
+        <div class="verdict">
+          <div class="label">Overall result</div>
+          <div class="value">PASSED</div>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>Job</h3>
+          <dl class="kv">
+            <dt>Customer</dt><dd>Metro Connect LLC</dd>
+            <dt>Work order</dt><dd class="mono" style="font-size:9px">6762a1f0c3b4d5e6f7a8b9c0</dd>
+            <dt>External ID</dt><dd>OSM-778812</dd>
+            <dt>Task</dt><dd>fiber_acceptance_test</dd>
+            <dt>Circuit</dt><dd>MC-SF-FBR-1843</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Site &amp; fiber</h3>
+          <dl class="kv">
+            <dt>Location</dt><dd>San Francisco, CA</dd>
+            <dt>Fiber ID</dt><dd>F-12 · Blue · Strand 4</dd>
+            <dt>Direction</dt><dd>A → B, CO to NID</dd>
+            <dt>Technician</dt><dd>Marcus Webb, T-4471</dd>
+            <dt>Source</dt><dd>EXFO-TestCloud</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h3>Primary instrument</h3>
+          <dl class="kv">
+            <dt>Device</dt><dd>EXFO FTB-4-PRO</dd>
+            <dt>Serial</dt><dd>SN-99812</dd>
+            <dt>Firmware</dt><dd>3.2.1</dd>
+            <dt>Calibrated</dt><dd>2026-06-01</dd>
+            <dt>Setup</dt><dd>1550 nm, 30 ns</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="section grid-4">
+        <div class="kpi pass">
+          <div class="name">spliceloss</div>
+          <div class="num">0.12<span>dB</span></div>
+          <div class="hint">Limit 0.00 – 0.30 dB · passed</div>
+        </div>
+        <div class="kpi pass">
+          <div class="name">splicegain</div>
+          <div class="num">0.12<span>dB</span></div>
+          <div class="hint">Limit 0.00 – 0.30 dB · passed</div>
+        </div>
+        <div class="kpi info">
+          <div class="name">fiberLength</div>
+          <div class="num">1,843.5<span>m</span></div>
+          <div class="hint">1.844 km end-to-end span</div>
+        </div>
+        <div class="kpi pass">
+          <div class="name">Span loss @ 1550 nm</div>
+          <div class="num">0.86<span>dB</span></div>
+          <div class="hint">Limit ≤ 1.50 dB · passed</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Submitted payload measurements</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Measurement</th>
+              <th class="numc">Value</th>
+              <th>Unit</th>
+              <th class="numc">Lower</th>
+              <th class="numc">Upper</th>
+              <th>Status</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="payload">
+              <td class="mono">spliceloss</td>
+              <td>Splice loss, event E3 @ 891.0 m</td>
+              <td class="numc">0.12</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">0.3</td>
+              <td><span class="pill pass">passed</span></td>
+              <td><span class="pill src">payload</span></td>
+            </tr>
+            <tr class="payload">
+              <td class="mono">splicegain</td>
+              <td>Splice gain, event E4 @ 1,320.4 m</td>
+              <td class="numc">0.12</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">0.3</td>
+              <td><span class="pill pass">passed</span></td>
+              <td><span class="pill src">payload</span></td>
+            </tr>
+            <tr class="payload">
+              <td class="mono">fiberLength</td>
+              <td>End-to-end fiber length</td>
+              <td class="numc">1843.5</td>
+              <td>m</td>
+              <td class="numc">—</td>
+              <td class="numc">—</td>
+              <td><span class="pill info">recorded</span></td>
+              <td><span class="pill src">payload</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Additional OTDR device results · EXFO FTB-4-PRO</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Measurement</th>
+              <th class="numc">Value</th>
+              <th>Unit</th>
+              <th class="numc">Lower</th>
+              <th class="numc">Upper</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">totalLoss</td>
+              <td>End-to-end insertion loss</td>
+              <td class="numc">0.86</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">1.5</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">opticalReturnLoss</td>
+              <td>Optical return loss</td>
+              <td class="numc">42.8</td>
+              <td>dB</td>
+              <td class="numc">32</td>
+              <td class="numc">80</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">attenuation</td>
+              <td>Fiber attenuation coefficient</td>
+              <td class="numc">0.31</td>
+              <td>dB/km</td>
+              <td class="numc">0</td>
+              <td class="numc">0.40</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">connectorLossA</td>
+              <td>Launch connector loss, port A</td>
+              <td class="numc">0.18</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">0.50</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">connectorLossB</td>
+              <td>Far-end connector loss, port B</td>
+              <td class="numc">0.21</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">0.50</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">reflectanceA</td>
+              <td>Launch connector reflectance</td>
+              <td class="numc">-54.2</td>
+              <td>dB</td>
+              <td class="numc">-80</td>
+              <td class="numc">-40</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">reflectanceB</td>
+              <td>Far-end connector reflectance</td>
+              <td class="numc">-51.6</td>
+              <td>dB</td>
+              <td class="numc">-80</td>
+              <td class="numc">-40</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">spliceCount</td>
+              <td>Detected splice events</td>
+              <td class="numc">3</td>
+              <td>ea</td>
+              <td class="numc">—</td>
+              <td class="numc">—</td>
+              <td><span class="pill info">recorded</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="pagefoot">
+      <span>Field Service Management · Confidential test record</span>
+      <span>Page 1 of 3 · OTDR-2026-000187</span>
+    </footer>
+  </section>
+
+  <section class="page">
+    <header class="brandbar">
+      <div class="brand-left">
+        <div class="logo">W</div>
+        <div>
+          <h1>Field Service Management</h1>
+          <p>wfmIntegrated · Fiber Test &amp; Acceptance Laboratory</p>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="kicker">Event analysis</div>
+        <div class="docid">OTDR-2026-000187</div>
+        <div class="meta">Span 1,843.5 m · 1550 nm</div>
+      </div>
+    </header>
+    <div class="accent"></div>
+    <div class="content">
+      <div class="title-row">
+        <div>
+          <div class="eyebrow">Trace and events</div>
+          <h2>OTDR event table</h2>
+          <p class="subtitle">Three fusion events were detected on strand F-12. The payload splice loss and splice gain values map to events E3 and E4.</p>
+        </div>
+        <div class="verdict">
+          <div class="label">Events</div>
+          <div class="value">3 PASS</div>
+        </div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg viewBox="0 0 760 210" width="100%" height="248" role="img" aria-label="OTDR trace for 1843.5 meter span">
+          <rect x="0" y="0" width="760" height="210" fill="#fffefb"/>
+          <g stroke="#e7e5e4" stroke-width="1">
+            <line x1="48" y1="18" x2="48" y2="176"/>
+            <line x1="48" y1="176" x2="742" y2="176"/>
+            <line x1="48" y1="50" x2="742" y2="50"/>
+            <line x1="48" y1="82" x2="742" y2="82"/>
+            <line x1="48" y1="114" x2="742" y2="114"/>
+            <line x1="48" y1="146" x2="742" y2="146"/>
+          </g>
+          <g fill="#78716c" font-size="9" font-family="Segoe UI, sans-serif">
+            <text x="8" y="22">dB</text>
+            <text x="18" y="54">0</text>
+            <text x="12" y="86">-8</text>
+            <text x="8" y="118">-16</text>
+            <text x="8" y="150">-24</text>
+            <text x="8" y="180">-32</text>
+            <text x="48" y="194">0 m</text>
+            <text x="196" y="194">461 m</text>
+            <text x="360" y="194">922 m</text>
+            <text x="524" y="194">1,383 m</text>
+            <text x="688" y="194">1,844 m</text>
+          </g>
+          <path d="M48 46 L92 50 L96 78 L168 82 L176 86 L214 88
+                   L300 92 L308 96 L352 98
+                   L430 102 L438 98 L470 100
+                   L548 104 L556 108 L590 110
+                   L668 114 L676 148 L742 168"
+                fill="none" stroke="#0369a1" stroke-width="2.2"/>
+          <g>
+            <circle cx="96" cy="78" r="3.5" fill="#b45309"/>
+            <circle cx="308" cy="96" r="3.5" fill="#166534"/>
+            <circle cx="438" cy="98" r="3.5" fill="#166534"/>
+            <circle cx="556" cy="108" r="3.5" fill="#0369a1"/>
+            <circle cx="676" cy="148" r="3.5" fill="#b45309"/>
+          </g>
+          <g fill="#292524" font-size="9" font-family="Segoe UI, sans-serif">
+            <text x="78" y="70">A</text>
+            <text x="292" y="88">E2 0.08</text>
+            <text x="418" y="90">E3 0.12</text>
+            <text x="536" y="100">E4 +0.12</text>
+            <text x="684" y="142">B</text>
+          </g>
+        </svg>
+        <div class="legend">
+          <span><i style="background:#0369a1"></i>Backscatter trace</span>
+          <span><i style="background:#b45309"></i>Connectors A / B</span>
+          <span><i style="background:#166534"></i>Loss events</span>
+          <span><i style="background:#0ea5e9"></i>Gainer event</span>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Detected events</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Event</th>
+              <th>Type</th>
+              <th class="numc">Distance</th>
+              <th class="numc">Loss / gain</th>
+              <th class="numc">Reflectance</th>
+              <th class="numc">Cumul. loss</th>
+              <th>Limit</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>E1 / A</td>
+              <td>Launch connector</td>
+              <td class="numc">0.0 m</td>
+              <td class="numc">0.18 dB</td>
+              <td class="numc">-54.2 dB</td>
+              <td class="numc">0.18 dB</td>
+              <td>≤ 0.50 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>E2</td>
+              <td>Fusion splice</td>
+              <td class="numc">412.3 m</td>
+              <td class="numc">0.08 dB</td>
+              <td class="numc">—</td>
+              <td class="numc">0.31 dB</td>
+              <td>≤ 0.30 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr class="payload">
+              <td>E3</td>
+              <td>Fusion splice · spliceloss</td>
+              <td class="numc">891.0 m</td>
+              <td class="numc">0.12 dB</td>
+              <td class="numc">—</td>
+              <td class="numc">0.48 dB</td>
+              <td>0.00 – 0.30 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr class="payload">
+              <td>E4</td>
+              <td>Fusion splice · splicegain</td>
+              <td class="numc">1,320.4 m</td>
+              <td class="numc">+0.12 dB</td>
+              <td class="numc">—</td>
+              <td class="numc">0.41 dB</td>
+              <td>0.00 – 0.30 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>E5 / B</td>
+              <td>Far-end connector</td>
+              <td class="numc">1,843.5 m</td>
+              <td class="numc">0.21 dB</td>
+              <td class="numc">-51.6 dB</td>
+              <td class="numc">0.86 dB</td>
+              <td>≤ 0.50 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Bidirectional wavelength results</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Direction</th>
+              <th>Wavelength</th>
+              <th class="numc">Length</th>
+              <th class="numc">Span loss</th>
+              <th class="numc">ORL</th>
+              <th class="numc">Max splice</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A → B</td>
+              <td>1310 nm</td>
+              <td class="numc">1,843.6 m</td>
+              <td class="numc">0.92 dB</td>
+              <td class="numc">41.9 dB</td>
+              <td class="numc">0.14 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>A → B</td>
+              <td>1550 nm</td>
+              <td class="numc">1,843.5 m</td>
+              <td class="numc">0.86 dB</td>
+              <td class="numc">42.8 dB</td>
+              <td class="numc">0.12 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>B → A</td>
+              <td>1310 nm</td>
+              <td class="numc">1,843.4 m</td>
+              <td class="numc">0.94 dB</td>
+              <td class="numc">41.4 dB</td>
+              <td class="numc">0.15 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>B → A</td>
+              <td>1550 nm</td>
+              <td class="numc">1,843.5 m</td>
+              <td class="numc">0.88 dB</td>
+              <td class="numc">42.1 dB</td>
+              <td class="numc">0.13 dB</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <footer class="pagefoot">
+      <span>Field Service Management · Confidential test record</span>
+      <span>Page 2 of 3 · OTDR-2026-000187</span>
+    </footer>
+  </section>
+
+  <section class="page">
+    <header class="brandbar">
+      <div class="brand-left">
+        <div class="logo">W</div>
+        <div>
+          <h1>Field Service Management</h1>
+          <p>wfmIntegrated · Fiber Test &amp; Acceptance Laboratory</p>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="kicker">Companion instruments</div>
+        <div class="docid">OTDR-2026-000187</div>
+        <div class="meta">Power, inspection, and sign-off</div>
+      </div>
+    </header>
+    <div class="accent"></div>
+    <div class="content">
+      <div class="title-row">
+        <div>
+          <div class="eyebrow">Multi-device closeout</div>
+          <h2>Power meter &amp; inspection results</h2>
+          <p class="subtitle">Companion device readings confirm the OTDR span is within the optical budget for service turn-up.</p>
+        </div>
+        <div class="verdict">
+          <div class="label">Closeout</div>
+          <div class="value">PASSED</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="device-chip">
+            <div>
+              <h3>Optical power meter</h3>
+              <strong>VIAVI OLP-87</strong>
+            </div>
+            <span class="pill pass">passed</span>
+          </div>
+          <dl class="kv">
+            <dt>Serial</dt><dd>V-44190</dd>
+            <dt>Firmware</dt><dd>2.8.4</dd>
+            <dt>Calibrated</dt><dd>2026-08-14</dd>
+            <dt>Port</dt><dd>PON-3 / NID Rx</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <div class="device-chip">
+            <div>
+              <h3>Inspection probe</h3>
+              <strong>EXFO FIP-435B</strong>
+            </div>
+            <span class="pill pass">passed</span>
+          </div>
+          <dl class="kv">
+            <dt>Serial</dt><dd>FIP-22018</dd>
+            <dt>Firmware</dt><dd>1.9.0</dd>
+            <dt>Calibrated</dt><dd>2026-07-22</dd>
+            <dt>Standard</dt><dd>IEC 61300-3-35</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>VIAVI OLP-87 device results</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Measurement</th>
+              <th class="numc">Value</th>
+              <th>Unit</th>
+              <th class="numc">Lower</th>
+              <th class="numc">Upper</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono">txPower</td>
+              <td>Launch power at port A</td>
+              <td class="numc">2.1</td>
+              <td>dBm</td>
+              <td class="numc">0.5</td>
+              <td class="numc">5.0</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">rxPower</td>
+              <td>Receive power at NID</td>
+              <td class="numc">-18.4</td>
+              <td>dBm</td>
+              <td class="numc">-27.0</td>
+              <td class="numc">-8.0</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">insertionLoss1310</td>
+              <td>OLTS insertion loss, 1310 nm</td>
+              <td class="numc">0.92</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">1.8</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">insertionLoss1550</td>
+              <td>OLTS insertion loss, 1550 nm</td>
+              <td class="numc">0.86</td>
+              <td>dB</td>
+              <td class="numc">0</td>
+              <td class="numc">1.5</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">continuity</td>
+              <td>End-to-end continuity</td>
+              <td class="numc">pass</td>
+              <td>—</td>
+              <td class="numc">—</td>
+              <td class="numc">—</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td class="mono">polarity</td>
+              <td>Polarity A-to-B</td>
+              <td class="numc">correct</td>
+              <td>—</td>
+              <td class="numc">—</td>
+              <td class="numc">—</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Connector inspection · EXFO FIP-435B</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Port</th>
+              <th>Connector</th>
+              <th>Zone A core</th>
+              <th>Zone B cladding</th>
+              <th>Scratches</th>
+              <th>Defects</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A · CO patch</td>
+              <td>SC/APC</td>
+              <td>Clean</td>
+              <td>Clean</td>
+              <td>None</td>
+              <td>None</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+            <tr>
+              <td>B · NID bulkhead</td>
+              <td>SC/APC</td>
+              <td>Clean</td>
+              <td>1 particle</td>
+              <td>None</td>
+              <td>Within limit</td>
+              <td><span class="pill pass">passed</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="section">
+        <h3>Acquisition settings</h3>
+        <div class="grid-4">
+          <div class="card"><h3>Wavelength</h3><strong>1550 nm</strong></div>
+          <div class="card"><h3>Pulse width</h3><strong>30 ns</strong></div>
+          <div class="card"><h3>Averaging</h3><strong>45 s</strong></div>
+          <div class="card"><h3>Index of refraction</h3><strong>1.4682</strong></div>
+        </div>
+      </div>
+
+      <div class="note">
+        Acceptance criteria follow the fiber_acceptance_test evidence slot: splice loss and splice gain ≤ 0.30 dB,
+        connector loss ≤ 0.50 dB, span loss ≤ 1.50 dB at 1550 nm, receive power between -27 and -8 dBm.
+        The submitted payload values spliceloss 0.12 dB, splicegain 0.12 dB, and fiberLength 1843.5 m are recorded without alteration.
+      </div>
+
+      <div class="signoff">
+        <div class="sign">
+          <div class="muted">Tested by</div>
+          <div class="who">Marcus Webb</div>
+          <div class="role">Field technician · T-4471</div>
+        </div>
+        <div class="sign">
+          <div class="muted">Reviewed by</div>
+          <div class="who">Dispatch QA</div>
+          <div class="role">wfmIntegrated operations</div>
+        </div>
+        <div class="sign">
+          <div class="muted">Certificate</div>
+          <div class="who">PASSED</div>
+          <div class="role">Issued 17 Dec 2026</div>
+        </div>
+      </div>
+    </div>
+    <footer class="pagefoot">
+      <span>Field Service Management · Confidential test record</span>
+      <span>Page 3 of 3 · OTDR-2026-000187</span>
+    </footer>
+  </section>
+</body>
+</html>

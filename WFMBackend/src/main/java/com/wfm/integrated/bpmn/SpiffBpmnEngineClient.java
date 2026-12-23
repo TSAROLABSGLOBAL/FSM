@@ -2,9 +2,11 @@ package com.wfm.integrated.bpmn;
 
 import com.wfm.integrated.bpmn.dto.BpmnAdvanceResponse;
 import com.wfm.integrated.bpmn.dto.BpmnCancelRequest;
+import com.wfm.integrated.bpmn.dto.BpmnMessageCorrelateRequest;
 import com.wfm.integrated.bpmn.dto.BpmnStartRequest;
 import com.wfm.integrated.bpmn.dto.BpmnStartResponse;
 import com.wfm.integrated.bpmn.dto.BpmnTaskCompleteRequest;
+import com.wfm.integrated.common.exception.DownstreamServiceException;
 import com.wfm.integrated.config.IntegrationProperties;
 import java.util.Collections;
 import java.util.List;
@@ -80,6 +82,35 @@ public class SpiffBpmnEngineClient implements BpmnEngineClient {
         } catch (RestClientException ex) {
             log.warn("BPMN task complete notify failed for {}: {}", bpmnTaskId, ex.getMessage());
             return BpmnAdvanceResponse.empty();
+        }
+    }
+
+    @Override
+    public BpmnAdvanceResponse correlateMessage(String messageName, BpmnMessageCorrelateRequest request) {
+        try {
+            ResponseEntity<Map<String, Object>> entity =
+                    restClient
+                            .post()
+                            .uri("/messages/{messageName}/correlate", messageName)
+                            .body(request)
+                            .retrieve()
+                            .toEntity(new ParameterizedTypeReference<>() {});
+            Map<String, Object> body = entity.getBody();
+            if (body == null) {
+                throw new DownstreamServiceException(
+                        "BPMN message correlate returned an empty response for " + messageName, 502);
+            }
+            String executionId =
+                    body.get("execution_id") != null ? String.valueOf(body.get("execution_id")) : null;
+            boolean completed =
+                    Boolean.TRUE.equals(body.get("process_completed"))
+                            || "true".equalsIgnoreCase(String.valueOf(body.getOrDefault("process_completed", "")));
+            Map<String, Object> variables = mapOrEmpty(body.get("variables"));
+            return new BpmnAdvanceResponse(executionId, taskList(body.get("tasks")), variables, completed);
+        } catch (RestClientException ex) {
+            log.warn("BPMN message correlate failed for {}: {}", messageName, ex.getMessage());
+            throw new DownstreamServiceException(
+                    "BPMN message correlate failed for " + messageName + ": " + ex.getMessage(), 502);
         }
     }
 

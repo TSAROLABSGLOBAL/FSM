@@ -230,8 +230,9 @@ Central **`ClosurePolicy`** (`wfm.fsm.closure`, off by default via `WFM_CLOSURE_
 | Assets reconciled | `require-assets-reconciled` | false | Every reservation installed/returned/released/unavailable |
 | Inventory sync | `require-inventory-sync` | true | `output_data.inventory_sync.status` is `synced` or `skipped` (inventory provider on) |
 | Sibling tasks | `require-sibling-tasks-terminal` | true | Process/order close only when all sibling tasks are terminal |
+| External test results | `require-external-results` | false | Acceptance-task and work-order close require every mapped evidence slot to have a `linked` result on the same work order and task with status `passed`. `failed` and `error` block with `EXTERNAL_RESULT_FAILED`; a missing result blocks with `EXTERNAL_RESULT_MISSING`. |
 
-Blocked completions set `operational_phase=exception` and `output_data.closure_hold.reason_codes` (e.g. `EVIDENCE_INCOMPLETE`, `ASSETS_NOT_RECONCILED`). Status **`waived`** counts as terminal when `allow-waived-tasks=true` (default).
+Blocked completions set `operational_phase=exception` and `output_data.closure_hold.reason_codes` (e.g. `EVIDENCE_INCOMPLETE`, `ASSETS_NOT_RECONCILED`, `EXTERNAL_RESULT_MISSING`). Status **`waived`** counts as terminal when `allow-waived-tasks=true` (default). Closure evaluations are recorded in `closure_audit_events`.
 
 ---
 

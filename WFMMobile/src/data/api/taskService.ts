@@ -595,7 +595,130 @@ export const taskService = {
         const resp = await processApiClient.post<any[]>(`/task-instances/${taskId}/materials/release`);
         return parseTaskMaterials(resp.data);
     },
+
+    /**
+     * Newest external test result linked to the task. Returns null when the task
+     * has no linked results (HTTP 404) or the app is in mock mode.
+     */
+    async getLatestExternalTestResult(taskId: string): Promise<ExternalTestResult | null> {
+        if (isMockMode()) return null;
+        try {
+            const resp = await processApiClient.get<any>(
+                `/task-instances/${encodeURIComponent(taskId)}/test-results/latest`,
+            );
+            return mapExternalTestResult(resp.data);
+        } catch (err: any) {
+            if (err?.response?.status === 404) return null;
+            throw err;
+        }
+    },
 };
+
+export interface TestMeasurement {
+    name?: string;
+    value?: unknown;
+    unit?: string | null;
+    lowerLimit?: number | string | null;
+    upperLimit?: number | string | null;
+    status?: string | null;
+}
+
+export interface TestDevice {
+    model?: string | null;
+    manufacturer?: string | null;
+    serialNumber?: string | null;
+    firmwareVersion?: string | null;
+    calibrationDate?: string | null;
+}
+
+export interface TestDocument {
+    fileName?: string | null;
+    contentType?: string | null;
+    url?: string | null;
+    sizeBytes?: number | null;
+}
+
+export interface ExternalTestResult {
+    resultId?: string;
+    externalResultId?: string;
+    sourceSystem?: string;
+    workOrderId?: string;
+    externalOrderId?: string | null;
+    taskId?: string;
+    testType?: string;
+    taskDefinitionId?: string | null;
+    evidenceSlot?: string | null;
+    status?: string;
+    linkStatus?: string;
+    measuredAt?: string;
+    receivedAt?: string;
+    idempotencyKey?: string | null;
+    correlationId?: string | null;
+    results?: TestMeasurement[] | null;
+    device?: TestDevice | null;
+    document?: TestDocument | null;
+    attributes?: Record<string, unknown> | null;
+    evidenceStatus?: string | null;
+    documentStatus?: string | null;
+    documentId?: string | null;
+}
+
+function mapExternalTestResult(raw: any): ExternalTestResult | null {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const measurements = Array.isArray(raw.results)
+        ? raw.results.map((row: any) => ({
+            name: row?.name,
+            value: row?.value,
+            unit: row?.unit ?? null,
+            lowerLimit: row?.lowerLimit ?? row?.lower_limit ?? null,
+            upperLimit: row?.upperLimit ?? row?.upper_limit ?? null,
+            status: row?.status ?? null,
+        }))
+        : [];
+    const device = raw.device && typeof raw.device === 'object' ? raw.device : null;
+    const document = raw.document && typeof raw.document === 'object' ? raw.document : null;
+    return {
+        resultId: raw.resultId ?? raw.result_id,
+        externalResultId: raw.externalResultId ?? raw.external_result_id,
+        sourceSystem: raw.sourceSystem ?? raw.source_system,
+        workOrderId: raw.workOrderId ?? raw.work_order_id,
+        externalOrderId: raw.externalOrderId ?? raw.external_order_id ?? null,
+        taskId: raw.taskId ?? raw.task_id,
+        testType: raw.testType ?? raw.test_type,
+        taskDefinitionId: raw.taskDefinitionId ?? raw.task_definition_id ?? null,
+        evidenceSlot: raw.evidenceSlot ?? raw.evidence_slot ?? null,
+        status: raw.status,
+        linkStatus: raw.linkStatus ?? raw.link_status,
+        measuredAt: raw.measuredAt ?? raw.measured_at,
+        receivedAt: raw.receivedAt ?? raw.received_at,
+        idempotencyKey: raw.idempotencyKey ?? raw.idempotency_key ?? null,
+        correlationId: raw.correlationId ?? raw.correlation_id ?? null,
+        results: measurements,
+        device: device
+            ? {
+                model: device.model ?? null,
+                manufacturer: device.manufacturer ?? null,
+                serialNumber: device.serialNumber ?? device.serial_number ?? null,
+                firmwareVersion: device.firmwareVersion ?? device.firmware_version ?? null,
+                calibrationDate: device.calibrationDate ?? device.calibration_date ?? null,
+            }
+            : null,
+        document: document
+            ? {
+                fileName: document.fileName ?? document.file_name ?? null,
+                contentType: document.contentType ?? document.content_type ?? null,
+                url: document.url ?? null,
+                sizeBytes: document.sizeBytes ?? document.size_bytes ?? null,
+            }
+            : null,
+        attributes: raw.attributes && typeof raw.attributes === 'object' && !Array.isArray(raw.attributes)
+            ? raw.attributes
+            : null,
+        evidenceStatus: raw.evidenceStatus ?? raw.evidence_status ?? null,
+        documentStatus: raw.documentStatus ?? raw.document_status ?? null,
+        documentId: raw.documentId ?? raw.document_id ?? null,
+    };
+}
 
 /** An available material from the inventory search. {@code quantity} is the available stock. */
 export interface InventoryMaterial {

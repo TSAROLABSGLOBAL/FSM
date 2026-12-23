@@ -1,6 +1,9 @@
 package com.wfm.integrated.bpmn;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.wfm.integrated.common.exception.DownstreamServiceException;
 
 import com.wfm.integrated.bpmn.dto.BpmnCancelRequest;
 import com.wfm.integrated.bpmn.dto.BpmnStartRequest;
@@ -75,5 +78,34 @@ class SpiffBpmnEngineClientTest {
         server.enqueue(new MockResponse().setResponseCode(200));
         client.cancelExecution("e9", new BpmnCancelRequest("reason", "default"));
         assertThat(server.takeRequest().getPath()).isEqualTo("/executions/e9/cancel");
+    }
+
+    @Test
+    void correlateMessage_callsMessagesCorrelate() throws InterruptedException {
+        server.enqueue(
+                new MockResponse()
+                        .setBody(
+                                "{\"execution_id\":\"e3\",\"tasks\":[{\"bpmn_task_id\":\"fiber_acceptance_test\"}],\"process_completed\":false}")
+                        .addHeader("Content-Type", "application/json"));
+        var advance =
+                client.correlateMessage(
+                        "externalTestResultReceived",
+                        new com.wfm.integrated.bpmn.dto.BpmnMessageCorrelateRequest(
+                                "i1", "e3", Map.of("externalResultStatus", "passed"), "default", "fsm"));
+        assertThat(server.takeRequest().getPath()).isEqualTo("/messages/externalTestResultReceived/correlate");
+        assertThat(advance.tasks()).hasSize(1);
+        assertThat(advance.tasks().get(0)).containsEntry("bpmn_task_id", "fiber_acceptance_test");
+    }
+
+    @Test
+    void correlateMessage_engineFailure_throwsForRetry() {
+        server.enqueue(new MockResponse().setResponseCode(503));
+        assertThatThrownBy(
+                        () ->
+                                client.correlateMessage(
+                                        "externalTestResultReceived",
+                                        new com.wfm.integrated.bpmn.dto.BpmnMessageCorrelateRequest(
+                                                "i1", "e3", Map.of(), "default", "fsm")))
+                .isInstanceOf(DownstreamServiceException.class);
     }
 }

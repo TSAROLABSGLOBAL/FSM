@@ -14,6 +14,7 @@
     - Each activity carries required skills / role; assignment happens when that activity activates
     - Feasibility is decomposed into role-specific steps (field / civil / network / approval)
   -->
+  <bpmn:message id="Message_externalTestResultReceived" name="externalTestResultReceived"/>
   <bpmn:process id="fsm_activity_routed" name="FSM activity-routed (by request type)" isExecutable="true">
     <bpmn:extensionElements>
       <camunda:properties>
@@ -105,6 +106,27 @@
         </camunda:properties>
       </bpmn:extensionElements>
     </bpmn:userTask>
+    <bpmn:intermediateCatchEvent id="externalTestResultReceived" name="externalTestResultReceived">
+      <bpmn:messageEventDefinition id="MsgDef_externalTestResultReceived"
+                                   messageRef="Message_externalTestResultReceived"/>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:exclusiveGateway id="gw_external_test_result" name="External test result?" default="flow_external_error"/>
+    <bpmn:userTask id="fiber_acceptance_test" name="Fiber acceptance test"
+                   camunda:candidateGroups="field_technician">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_technician"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
+    <bpmn:userTask id="fiber_acceptance_retest" name="Retest after failed acceptance"
+                   camunda:candidateGroups="field_technician">
+      <bpmn:extensionElements>
+        <camunda:properties>
+          <camunda:property name="wfm.requiredSkills" value="field_technician"/>
+        </camunda:properties>
+      </bpmn:extensionElements>
+    </bpmn:userTask>
     <bpmn:serviceTask id="vision_gate" name="Vision gate" camunda:topic="wfm.vision"/>
     <bpmn:serviceTask id="evidence_audit" name="AI evidence audit" camunda:topic="wfm.evidenceAudit"/>
     <bpmn:exclusiveGateway id="gw_audit" name="AI audit result" default="flow_manual_audit"/>
@@ -167,7 +189,17 @@
     <bpmn:sequenceFlow id="f_inst_1" sourceRef="install_design" targetRef="install_bom_assets"/>
     <bpmn:sequenceFlow id="f_inst_2" sourceRef="install_bom_assets" targetRef="install_field"/>
     <bpmn:sequenceFlow id="f_inst_3" sourceRef="install_field" targetRef="install_photos"/>
-    <bpmn:sequenceFlow id="f_inst_4" sourceRef="install_photos" targetRef="vision_gate"/>
+    <bpmn:sequenceFlow id="f_inst_4" sourceRef="install_photos" targetRef="externalTestResultReceived"/>
+    <bpmn:sequenceFlow id="f_catch_to_gw" sourceRef="externalTestResultReceived" targetRef="gw_external_test_result"/>
+    <bpmn:sequenceFlow id="flow_external_passed" name="Passed" sourceRef="gw_external_test_result" targetRef="fiber_acceptance_test">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${externalResultStatus == 'passed'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_external_failed" name="Failed" sourceRef="gw_external_test_result" targetRef="fiber_acceptance_retest">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${externalResultStatus == 'failed'}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="flow_external_error" name="Error" sourceRef="gw_external_test_result" targetRef="manual_audit"/>
+    <bpmn:sequenceFlow id="f_acceptance" sourceRef="fiber_acceptance_test" targetRef="vision_gate"/>
+    <bpmn:sequenceFlow id="f_retest" sourceRef="fiber_acceptance_retest" targetRef="externalTestResultReceived"/>
     <bpmn:sequenceFlow id="f_inst_5" sourceRef="vision_gate" targetRef="evidence_audit"/>
     <bpmn:sequenceFlow id="f_inst_6" sourceRef="evidence_audit" targetRef="gw_audit"/>
     <bpmn:sequenceFlow id="flow_audit_pass" sourceRef="gw_audit" targetRef="inventory_sync">
@@ -206,14 +238,18 @@
       <bpmndi:BPMNShape id="Shape_install_bom_assets" bpmnElement="install_bom_assets"><dc:Bounds x="590" y="280" width="150" height="70"/></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_install_field" bpmnElement="install_field"><dc:Bounds x="780" y="280" width="150" height="70"/></bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_install_photos" bpmnElement="install_photos"><dc:Bounds x="970" y="280" width="150" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_vision_gate" bpmnElement="vision_gate"><dc:Bounds x="1160" y="280" width="120" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_evidence_audit" bpmnElement="evidence_audit"><dc:Bounds x="1320" y="280" width="130" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_gw_audit" bpmnElement="gw_audit" isMarkerVisible="true"><dc:Bounds x="1490" y="290" width="50" height="50"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_manual_audit" bpmnElement="manual_audit"><dc:Bounds x="1480" y="380" width="140" height="60"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_inventory_sync" bpmnElement="inventory_sync"><dc:Bounds x="1580" y="280" width="120" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_closure_check" bpmnElement="closure_check"><dc:Bounds x="1740" y="280" width="120" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_crm_install_done" bpmnElement="crm_install_done"><dc:Bounds x="1900" y="280" width="150" height="70"/></bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Shape_end_install" bpmnElement="end_install"><dc:Bounds x="2090" y="297" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_externalTestResultReceived" bpmnElement="externalTestResultReceived"><dc:Bounds x="1160" y="297" width="36" height="36"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_external_test_result" bpmnElement="gw_external_test_result" isMarkerVisible="true"><dc:Bounds x="1235" y="290" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_fiber_acceptance_test" bpmnElement="fiber_acceptance_test"><dc:Bounds x="1325" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_fiber_acceptance_retest" bpmnElement="fiber_acceptance_retest"><dc:Bounds x="1325" y="180" width="160" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_vision_gate" bpmnElement="vision_gate"><dc:Bounds x="1515" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_evidence_audit" bpmnElement="evidence_audit"><dc:Bounds x="1675" y="280" width="130" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_gw_audit" bpmnElement="gw_audit" isMarkerVisible="true"><dc:Bounds x="1845" y="290" width="50" height="50"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_manual_audit" bpmnElement="manual_audit"><dc:Bounds x="1835" y="380" width="140" height="60"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_inventory_sync" bpmnElement="inventory_sync"><dc:Bounds x="1935" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_closure_check" bpmnElement="closure_check"><dc:Bounds x="2095" y="280" width="120" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_crm_install_done" bpmnElement="crm_install_done"><dc:Bounds x="2255" y="280" width="150" height="70"/></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_end_install" bpmnElement="end_install"><dc:Bounds x="2445" y="297" width="36" height="36"/></bpmndi:BPMNShape>
 
       <!-- Maintenance row (bottom) -->
       <bpmndi:BPMNShape id="Shape_maint_diagnose" bpmnElement="maint_diagnose"><dc:Bounds x="400" y="500" width="160" height="70"/></bpmndi:BPMNShape>
@@ -239,14 +275,20 @@
       <bpmndi:BPMNEdge id="Edge_f_inst_2" bpmnElement="f_inst_2"><di:waypoint x="740" y="315"/><di:waypoint x="780" y="315"/></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_f_inst_3" bpmnElement="f_inst_3"><di:waypoint x="930" y="315"/><di:waypoint x="970" y="315"/></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_f_inst_4" bpmnElement="f_inst_4"><di:waypoint x="1120" y="315"/><di:waypoint x="1160" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_5" bpmnElement="f_inst_5"><di:waypoint x="1280" y="315"/><di:waypoint x="1320" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_6" bpmnElement="f_inst_6"><di:waypoint x="1450" y="315"/><di:waypoint x="1490" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_flow_audit_pass" bpmnElement="flow_audit_pass"><di:waypoint x="1540" y="315"/><di:waypoint x="1580" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_flow_manual_audit" bpmnElement="flow_manual_audit"><di:waypoint x="1515" y="340"/><di:waypoint x="1515" y="410"/><di:waypoint x="1480" y="410"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_7" bpmnElement="f_inst_7"><di:waypoint x="1550" y="410"/><di:waypoint x="1640" y="410"/><di:waypoint x="1640" y="350"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_8" bpmnElement="f_inst_8"><di:waypoint x="1700" y="315"/><di:waypoint x="1740" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_9" bpmnElement="f_inst_9"><di:waypoint x="1860" y="315"/><di:waypoint x="1900" y="315"/></bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Edge_f_inst_10" bpmnElement="f_inst_10"><di:waypoint x="2050" y="315"/><di:waypoint x="2090" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_catch_to_gw" bpmnElement="f_catch_to_gw"><di:waypoint x="1196" y="315"/><di:waypoint x="1235" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_external_passed" bpmnElement="flow_external_passed"><di:waypoint x="1285" y="315"/><di:waypoint x="1325" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_external_failed" bpmnElement="flow_external_failed"><di:waypoint x="1260" y="290"/><di:waypoint x="1260" y="215"/><di:waypoint x="1325" y="215"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_external_error" bpmnElement="flow_external_error"><di:waypoint x="1260" y="340"/><di:waypoint x="1260" y="410"/><di:waypoint x="1835" y="410"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_acceptance" bpmnElement="f_acceptance"><di:waypoint x="1475" y="315"/><di:waypoint x="1515" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_retest" bpmnElement="f_retest"><di:waypoint x="1325" y="215"/><di:waypoint x="1178" y="215"/><di:waypoint x="1178" y="297"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_5" bpmnElement="f_inst_5"><di:waypoint x="1635" y="315"/><di:waypoint x="1675" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_6" bpmnElement="f_inst_6"><di:waypoint x="1805" y="315"/><di:waypoint x="1845" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_audit_pass" bpmnElement="flow_audit_pass"><di:waypoint x="1895" y="315"/><di:waypoint x="1935" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_flow_manual_audit" bpmnElement="flow_manual_audit"><di:waypoint x="1870" y="340"/><di:waypoint x="1870" y="410"/><di:waypoint x="1835" y="410"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_7" bpmnElement="f_inst_7"><di:waypoint x="1905" y="410"/><di:waypoint x="1995" y="410"/><di:waypoint x="1995" y="350"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_8" bpmnElement="f_inst_8"><di:waypoint x="2055" y="315"/><di:waypoint x="2095" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_9" bpmnElement="f_inst_9"><di:waypoint x="2215" y="315"/><di:waypoint x="2255" y="315"/></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_f_inst_10" bpmnElement="f_inst_10"><di:waypoint x="2405" y="315"/><di:waypoint x="2445" y="315"/></bpmndi:BPMNEdge>
 
       <bpmndi:BPMNEdge id="Edge_f_maint_1" bpmnElement="f_maint_1"><di:waypoint x="560" y="535"/><di:waypoint x="610" y="535"/></bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_f_maint_2" bpmnElement="f_maint_2"><di:waypoint x="780" y="535"/><di:waypoint x="830" y="535"/></bpmndi:BPMNEdge>

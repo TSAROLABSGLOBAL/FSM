@@ -94,4 +94,58 @@ class BpmnProcessGraphTest {
                         "ai_audit", Map.of("evidenceAuditDecision", "FAIL"), true, true);
         assertThat(fail.get(0).get("bpmn_task_id")).isEqualTo("manual");
     }
+
+    @Test
+    void messageCatch_stopsUntilCorrelated() {
+        String xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="DefC" targetNamespace="http://example.com">
+                  <bpmn:message id="Message_externalTestResultReceived" name="externalTestResultReceived"/>
+                  <bpmn:process id="p" isExecutable="true">
+                    <bpmn:startEvent id="start"/>
+                    <bpmn:userTask id="photos" name="Photos"/>
+                    <bpmn:intermediateCatchEvent id="externalTestResultReceived" name="externalTestResultReceived">
+                      <bpmn:messageEventDefinition messageRef="Message_externalTestResultReceived"/>
+                    </bpmn:intermediateCatchEvent>
+                    <bpmn:exclusiveGateway id="gw" default="f_error"/>
+                    <bpmn:userTask id="fiber_acceptance_test" name="Acceptance"/>
+                    <bpmn:userTask id="fiber_acceptance_retest" name="Retest"/>
+                    <bpmn:userTask id="manual_audit" name="Manual audit"/>
+                    <bpmn:endEvent id="end"/>
+                    <bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="photos"/>
+                    <bpmn:sequenceFlow id="f2" sourceRef="photos" targetRef="externalTestResultReceived"/>
+                    <bpmn:sequenceFlow id="f3" sourceRef="externalTestResultReceived" targetRef="gw"/>
+                    <bpmn:sequenceFlow id="f_pass" sourceRef="gw" targetRef="fiber_acceptance_test">
+                      <bpmn:conditionExpression>${externalResultStatus == 'passed'}</bpmn:conditionExpression>
+                    </bpmn:sequenceFlow>
+                    <bpmn:sequenceFlow id="f_fail" sourceRef="gw" targetRef="fiber_acceptance_retest">
+                      <bpmn:conditionExpression>${externalResultStatus == 'failed'}</bpmn:conditionExpression>
+                    </bpmn:sequenceFlow>
+                    <bpmn:sequenceFlow id="f_error" sourceRef="gw" targetRef="manual_audit"/>
+                    <bpmn:sequenceFlow id="f4" sourceRef="fiber_acceptance_test" targetRef="end"/>
+                    <bpmn:sequenceFlow id="f5" sourceRef="fiber_acceptance_retest" targetRef="end"/>
+                    <bpmn:sequenceFlow id="f6" sourceRef="manual_audit" targetRef="end"/>
+                  </bpmn:process>
+                </bpmn:definitions>
+                """;
+        BpmnProcessGraph graph = parser.parseGraph(xml);
+        List<Map<String, Object>> waiting = graph.nextTasksAfter("photos", Map.of(), true, true);
+        assertThat(waiting).hasSize(1);
+        assertThat(waiting.get(0).get("bpmn_task_id")).isEqualTo("externalTestResultReceived");
+        assertThat(waiting.get(0).get("message_name")).isEqualTo("externalTestResultReceived");
+
+        List<Map<String, Object>> passed = graph.nextTasksAfter(
+                "externalTestResultReceived", Map.of("externalResultStatus", "passed"), true, true);
+        assertThat(passed.get(0).get("bpmn_task_id")).isEqualTo("fiber_acceptance_test");
+
+        List<Map<String, Object>> failed = graph.nextTasksAfter(
+                "externalTestResultReceived", Map.of("externalResultStatus", "failed"), true, true);
+        assertThat(failed.get(0).get("bpmn_task_id")).isEqualTo("fiber_acceptance_retest");
+
+        List<Map<String, Object>> error = graph.nextTasksAfter(
+                "externalTestResultReceived", Map.of("externalResultStatus", "error"), true, true);
+        assertThat(error.get(0).get("bpmn_task_id")).isEqualTo("manual_audit");
+    }
 }

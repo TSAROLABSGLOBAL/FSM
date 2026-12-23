@@ -3,6 +3,7 @@ package com.wfm.integrated.process.service;
 import com.wfm.integrated.bpmn.BpmnEngineClient;
 import com.wfm.integrated.bpmn.dto.BpmnAdvanceResponse;
 import com.wfm.integrated.bpmn.dto.BpmnCancelRequest;
+import com.wfm.integrated.bpmn.dto.BpmnMessageCorrelateRequest;
 import com.wfm.integrated.bpmn.dto.BpmnStartRequest;
 import com.wfm.integrated.bpmn.dto.BpmnStartResponse;
 import com.wfm.integrated.bpmn.dto.BpmnTaskCompleteRequest;
@@ -24,6 +25,9 @@ import com.wfm.integrated.integration.inventory.dto.ResourceDto;
 import com.wfm.integrated.integration.inventory.dto.ResourceRef;
 import com.wfm.integrated.integration.order.OrderIntegrationClient;
 import com.wfm.integrated.integration.planning.PlanningCoordinationService;
+import com.wfm.integrated.integration.testresult.ExternalTestResultBpmn;
+import com.wfm.integrated.integration.testresult.ExternalTestResultBpmnSignalService;
+import com.wfm.integrated.integration.testresult.PendingExternalResultAttacher;
 import com.wfm.integrated.integration.vendor.VendorServiceClient;
 import com.wfm.integrated.inventory.AssetCustodyService;
 import com.wfm.integrated.inventory.AssetInventorySyncService;
@@ -74,6 +78,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -129,6 +134,8 @@ public class ProcessService {
     private final TaskEvaluationService taskEvaluationService;
     private final BpmnServiceTaskDispatcher serviceTaskDispatcher;
     private final BpmnOrchestrationMode bpmnOrchestrationMode;
+    private PendingExternalResultAttacher pendingExternalResultAttacher;
+    private ExternalTestResultBpmnSignalService bpmnSignalService;
 
     private static final String REJECTED_TECHS_KEY = "rejected_technician_ids";
 
@@ -328,6 +335,7 @@ public class ProcessService {
             instance.setTasks(createdTaskIds);
             instance.setUpdatedAt(Instant.now());
             processRepository.save(instance);
+            handleExternalTestResultWait(instance, tenantId, blueprints);
 
             return new ProcessExecutionResponse(
                     instance.getId(),
@@ -618,6 +626,7 @@ public class ProcessService {
             String taskId, String tenantId, Map<String, Object> outputData, String notes) {
         TaskInstanceDocument task = findTask(taskId, tenantId);
         ProcessOrchestrationSettings settings = settingsForProcess(task.getProcessInstanceId());
+        assertAcceptanceReadyForCompletion(task);
         assertPlanningApprovedForCompletion(task);
         if (settings.enforceTaskSequence()) {
             SequenceCheck sequence = canCompleteInSequence(task, tenantId);
@@ -633,7 +642,10 @@ public class ProcessService {
         evidenceValidationService.validateForCompletion(resolveActivityType(task), evidence);
         assertFaultyDeviceWarehouseReturn(task, tenantId, evidence);
         Map<String, Object> normalizedOutput =
-                EvidencePayload.mergeIntoOutputData(outputData, evidence);
+                EvidencePayload.mergeIntoOutputData(
+                        outputData,
+                        evidence.withExternalTestResultsFrom(
+                                EvidencePayload.fromOutputData(task.getOutputData())));
 
         // Merge prior task output so manual_audit / evidence_audit survive a thin complete payload
         if (task.getOutputData() != null) {
@@ -784,6 +796,10 @@ public class ProcessService {
             } else {
                 activateNextPendingTask(task.getProcessInstanceId(), tenantId);
             }
+            List<Map<String, Object>> nextAfterComplete = advance.tasks();
+            processRepository
+                    .findById(task.getProcessInstanceId())
+                    .ifPresent(p -> handleExternalTestResultWait(p, tenantId, nextAfterComplete));
             if (advance.processCompleted()) {
                 processRepository
                         .findById(task.getProcessInstanceId())
@@ -895,6 +911,10 @@ public class ProcessService {
             } else {
                 activateNextPendingTask(task.getProcessInstanceId(), tenantId);
             }
+            List<Map<String, Object>> nextAfterPlanning = advance.tasks();
+            processRepository
+                    .findById(task.getProcessInstanceId())
+                    .ifPresent(p -> handleExternalTestResultWait(p, tenantId, nextAfterPlanning));
             if (advance.processCompleted()) {
                 processRepository
                         .findById(task.getProcessInstanceId())
@@ -1364,6 +1384,7 @@ public class ProcessService {
                                 }
                                 String bpmnId = stringVal(blueprint.get("bpmn_task_id"));
                                 if (bpmnId != null && knownIds.contains(bpmnId)) {
+                                    reopenTerminalTask(existing, bpmnId, tenantId);
                                     continue;
                                 }
                                 TaskInstanceDocument created =
@@ -1464,12 +1485,27 @@ public class ProcessService {
         return evidenceAuditProperties != null && evidenceAuditProperties.enabled();
     }
 
+    static boolean isMessageCatchBlueprint(Map<String, Object> taskData) {
+        if (taskData == null) {
+            return false;
+        }
+        if (Boolean.TRUE.equals(taskData.get("wait"))) {
+            return true;
+        }
+        String type = stringVal(taskData.getOrDefault("task_type", "")).toLowerCase(Locale.ROOT).replace('-', '_');
+        return type.contains("catch") || type.contains("intermediate_catch");
+    }
+
     private static boolean isFieldTaskBlueprint(Map<String, Object> taskData) {
+        if (isMessageCatchBlueprint(taskData)) {
+            return false;
+        }
         String type = stringVal(taskData.getOrDefault("task_type", "user_task")).toLowerCase().replace('-', '_');
         return !type.contains("service")
                 && !type.contains("script")
                 && !type.contains("send")
-                && !type.contains("business_rule");
+                && !type.contains("business_rule")
+                && !type.contains("receive");
     }
 
     private static Map<String, Object> copyBlueprint(Map<String, Object> taskData) {
@@ -1489,7 +1525,267 @@ public class ProcessService {
             planningCoordinationService.onTaskCreated(saved);
             saved = taskRepository.findById(saved.getId()).orElse(saved);
         }
+        if (pendingExternalResultAttacher != null) {
+            pendingExternalResultAttacher.onTaskCreated(saved);
+        }
         return saved;
+    }
+
+    @Autowired(required = false)
+    void setPendingExternalResultAttacher(PendingExternalResultAttacher pendingExternalResultAttacher) {
+        this.pendingExternalResultAttacher = pendingExternalResultAttacher;
+    }
+
+    public boolean isWaitingForExternalTestResult(String processInstanceId) {
+        if (processInstanceId == null) {
+            return false;
+        }
+        return processRepository.findById(processInstanceId).map(this::isWaitingForExternalTestResult).orElse(false);
+    }
+
+    /**
+     * Correlates {@code externalTestResultReceived} and advances the waiting process. Does not
+     * complete the acceptance user task; technicians still finish it through {@link #completeTask}.
+     */
+    @Transactional
+    public BpmnAdvanceResponse correlateExternalTestResult(
+            String processInstanceId, String tenantId, Map<String, Object> variables) {
+        ProcessInstanceDocument process =
+                processRepository
+                        .findById(processInstanceId)
+                        .filter(p -> tenantId.equals(p.getTenantId()))
+                        .orElseThrow(() -> new ResourceNotFoundException("Process instance not found"));
+        if (!isWaitingForExternalTestResult(process)) {
+            throw new BusinessRuleViolationException(
+                    "Process instance " + processInstanceId + " is not waiting for an external test result");
+        }
+        ProcessOrchestrationSettings settings = settingsOf(process);
+        boolean evaluateGateways =
+                bpmnOrchestrationMode.evaluateGateways(settings.shouldEvaluateGatewayConditions());
+        Map<String, Object> engineVars =
+                settings.applyEngineVariables(
+                        variables != null ? variables : Map.of(),
+                        evidenceAuditEnvironmentEnabled(),
+                        evaluateGateways);
+        Map<String, Object> input =
+                process.getInputData() != null ? new HashMap<>(process.getInputData()) : new HashMap<>();
+        input.putAll(engineVars);
+        process.setInputData(input);
+
+        BpmnAdvanceResponse advance =
+                bpmnEngineClient.correlateMessage(
+                        ExternalTestResultBpmn.MESSAGE_NAME,
+                        new BpmnMessageCorrelateRequest(
+                                process.getId(),
+                                process.getExecutionId(),
+                                input,
+                                tenantId,
+                                process.getProcessId()));
+        if (advance == null) {
+            throw new BusinessRuleViolationException("BPMN engine did not accept the external test result message");
+        }
+
+        clearExternalTestResultWait(process);
+        String status = stringVal(engineVars.get(ExternalTestResultBpmn.VAR_STATUS));
+        if ("failed".equalsIgnoreCase(status) || "error".equalsIgnoreCase(status)) {
+            cancelOpenAcceptanceTasks(process, tenantId, status);
+        }
+
+        if (bpmnOrchestrationMode.drainServiceTasks()
+                && serviceTaskDispatcher != null
+                && advance.hasNextTasks()) {
+            advance =
+                    serviceTaskDispatcher.drainServiceTasks(
+                            process, null, tenantId, advance.tasks(), input);
+        }
+        if (settings.materializeOnActivation() && advance.hasNextTasks()) {
+            activateEngineTasks(process.getId(), tenantId, advance.tasks());
+        }
+        ProcessInstanceDocument refreshed = processRepository.findById(process.getId()).orElse(process);
+        handleExternalTestResultWait(refreshed, tenantId, advance.tasks());
+        if (advance.processCompleted()) {
+            checkAndCompleteProcess(process.getId(), tenantId);
+        }
+        syncOrderEmbeddedView(process.getId(), tenantId);
+        return advance;
+    }
+
+    private void assertAcceptanceReadyForCompletion(TaskInstanceDocument task) {
+        if (task == null
+                || !ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION.equals(task.getTaskDefinitionId())) {
+            return;
+        }
+        if (isWaitingForExternalTestResult(task.getProcessInstanceId())) {
+            throw new BusinessRuleViolationException(
+                    "Acceptance task cannot be completed until the external test result is received.");
+        }
+    }
+
+    private void handleExternalTestResultWait(
+            ProcessInstanceDocument process, String tenantId, List<Map<String, Object>> nextTasks) {
+        if (process == null) {
+            return;
+        }
+        Map<String, Object> catchBlueprint = firstCatchBlueprint(nextTasks);
+        if (catchBlueprint == null) {
+            return;
+        }
+        Map<String, Object> executionData =
+                process.getExecutionData() != null ? new HashMap<>(process.getExecutionData()) : new HashMap<>();
+        Map<String, Object> wait = new LinkedHashMap<>();
+        wait.put("messageName", ExternalTestResultBpmn.MESSAGE_NAME);
+        wait.put(
+                "catchEventId",
+                stringVal(catchBlueprint.getOrDefault("bpmn_task_id", ExternalTestResultBpmn.CATCH_EVENT_ID)));
+        wait.put("acceptanceTaskDefinitionId", ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION);
+        executionData.put(ExternalTestResultBpmn.WAIT_KEY, wait);
+        process.setExecutionData(executionData);
+        process.setCurrentState(ExternalTestResultBpmn.CATCH_EVENT_ID);
+        process.setUpdatedAt(Instant.now());
+        processRepository.save(process);
+        TaskInstanceDocument acceptance = ensureAcceptanceTaskOpen(process, tenantId);
+        scheduleSignalReadyResults(acceptance);
+    }
+
+    private TaskInstanceDocument ensureAcceptanceTaskOpen(ProcessInstanceDocument process, String tenantId) {
+        List<TaskInstanceDocument> existing =
+                taskRepository.findByProcessInstanceIdAndTenantId(process.getId(), tenantId);
+        Optional<TaskInstanceDocument> open =
+                existing.stream()
+                        .filter(task -> ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION.equals(
+                                task.getTaskDefinitionId()))
+                        .filter(task -> !isClosedTaskStatus(task.getStatus()))
+                        .findFirst();
+        if (open.isPresent()) {
+            return open.get();
+        }
+        Optional<TaskInstanceDocument> terminal =
+                existing.stream()
+                        .filter(task -> ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION.equals(
+                                task.getTaskDefinitionId()))
+                        .findFirst();
+        if (terminal.isPresent()) {
+            TaskInstanceDocument task = terminal.get();
+            applyStatusAndPhase(task, "pending");
+            task.setActualEnd(null);
+            task.setErrorMessage(null);
+            task.setUpdatedAt(Instant.now());
+            taskRepository.save(task);
+            if (pendingExternalResultAttacher != null) {
+                pendingExternalResultAttacher.onTaskCreated(task);
+            }
+            return task;
+        }
+        Map<String, Object> blueprint = new LinkedHashMap<>();
+        blueprint.put("bpmn_task_id", ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION);
+        blueprint.put("task_definition_id", ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION);
+        blueprint.put("name", "Fiber acceptance test");
+        blueprint.put("task_type", "user_task");
+        blueprint.put("required_skills", List.of("field_technician"));
+        TaskInstanceDocument created =
+                createTaskFromBlueprint(process, blueprint, process.getInputData(), tenantId);
+        List<String> taskIds = process.getTasks() != null ? new ArrayList<>(process.getTasks()) : new ArrayList<>();
+        taskIds.add(created.getId());
+        process.setTasks(taskIds);
+        process.setUpdatedAt(Instant.now());
+        processRepository.save(process);
+        Object autoAssign =
+                process.getExecutionData() != null
+                        ? process.getExecutionData().get(ProcessOrchestrationSettings.AUTO_ASSIGN_EFFECTIVE_KEY)
+                        : null;
+        if (Boolean.TRUE.equals(autoAssign)) {
+            smartAutoAssign(created.getId(), tenantId);
+        }
+        return created;
+    }
+
+    @Autowired(required = false)
+    @Lazy
+    void setBpmnSignalService(ExternalTestResultBpmnSignalService bpmnSignalService) {
+        this.bpmnSignalService = bpmnSignalService;
+    }
+
+    private void scheduleSignalReadyResults(TaskInstanceDocument task) {
+        if (bpmnSignalService == null || task == null || task.getId() == null) {
+            return;
+        }
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                    new org.springframework.transaction.support.TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            bpmnSignalService.signalReadyResultsForTask(task.getId());
+                        }
+                    });
+        } else {
+            bpmnSignalService.signalReadyResultsForTask(task.getId());
+        }
+    }
+
+    private void cancelOpenAcceptanceTasks(ProcessInstanceDocument process, String tenantId, String status) {
+        taskRepository.findByProcessInstanceIdAndTenantId(process.getId(), tenantId).stream()
+                .filter(task -> ExternalTestResultBpmn.ACCEPTANCE_TASK_DEFINITION.equals(task.getTaskDefinitionId()))
+                .filter(task -> !isClosedTaskStatus(task.getStatus()))
+                .forEach(
+                        task -> {
+                            applyStatusAndPhase(task, "cancelled");
+                            task.setErrorMessage("External test result " + status);
+                            task.setUpdatedAt(Instant.now());
+                            taskRepository.save(task);
+                        });
+    }
+
+    private void reopenTerminalTask(List<TaskInstanceDocument> existing, String bpmnId, String tenantId) {
+        existing.stream()
+                .filter(task -> bpmnId.equals(task.getBpmnTaskId()))
+                .filter(task -> isClosedTaskStatus(task.getStatus()))
+                .findFirst()
+                .ifPresent(
+                        task -> {
+                            applyStatusAndPhase(task, "pending");
+                            task.setActualEnd(null);
+                            task.setErrorMessage(null);
+                            task.setUpdatedAt(Instant.now());
+                            taskRepository.save(task);
+                        });
+    }
+
+    private void clearExternalTestResultWait(ProcessInstanceDocument process) {
+        Map<String, Object> executionData =
+                process.getExecutionData() != null ? new HashMap<>(process.getExecutionData()) : new HashMap<>();
+        executionData.remove(ExternalTestResultBpmn.WAIT_KEY);
+        process.setExecutionData(executionData);
+        process.setUpdatedAt(Instant.now());
+        processRepository.save(process);
+    }
+
+    private boolean isWaitingForExternalTestResult(ProcessInstanceDocument process) {
+        if (process == null || process.getExecutionData() == null) {
+            return false;
+        }
+        return process.getExecutionData().get(ExternalTestResultBpmn.WAIT_KEY) instanceof Map<?, ?>;
+    }
+
+    private static Map<String, Object> firstCatchBlueprint(List<Map<String, Object>> tasks) {
+        if (tasks == null) {
+            return null;
+        }
+        for (Map<String, Object> task : tasks) {
+            if (isMessageCatchBlueprint(task)) {
+                return task;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isClosedTaskStatus(String status) {
+        if (status == null) {
+            return false;
+        }
+        String normalized = status.trim().toLowerCase(Locale.ROOT);
+        return TERMINAL_TASK_STATUSES.contains(normalized)
+                || "closed".equals(normalized)
+                || "waived".equals(normalized);
     }
 
     private TaskInstanceDocument mapTaskCreate(TaskInstanceCreate data, String tenantId) {
@@ -1684,6 +1980,18 @@ public class ProcessService {
                     "Order {} stays open: faulty device has not been confirmed returned to the warehouse",
                     orderId);
             return;
+        }
+        if ("completed".equals(orderStatus)
+                && closurePolicy != null
+                && closurePolicy.isEnabled()
+                && closurePolicy.properties().requireExternalResults()) {
+            List<TaskInstanceDocument> orderTasks = taskRepository.findByOrderIdAndTenantId(orderId, tenantId);
+            if (!closurePolicy.allowsWorkOrderClose(orderId, orderTasks)) {
+                log.info(
+                        "Order {} stays open: required external test results are missing or not passed",
+                        orderId);
+                return;
+            }
         }
         orderIntegrationClient.updateOrderStatus(orderId, orderStatus);
     }
