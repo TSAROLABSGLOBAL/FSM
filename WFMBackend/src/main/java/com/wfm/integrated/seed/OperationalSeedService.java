@@ -38,7 +38,7 @@ public class OperationalSeedService {
 
     private static final Logger log = LoggerFactory.getLogger(OperationalSeedService.class);
     private static final String TENANT = OperationalSeedData.TENANT;
-    private static final int ORDER_COUNT = 10;
+    private static final int ORDER_COUNT = OperationalSeedData.orderCount();
 
     private final OrderSpringRepository orderRepository;
     private final ProcessInstanceRepository processInstanceRepository;
@@ -153,7 +153,7 @@ public class OperationalSeedService {
             v.setAddress("100 Main St, Chicago, IL");
             v.setTenantId(TENANT);
             v.setStatus("active");
-            v.setCapabilities(List.of("Fiber", "Installation", "Repair", "Roofing", "Plumbing", "HVAC"));
+            v.setCapabilities(List.of("Fiber", "Installation", "Repair", "Coax", "Wireless", "Splicing"));
             v.setServiceAreas(List.of("Chicago", "Midwest"));
             v.setCreatedAt(now);
             v.setUpdatedAt(now);
@@ -266,7 +266,7 @@ public class OperationalSeedService {
             String orderId = IdGenerator.newId();
             Map<String, Object> payload = OperationalSeedData.buildPayload(profile, orderIndex, lat, lng);
 
-            List<TaskBlueprint> blueprints = OperationalSeedData.blueprintsForProcess(profile.processId());
+            List<TaskBlueprint> blueprints = OperationalSeedData.blueprintsForProfile(profile);
             List<String> taskStatuses = OperationalSeedData.progressiveTaskStatuses(blueprints.size(), orderIndex);
             String orderStatus = OperationalSeedData.orderStatusFromTasks(taskStatuses);
 
@@ -293,6 +293,16 @@ public class OperationalSeedService {
             process.setExternalOrderId(externalId);
             process.setStatus("completed".equals(orderStatus) ? "completed" : "in_progress");
             process.setPriority(order.getPriority());
+            process.setInputData(
+                    Map.of(
+                            "requestType",
+                            profile.requestType(),
+                            "order_id",
+                            orderId,
+                            "external_order_id",
+                            externalId,
+                            "payload",
+                            payload));
             process.setStartedAt(now.minusSeconds(1800L * orderIndex));
             process.setCreatedAt(now);
             process.setUpdatedAt(now);
@@ -329,7 +339,7 @@ public class OperationalSeedService {
                                 "city",
                                 "Chicago",
                                 "address",
-                                externalId + " — " + blueprint.name() + ", Chicago, IL");
+                                profile.street() + ", Chicago, IL — " + blueprint.name());
                 task.setLocation(taskLocation);
                 task.setInputData(
                         Map.of(

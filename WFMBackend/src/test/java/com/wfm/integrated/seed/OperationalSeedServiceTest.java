@@ -3,6 +3,7 @@ package com.wfm.integrated.seed;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -96,6 +97,7 @@ class OperationalSeedServiceTest {
         service.runSeed();
 
         verify(orderRepository).deleteAllInBatch();
+        verify(orderRepository, times(OperationalSeedData.orderCount())).save(any());
         verify(vendorRepository, atLeastOnce()).save(any());
     }
 }
