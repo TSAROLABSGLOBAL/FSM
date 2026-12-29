@@ -67,6 +67,27 @@ class OperationalSeedDataTest {
     }
 
     @Test
+    void fiberFeasibilityDemoOrders_shareProcessAndTasksWith0008() {
+        for (int orderIndex : List.of(8, 9, 10)) {
+            ServiceProfile profile = OperationalSeedData.profileForOrder(orderIndex);
+            assertThat(profile.processId()).isEqualTo(OperationalSeedData.FIBER_PROCESS_ID);
+            assertThat(OperationalSeedData.blueprintsForProfile(profile))
+                    .extracting(TaskBlueprint::name)
+                    .containsExactly(
+                            "Feasibility & site survey", "Drop fiber & splice", "ONT install & activation");
+        }
+
+        assertThat(
+                        OperationalSeedData.externalId(
+                                OperationalSeedData.profileForOrder(9), 9))
+                .isEqualTo("WFM-FIBR-2025-0009");
+        assertThat(
+                        OperationalSeedData.externalId(
+                                OperationalSeedData.profileForOrder(10), 10))
+                .isEqualTo("WFM-WLES-2025-0010");
+    }
+
+    @Test
     void processRules_areTelecomOnly() {
         assertThat(OperationalSeedData.processRules())
                 .isNotEmpty()

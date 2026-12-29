@@ -117,6 +117,11 @@ function TaskCard({ task, onPress, onStatusChange }: {
                 <StatusBadge status={task.status} />
             </View>
 
+            {task.externalOrderId || task.orderId ? (
+                <Text style={styles.cardDesc} numberOfLines={1}>
+                    Work order {task.externalOrderId ?? task.orderId}
+                </Text>
+            ) : null}
             {task.description ? <Text style={styles.cardDesc} numberOfLines={2}>{task.description}</Text> : null}
 
             {(task.requiredSkills ?? []).length > 0 ? (

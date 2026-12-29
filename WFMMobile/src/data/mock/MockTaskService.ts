@@ -30,6 +30,8 @@ function buildBaseTasks(): Task[] {
             technicianId: f.technicianId ?? undefined,
             technicianName: f.technicianName ?? undefined,
             vendorId: VENDOR_ID,
+            orderId: fixtures.orderId,
+            externalOrderId: fixtures.orderId,
             location: {
                 latitude: f.location.lat,
                 longitude: f.location.lng,

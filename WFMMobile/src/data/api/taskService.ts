@@ -116,6 +116,10 @@ function mapPlanningDocument(d: any, taskId: string): TaskDocument | null {
     };
 }
 
+function isWorkOrderTask(task: Task): boolean {
+    return Boolean(task.orderId?.trim());
+}
+
 function mapApiTask(raw: any): Task {
     return {
         id: raw.id ?? raw._id,
@@ -127,6 +131,11 @@ function mapApiTask(raw: any): Task {
         technicianId: raw.assigned_technician_id ?? raw.technician_id,
         technicianName: raw.technician_name ?? raw.assigned_technician_name,
         orderId: raw.order_id ?? raw.orderId,
+        externalOrderId:
+            raw.external_order_id
+            ?? raw.externalOrderId
+            ?? raw.input_data?.external_order_id
+            ?? raw.input_data?.externalOrderId,
         taskDefinitionId: raw.task_definition_id ?? raw.taskDefinitionId,
         detailPanes: Array.isArray(raw.detail_panes) ? raw.detail_panes : raw.detailPanes ?? [],
         vendorId: raw.vendor_id,
@@ -202,21 +211,21 @@ export const taskService = {
     async getMyTasks(technicianId: string): Promise<Task[]> {
         void technicianId; // kept for interface compatibility; backend resolves identity from JWT
         const resp = await processApiClient.get<any[]>('/me/task-instances');
-        return (resp.data ?? []).map(mapApiTask);
+        return (resp.data ?? []).map(mapApiTask).filter(isWorkOrderTask);
     },
 
     async getUnassignedTasks(skills?: string[]): Promise<Task[]> {
         const params: Record<string, string> = {};
         if (skills?.length) params['skills'] = skills.join(',');
         const resp = await processApiClient.get<any[]>('/task-instances/unassigned', { params });
-        return (resp.data ?? []).map(mapApiTask);
+        return (resp.data ?? []).map(mapApiTask).filter(isWorkOrderTask);
     },
 
     async getAllTasks(skip = 0, limit = 100, status?: string): Promise<Task[]> {
         const params: Record<string, string> = { skip: String(skip), limit: String(limit) };
         if (status) params['status'] = status;
         const resp = await processApiClient.get<any[]>('/task-instances', { params });
-        return (resp.data ?? []).map(mapApiTask);
+        return (resp.data ?? []).map(mapApiTask).filter(isWorkOrderTask);
     },
 
     async getTaskById(taskId: string): Promise<Task> {

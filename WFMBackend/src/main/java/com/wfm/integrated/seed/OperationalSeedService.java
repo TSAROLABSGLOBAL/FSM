@@ -105,6 +105,8 @@ public class OperationalSeedService {
         List<VendorDocument> vendors = seedVendors(now);
         List<TechnicianDocument> technicians = seedTechnicians(vendors, now);
         seedOrdersProcessesAndTasks(technicians, now);
+        deleteTasksWithoutWorkOrders();
+        assignJordanTelecomTasks(technicians, now);
         writeCredentialsCsv(technicians);
 
         log.info(
@@ -374,6 +376,82 @@ public class OperationalSeedService {
                     profile.processId(),
                     blueprints.size());
         }
+    }
+
+    private void deleteTasksWithoutWorkOrders() {
+        int removed =
+                jdbcTemplate.update(
+                        """
+                        DELETE FROM task_instances t
+                        WHERE t.order_id IS NULL
+                           OR btrim(t.order_id) = ''
+                           OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = t.order_id)
+                        """);
+        if (removed > 0) {
+            log.info("Removed {} task instance(s) that were not linked to a work order", removed);
+        }
+    }
+
+    private void assignJordanTelecomTasks(List<TechnicianDocument> technicians, Instant now) {
+        TechnicianDocument jordan =
+                technicians.stream()
+                        .filter(t -> "jordan.hayes@wfm.local".equalsIgnoreCase(t.getEmail()))
+                        .findFirst()
+                        .orElse(null);
+        if (jordan == null) {
+            log.warn("Jordan Hayes technician was not seeded; skipping telecom task assignment");
+            return;
+        }
+
+        List<TaskInstanceDocument> allTasks = taskInstanceRepository.findAll();
+        for (TaskInstanceDocument task : allTasks) {
+            if (jordan.getId().equals(task.getAssignedTechnicianId())
+                    && !"completed".equals(task.getStatus())) {
+                task.setAssignedTechnicianId(null);
+                if ("assigned".equals(task.getStatus()) || "in_progress".equals(task.getStatus())) {
+                    task.setStatus("pending");
+                }
+                task.setUpdatedAt(now);
+                taskInstanceRepository.save(task);
+            }
+        }
+
+        List<String> demoTaskIds =
+                List.of("feasibility-step-3", "install-field", "maint-diagnose", "replace-equipment");
+        int assigned = 0;
+        for (String taskDefinitionId : demoTaskIds) {
+            TaskInstanceDocument task =
+                    allTasks.stream()
+                            .filter(t -> taskDefinitionId.equals(t.getTaskDefinitionId()))
+                            .filter(t -> t.getOrderId() != null && !t.getOrderId().isBlank())
+                            .filter(t -> !"completed".equals(t.getStatus()))
+                            .sorted(
+                                    (left, right) ->
+                                            Boolean.compare(
+                                                    isFiberDemoOrder(right), isFiberDemoOrder(left)))
+                            .findFirst()
+                            .orElse(null);
+            if (task == null) {
+                continue;
+            }
+            task.setAssignedTechnicianId(jordan.getId());
+            if ("pending".equals(task.getStatus()) || "ready".equals(task.getStatus())) {
+                task.setStatus("assigned");
+            }
+            task.setUpdatedAt(now);
+            taskInstanceRepository.save(task);
+            assigned++;
+        }
+        jordan.setCurrentTaskCount(assigned);
+        jordan.setUpdatedAt(now);
+        technicianRepository.save(jordan);
+        log.info("Assigned {} telecom task(s) to {}", assigned, jordan.getEmail());
+    }
+
+    private static boolean isFiberDemoOrder(TaskInstanceDocument task) {
+        Object externalId =
+                task.getInputData() == null ? null : task.getInputData().get("external_order_id");
+        return externalId != null && externalId.toString().startsWith("WFM-FIBR-");
     }
 
     private static String stringOrNull(Object value) {

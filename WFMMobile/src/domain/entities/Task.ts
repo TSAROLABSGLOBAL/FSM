@@ -44,6 +44,8 @@ export interface Task {
     technicianId?: string;
     technicianName?: string;
     orderId?: string;
+    /** Human-readable work order id, for example WFM-FIBR-2025-0008. */
+    externalOrderId?: string;
     /** BPMN user-task id, for example repair_equipment. */
     taskDefinitionId?: string;
     /** Optional Task Details pane keys configured for the task definition, e.g. inventory-device. */
