@@ -31,6 +31,7 @@ class DatabaseSeedRunnerTest {
         when(jdbcTemplate.queryForObject("SELECT 1", Integer.class)).thenReturn(1);
         when(seedProperties.force()).thenReturn(false);
         when(seedProperties.skipIfPopulated()).thenReturn(true);
+        when(seedProperties.dataset()).thenReturn("All");
 
         assertThatCode(() -> databaseSeedRunner.run(null)).doesNotThrowAnyException();
 

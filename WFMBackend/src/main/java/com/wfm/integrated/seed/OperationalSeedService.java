@@ -38,7 +38,6 @@ public class OperationalSeedService {
 
     private static final Logger log = LoggerFactory.getLogger(OperationalSeedService.class);
     private static final String TENANT = OperationalSeedData.TENANT;
-    private static final int ORDER_COUNT = 10;
 
     private final OrderSpringRepository orderRepository;
     private final ProcessInstanceRepository processInstanceRepository;
@@ -101,15 +100,16 @@ public class OperationalSeedService {
         processRuleRepository.deleteAllInBatch();
 
         Instant now = Instant.now();
-        seedProcessRules(now);
-        List<VendorDocument> vendors = seedVendors(now);
-        List<TechnicianDocument> technicians = seedTechnicians(vendors, now);
-        seedOrdersProcessesAndTasks(technicians, now);
+        SeedDataset dataset = seedProperties.resolvedDataset();
+        log.info("Seeding operational dataset {}", dataset.configValue());
+        List<TechnicianDocument> technicians =
+                dataset == SeedDataset.TELECOM ? seedTelecom(now) : seedAll(now);
         writeCredentialsCsv(technicians);
 
         log.info(
-                "Seed complete: vendors={}, technicians={}, orders={}, process_instances={}, task_instances={},"
-                        + " process_rules={}",
+                "Seed complete (dataset={}): vendors={}, technicians={}, orders={}, process_instances={},"
+                        + " task_instances={}, process_rules={}",
+                dataset.configValue(),
                 vendorRepository.count(),
                 technicianRepository.count(),
                 orderRepository.count(),
@@ -118,8 +118,28 @@ public class OperationalSeedService {
                 processRuleRepository.count());
     }
 
-    private void seedProcessRules(Instant now) {
-        for (Map<String, Object> rule : OperationalSeedData.processRules()) {
+    private List<TechnicianDocument> seedAll(Instant now) {
+        seedProcessRules(OperationalSeedData.processRules(), now);
+        List<VendorDocument> vendors =
+                seedVendors(now, List.of("Fiber", "Installation", "Repair", "Roofing", "Plumbing", "HVAC"));
+        List<TechnicianDocument> technicians = seedTechnicians(vendors, now);
+        seedOrdersProcessesAndTasks(technicians, now);
+        return technicians;
+    }
+
+    private List<TechnicianDocument> seedTelecom(Instant now) {
+        seedProcessRules(TelecomSeedData.processRules(), now);
+        List<VendorDocument> vendors =
+                seedVendors(now, List.of("Fiber", "Installation", "Repair", "Coax", "Wireless", "Splicing"));
+        List<TechnicianDocument> technicians = seedTechnicians(vendors, now);
+        seedTelecomOrdersProcessesAndTasks(technicians, now);
+        deleteTasksWithoutWorkOrders();
+        assignJordanTelecomTasks(technicians, now);
+        return technicians;
+    }
+
+    private void seedProcessRules(List<Map<String, Object>> rules, Instant now) {
+        for (Map<String, Object> rule : rules) {
             ProcessRuleDocument doc = new ProcessRuleDocument();
             doc.setId(IdGenerator.newId());
             doc.setName(String.valueOf(rule.get("name")));
@@ -137,7 +157,7 @@ public class OperationalSeedService {
         }
     }
 
-    private List<VendorDocument> seedVendors(Instant now) {
+    private List<VendorDocument> seedVendors(Instant now, List<String> capabilities) {
         List<VendorDocument> vendors = new ArrayList<>();
         String[][] specs = {
             {"Acme Field Services", "Fiber and coax installation", "contact@acme-wfm.local"},
@@ -153,7 +173,7 @@ public class OperationalSeedService {
             v.setAddress("100 Main St, Chicago, IL");
             v.setTenantId(TENANT);
             v.setStatus("active");
-            v.setCapabilities(List.of("Fiber", "Installation", "Repair", "Roofing", "Plumbing", "HVAC"));
+            v.setCapabilities(capabilities);
             v.setServiceAreas(List.of("Chicago", "Midwest"));
             v.setCreatedAt(now);
             v.setUpdatedAt(now);
@@ -257,7 +277,7 @@ public class OperationalSeedService {
     }
 
     private void seedOrdersProcessesAndTasks(List<TechnicianDocument> technicians, Instant now) {
-        for (int orderIndex = 1; orderIndex <= ORDER_COUNT; orderIndex++) {
+        for (int orderIndex = 1; orderIndex <= OperationalSeedData.orderCount(); orderIndex++) {
             ServiceProfile profile = OperationalSeedData.profileForOrder(orderIndex);
             String externalId = OperationalSeedData.externalId(profile, orderIndex);
             double lat = 41.88 + orderIndex * 0.008;
@@ -364,6 +384,202 @@ public class OperationalSeedService {
                     profile.processId(),
                     blueprints.size());
         }
+    }
+
+    private void seedTelecomOrdersProcessesAndTasks(List<TechnicianDocument> technicians, Instant now) {
+        for (int orderIndex = 1; orderIndex <= TelecomSeedData.orderCount(); orderIndex++) {
+            TelecomSeedData.ServiceProfile profile = TelecomSeedData.profileForOrder(orderIndex);
+            String externalId = TelecomSeedData.externalId(profile, orderIndex);
+            double lat = 41.88 + orderIndex * 0.008;
+            double lng = -87.63 - orderIndex * 0.008;
+
+            String orderId = IdGenerator.newId();
+            Map<String, Object> payload = TelecomSeedData.buildPayload(profile, orderIndex, lat, lng);
+
+            List<TelecomSeedData.TaskBlueprint> blueprints = TelecomSeedData.blueprintsForProfile(profile);
+            List<String> taskStatuses = OperationalSeedData.progressiveTaskStatuses(blueprints.size(), orderIndex);
+            String orderStatus = OperationalSeedData.orderStatusFromTasks(taskStatuses);
+
+            OrderDocument order = new OrderDocument();
+            order.setId(orderId);
+            order.setTenantId(TENANT);
+            order.setExternalId(externalId);
+            order.setSource("OSM");
+            order.setStatus(orderStatus);
+            order.setPriority(orderIndex % 3 == 0 ? "high" : "medium");
+            order.setDescription(profile.descriptionTemplate().replace("{n}", String.valueOf(orderIndex)));
+            order.setCustomerId("CUST-" + String.format("%04d", orderIndex));
+            order.setPayload(payload);
+            order.setPayloadType("JSON");
+            order.setCreatedAt(now.minusSeconds(3600L * orderIndex));
+            order.setUpdatedAt(now);
+
+            String processId = IdGenerator.newId();
+            ProcessInstanceDocument process = new ProcessInstanceDocument();
+            process.setId(processId);
+            process.setTenantId(TENANT);
+            process.setProcessId(profile.processId());
+            process.setOrderId(orderId);
+            process.setExternalOrderId(externalId);
+            process.setStatus("completed".equals(orderStatus) ? "completed" : "in_progress");
+            process.setPriority(order.getPriority());
+            process.setInputData(
+                    Map.of(
+                            "requestType",
+                            profile.requestType(),
+                            "order_id",
+                            orderId,
+                            "external_order_id",
+                            externalId,
+                            "payload",
+                            payload));
+            process.setStartedAt(now.minusSeconds(1800L * orderIndex));
+            process.setCreatedAt(now);
+            process.setUpdatedAt(now);
+
+            List<String> taskIds = new ArrayList<>();
+            List<TaskInstanceDocument> tasks = new ArrayList<>();
+            int completed = 0;
+            for (int t = 0; t < blueprints.size(); t++) {
+                TelecomSeedData.TaskBlueprint blueprint = blueprints.get(t);
+                String taskStatus = taskStatuses.get(t);
+                String taskId = IdGenerator.newId();
+                TechnicianDocument tech = technicians.get((orderIndex + t) % technicians.size());
+
+                TaskInstanceDocument task = new TaskInstanceDocument();
+                task.setId(taskId);
+                task.setTenantId(TENANT);
+                task.setTaskDefinitionId(blueprint.taskDefinitionId());
+                task.setProcessInstanceId(processId);
+                task.setBpmnTaskId(blueprint.bpmnTaskId());
+                task.setName(blueprint.name());
+                task.setProcessDefinitionKey(profile.processId());
+                task.setOrderId(orderId);
+                task.setRequiredSkills(blueprint.requiredSkills());
+                task.setStatus(taskStatus);
+                if (!"pending".equals(taskStatus)) {
+                    task.setAssignedTechnicianId(tech.getId());
+                }
+                Map<String, Object> taskLocation =
+                        Map.of(
+                                "lat",
+                                lat,
+                                "lng",
+                                lng,
+                                "city",
+                                "Chicago",
+                                "address",
+                                profile.street() + ", Chicago, IL — " + blueprint.name());
+                task.setLocation(taskLocation);
+                task.setInputData(
+                        Map.of(
+                                "service_type",
+                                profile.serviceType(),
+                                "external_order_id",
+                                externalId,
+                                "location",
+                                taskLocation));
+                task.setCreatedAt(now);
+                task.setUpdatedAt(now);
+                tasks.add(task);
+                taskIds.add(taskId);
+                if ("completed".equals(taskStatus)) {
+                    completed++;
+                }
+            }
+
+            process.setTasks(taskIds);
+            order.setProcesses(List.of(processId));
+            order.setTotalTasks(blueprints.size());
+            order.setCompletedTasks(completed);
+
+            orderRepository.save(order);
+            processInstanceRepository.save(process);
+            taskInstanceRepository.saveAll(tasks);
+
+            log.debug(
+                    "Seeded order {} ({}) process {} with {} tasks",
+                    externalId,
+                    profile.serviceType(),
+                    profile.processId(),
+                    blueprints.size());
+        }
+    }
+
+    private void deleteTasksWithoutWorkOrders() {
+        int removed =
+                jdbcTemplate.update(
+                        """
+                        DELETE FROM task_instances t
+                        WHERE t.order_id IS NULL
+                           OR btrim(t.order_id) = ''
+                           OR NOT EXISTS (SELECT 1 FROM orders o WHERE o.id = t.order_id)
+                        """);
+        if (removed > 0) {
+            log.info("Removed {} task instance(s) that were not linked to a work order", removed);
+        }
+    }
+
+    private void assignJordanTelecomTasks(List<TechnicianDocument> technicians, Instant now) {
+        TechnicianDocument jordan =
+                technicians.stream()
+                        .filter(t -> "jordan.hayes@wfm.local".equalsIgnoreCase(t.getEmail()))
+                        .findFirst()
+                        .orElse(null);
+        if (jordan == null) {
+            log.warn("Jordan Hayes technician was not seeded; skipping telecom task assignment");
+            return;
+        }
+
+        List<TaskInstanceDocument> allTasks = taskInstanceRepository.findAll();
+        for (TaskInstanceDocument task : allTasks) {
+            if (jordan.getId().equals(task.getAssignedTechnicianId())
+                    && !"completed".equals(task.getStatus())) {
+                task.setAssignedTechnicianId(null);
+                if ("assigned".equals(task.getStatus()) || "in_progress".equals(task.getStatus())) {
+                    task.setStatus("pending");
+                }
+                task.setUpdatedAt(now);
+                taskInstanceRepository.save(task);
+            }
+        }
+
+        List<String> demoTaskIds =
+                List.of("feasibility-step-3", "install-field", "maint-diagnose", "replace-equipment");
+        int assigned = 0;
+        for (String taskDefinitionId : demoTaskIds) {
+            TaskInstanceDocument task =
+                    allTasks.stream()
+                            .filter(t -> taskDefinitionId.equals(t.getTaskDefinitionId()))
+                            .filter(t -> t.getOrderId() != null && !t.getOrderId().isBlank())
+                            .filter(t -> !"completed".equals(t.getStatus()))
+                            .sorted(
+                                    (left, right) ->
+                                            Boolean.compare(
+                                                    isFiberDemoOrder(right), isFiberDemoOrder(left)))
+                            .findFirst()
+                            .orElse(null);
+            if (task == null) {
+                continue;
+            }
+            task.setAssignedTechnicianId(jordan.getId());
+            if ("pending".equals(task.getStatus()) || "ready".equals(task.getStatus())) {
+                task.setStatus("assigned");
+            }
+            task.setUpdatedAt(now);
+            taskInstanceRepository.save(task);
+            assigned++;
+        }
+        jordan.setCurrentTaskCount(assigned);
+        jordan.setUpdatedAt(now);
+        technicianRepository.save(jordan);
+        log.info("Assigned {} telecom task(s) to {}", assigned, jordan.getEmail());
+    }
+
+    private static boolean isFiberDemoOrder(TaskInstanceDocument task) {
+        Object externalId =
+                task.getInputData() == null ? null : task.getInputData().get("external_order_id");
+        return externalId != null && externalId.toString().startsWith("WFM-FIBR-");
     }
 
     private static String stringOrNull(Object value) {

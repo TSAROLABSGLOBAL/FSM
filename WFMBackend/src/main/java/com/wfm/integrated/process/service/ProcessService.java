@@ -441,7 +441,7 @@ public class ProcessService {
                 statusFilter == null || statusFilter.isBlank()
                         ? taskRepository.findByTenantId(tenantId, page)
                         : taskRepository.findByTenantIdAndStatus(tenantId, statusFilter, page);
-        return tasks.stream().map(this::enrichTaskResponse).toList();
+        return tasks.stream().filter(this::belongsToWorkOrder).map(this::enrichTaskResponse).toList();
     }
 
     public TaskInstanceResponse getTaskInstance(String id, String tenantId) {
@@ -456,6 +456,7 @@ public class ProcessService {
 
     public List<TaskInstanceResponse> getTaskInstancesByTechnician(String technicianId, String tenantId) {
         return taskRepository.findByTenantIdAndAssignedTechnicianId(tenantId, technicianId).stream()
+                .filter(this::belongsToWorkOrder)
                 .map(this::enrichTaskResponse)
                 .toList();
     }
@@ -478,6 +479,7 @@ public class ProcessService {
 
     public List<TaskInstanceResponse> getUnassignedTasks(String tenantId, List<String> skills) {
         return taskRepository.findUnassigned(tenantId).stream()
+                .filter(this::belongsToWorkOrder)
                 .filter(
                         task ->
                                 skills == null
@@ -2332,6 +2334,15 @@ public class ProcessService {
                 .filter(s -> s != null && !s.isBlank())
                 .map(s -> s.trim().toLowerCase())
                 .allMatch(s -> s.equals("network_planner") || s.equals("planning_manager"));
+    }
+
+    /** Mobile and dispatch lists only show tasks that belong to a live work order. */
+    private boolean belongsToWorkOrder(TaskInstanceDocument task) {
+        String orderId = task.getOrderId();
+        if (orderId == null || orderId.isBlank()) {
+            return false;
+        }
+        return orderIntegrationClient.findOrder(orderId).isPresent();
     }
 
     private TaskInstanceResponse enrichTaskResponse(TaskInstanceDocument doc) {

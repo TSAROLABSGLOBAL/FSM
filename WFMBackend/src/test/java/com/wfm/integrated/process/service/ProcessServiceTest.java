@@ -134,6 +134,9 @@ class ProcessServiceTest {
         lenient()
                 .when(bpmnEngineClient.completeTask(any(), any()))
                 .thenReturn(BpmnAdvanceResponse.empty());
+        lenient()
+                .when(orderIntegrationClient.findOrder(any()))
+                .thenReturn(Optional.of(new OrderDocument()));
         processService =
                 new ProcessService(
                         processRepository,
@@ -178,12 +181,41 @@ class ProcessServiceTest {
         task.setName("Install");
         task.setTenantId("default");
         task.setAssignedTechnicianId("tech-99");
+        task.setOrderId("order-1");
         when(taskRepository.findByTenantIdAndAssignedTechnicianId("default", "tech-99"))
                 .thenReturn(List.of(task));
 
         var result = processService.getTaskInstancesForIdentity("tech@wfm.com", "default");
         assertThat(result).hasSize(1);
         assertThat(result.get(0).id()).isEqualTo("task-1");
+    }
+
+    @Test
+    void getTaskInstancesForIdentity_hidesTasksWithoutWorkOrder() {
+        TechnicianDocument tech = new TechnicianDocument();
+        tech.setId("tech-99");
+        tech.setEmail("tech@wfm.com");
+        when(technicianRepository.findByEmailIgnoreCase("tech@wfm.com")).thenReturn(Optional.of(tech));
+
+        TaskInstanceDocument linked = new TaskInstanceDocument();
+        linked.setId("task-linked");
+        linked.setName("ONT install");
+        linked.setTenantId("default");
+        linked.setAssignedTechnicianId("tech-99");
+        linked.setOrderId("order-1");
+
+        TaskInstanceDocument orphan = new TaskInstanceDocument();
+        orphan.setId("task-orphan");
+        orphan.setName("Roof inspection");
+        orphan.setTenantId("default");
+        orphan.setAssignedTechnicianId("tech-99");
+
+        when(taskRepository.findByTenantIdAndAssignedTechnicianId("default", "tech-99"))
+                .thenReturn(List.of(linked, orphan));
+        when(orderIntegrationClient.findOrder("order-1")).thenReturn(Optional.of(new OrderDocument()));
+
+        var result = processService.getTaskInstancesForIdentity("tech@wfm.com", "default");
+        assertThat(result).extracting(TaskInstanceResponse::id).containsExactly("task-linked");
     }
 
     @Test
@@ -1265,6 +1297,7 @@ class ProcessServiceTest {
         doc.setStatus(status);
         doc.setTenantId("default");
         doc.setProcessInstanceId("proc-seq");
+        doc.setOrderId("order-1");
         doc.setTaskDefinitionId("def");
         doc.setBpmnTaskId("bpmn-" + id);
         doc.setTaskType("userTask");
