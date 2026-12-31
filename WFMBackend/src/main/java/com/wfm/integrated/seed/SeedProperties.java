@@ -8,7 +8,8 @@ public record SeedProperties(
         boolean skipIfPopulated,
         String technicianPassword,
         String credentialsCsvPath,
-        boolean runOnStartup) {
+        boolean runOnStartup,
+        String dataset) {
 
     public SeedProperties {
         if (technicianPassword == null || technicianPassword.isBlank()) {
@@ -17,5 +18,14 @@ public record SeedProperties(
         if (credentialsCsvPath == null || credentialsCsvPath.isBlank()) {
             credentialsCsvPath = "docs/seeded-technician-credentials.csv";
         }
+        dataset = SeedDataset.parse(dataset).configValue();
+    }
+
+    public SeedDataset resolvedDataset() {
+        return SeedDataset.parse(dataset);
+    }
+
+    public boolean telecomDataset() {
+        return resolvedDataset() == SeedDataset.TELECOM;
     }
 }

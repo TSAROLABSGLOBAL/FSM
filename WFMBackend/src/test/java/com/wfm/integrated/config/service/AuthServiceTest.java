@@ -32,7 +32,7 @@ class AuthServiceTest {
     void setUp() {
         JwtProperties jwtProperties = new JwtProperties("test-secret-key-min-32-chars-long!!", "HS256", 60);
         JwtService jwtService = new JwtService(jwtProperties);
-        SeedProperties seedProperties = new SeedProperties(false, true, "tech123", "docs/out.csv", false);
+        SeedProperties seedProperties = new SeedProperties(false, true, "tech123", "docs/out.csv", false, "All");
         authService = new AuthService(jwtService, technicianRepository, seedProperties);
     }
 

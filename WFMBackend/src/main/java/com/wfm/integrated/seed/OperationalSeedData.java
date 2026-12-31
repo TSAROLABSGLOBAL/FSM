@@ -9,6 +9,11 @@ public final class OperationalSeedData {
 
     static final String TENANT = "default";
     static final String FIBER_PROCESS_ID = "fiber_feasibility_check";
+    static final int ORDER_COUNT = 10;
+
+    static int orderCount() {
+        return ORDER_COUNT;
+    }
 
     private OperationalSeedData() {}
 
@@ -432,7 +437,12 @@ public final class OperationalSeedData {
 
     /** Maps for {@link com.wfm.integrated.process.service.PredefinedTemplateTasks} fallback. */
     public static List<Map<String, Object>> runtimeBlueprintMaps(String processId) {
-        return blueprintsForProcess(processId).stream().map(OperationalSeedData::toRuntimeMap).toList();
+        List<Map<String, Object>> seeded =
+                blueprintsForProcess(processId).stream().map(OperationalSeedData::toRuntimeMap).toList();
+        if (!seeded.isEmpty()) {
+            return seeded;
+        }
+        return TelecomSeedData.runtimeBlueprintMaps(processId);
     }
 
     private static Map<String, Object> toRuntimeMap(TaskBlueprint bp) {

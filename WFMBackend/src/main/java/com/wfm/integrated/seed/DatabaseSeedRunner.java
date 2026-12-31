@@ -31,9 +31,10 @@ public class DatabaseSeedRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         jdbcTemplate.queryForObject("SELECT 1", Integer.class);
         log.info(
-                "Database seed starting (force={}, skipIfPopulated={})",
+                "Database seed starting (force={}, skipIfPopulated={}, dataset={})",
                 seedProperties.force(),
-                seedProperties.skipIfPopulated());
+                seedProperties.skipIfPopulated(),
+                seedProperties.dataset());
         operationalSeedService.seedIfNeeded();
     }
 }

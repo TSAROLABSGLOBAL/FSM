@@ -20,6 +20,7 @@ resolve_database_url
 
 export SEED_FORCE=true
 export SKIP_SEED_IF_POPULATED=false
+export SEED_DATASET="${SEED_DATASET:-All}"
 
 # Spring AI OpenAI autoconfig requires a key even when wfm.ai.enabled=false.
 # Match docker-compose / test profile so local seed works without OPENAI_API_KEY.
@@ -49,7 +50,7 @@ echo "==> Building $JAR (ensures latest seed + Flyway schema)"
 ./gradlew --stop 2>/dev/null || true
 ./gradlew bootJar -x test -q
 
-echo "==> Seeding PostgreSQL (profile=seed, SEED_FORCE=$SEED_FORCE)"
+echo "==> Seeding PostgreSQL (profile=seed, SEED_FORCE=$SEED_FORCE, SEED_DATASET=$SEED_DATASET)"
 echo "    DATABASE_URL: $DATABASE_URL"
 java -jar "$JAR" --spring.profiles.active=seed
 

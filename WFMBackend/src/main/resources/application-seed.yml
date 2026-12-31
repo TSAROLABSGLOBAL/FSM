@@ -7,3 +7,6 @@ wfm:
     run-on-startup: true
     force: true
     skip-if-populated: false
+    # All = current multi-industry sample data; 
+    # Telecom = telecom work orders
+    dataset: ${SEED_DATASET:All}

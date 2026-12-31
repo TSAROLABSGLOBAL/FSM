@@ -3,6 +3,7 @@ package com.wfm.integrated.seed;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -53,7 +54,7 @@ class OperationalSeedServiceTest {
     @Test
     void seedIfNeeded_skipsWhenPopulated() {
         when(orderRepository.count()).thenReturn(3L);
-        SeedProperties props = new SeedProperties(false, true, "tech123", "docs/out.csv", false);
+        SeedProperties props = new SeedProperties(false, true, "tech123", "docs/out.csv", false, "All");
         OperationalSeedService service = new OperationalSeedService(
                 orderRepository,
                 processInstanceRepository,
@@ -81,7 +82,7 @@ class OperationalSeedServiceTest {
         });
         when(technicianRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        SeedProperties props = new SeedProperties(true, true, "tech123", "target/test-credentials.csv", false);
+        SeedProperties props = new SeedProperties(true, true, "tech123", "target/test-credentials.csv", false, "All");
         OperationalSeedService service = new OperationalSeedService(
                 orderRepository,
                 processInstanceRepository,
@@ -96,6 +97,39 @@ class OperationalSeedServiceTest {
         service.runSeed();
 
         verify(orderRepository).deleteAllInBatch();
+        verify(orderRepository, times(OperationalSeedData.orderCount())).save(any());
+        verify(vendorRepository, atLeastOnce()).save(any());
+    }
+
+    @Test
+    void runSeed_telecomDataset_persistsTelecomOrders() {
+        when(orderRepository.count()).thenReturn(0L);
+        when(vendorRepository.save(any())).thenAnswer(inv -> {
+            var v = inv.getArgument(0, com.wfm.integrated.vendor.domain.VendorDocument.class);
+            if (v.getId() == null) {
+                v.setId("vendor-test-id");
+            }
+            return v;
+        });
+        when(technicianRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        SeedProperties props =
+                new SeedProperties(true, true, "tech123", "target/test-credentials-telecom.csv", false, "Telecom");
+        OperationalSeedService service = new OperationalSeedService(
+                orderRepository,
+                processInstanceRepository,
+                taskInstanceRepository,
+                vendorRepository,
+                technicianRepository,
+                leadRepository,
+                jobRepository,
+                processRuleRepository,
+                props,
+                jdbcTemplate);
+        service.runSeed();
+
+        verify(orderRepository).deleteAllInBatch();
+        verify(orderRepository, times(TelecomSeedData.orderCount())).save(any());
         verify(vendorRepository, atLeastOnce()).save(any());
     }
 }

@@ -79,6 +79,7 @@ services:
       DATABASE_PASSWORD: wfm
       SEED_FORCE: ${SEED_FORCE:-0}
       SKIP_SEED_IF_POPULATED: "true"
+      SEED_DATASET: ${SEED_DATASET:-All}
     command:
       [
         "java",

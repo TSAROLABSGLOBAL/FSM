@@ -31,7 +31,11 @@ if ($Force) {
   $env:SEED_FORCE = "false"
 }
 
-Write-Host "==> Applying Flyway migrations and loading sample data"
+if (-not $env:SEED_DATASET) {
+  $env:SEED_DATASET = "All"
+}
+
+Write-Host "==> Applying Flyway migrations and loading sample data (SEED_DATASET=$($env:SEED_DATASET))"
 docker compose --profile seed run --rm --build wfmbackend-seed
 
 Write-Host ""

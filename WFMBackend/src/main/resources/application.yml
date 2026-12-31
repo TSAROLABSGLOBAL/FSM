@@ -163,6 +163,7 @@ wfm:
     run-on-startup: false
     technician-password: ${SEEDED_TECHNICIAN_PASSWORD:tech123}
     credentials-csv-path: ${SEED_CREDENTIALS_CSV:docs/seeded-technician-credentials.csv}
+    dataset: ${SEED_DATASET:All}
   azure:
     client-id: ${AZURE_CLIENT_ID:}
     tenant-id: ${AZURE_TENANT_ID:}
